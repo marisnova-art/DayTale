@@ -19,7 +19,6 @@
 .cd.clab.edit .rb.body:not(:focus) { color: transparent; }
 .cd.clab.edit .rb.body:focus ~ .lbl:not(.exm), .cd.clab.edit.empty .lbl:not(.exm) { visibility: hidden; }
 .cd.clab.edit .rb.body:focus ~ .exm { visibility: hidden; }
-.cd.clab.edit.empty::after { content: '예시'; position: absolute; font: 700 2.8cqw/1 var(--ui); padding: 1cqw 2.4cqw; border-radius: 99px; background: rgba(255,255,255,.18); color: rgba(255,255,255,.8); top: 3cqw; right: 4cqw; pointer-events: none; }
 .wr .cd.clab .rb { transition: margin-top .25s ease; }
 .wr .cd.clab { width: var(--cw); margin: 0 auto; border-radius: 14px; }
 /* 서명 (날짜 · 장소는 라벨로) */

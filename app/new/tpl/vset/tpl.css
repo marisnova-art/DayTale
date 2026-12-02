@@ -28,7 +28,6 @@
 .cd.cvst.edit .rb.body:focus ~ .ovl, .cd.cvst.edit.empty .ovl { visibility: hidden; }
 .cd.cvst .exm { display: none; position: absolute; top: 0; left: 0; right: 0; opacity: .4; pointer-events: none; }
 .cd.cvst.edit.empty .exm { display: block; }
-.cd.cvst.edit.empty::after { content: '예시'; position: absolute; font: 700 2.8cqw/1 var(--ui); padding: 1cqw 2.4cqw; border-radius: 99px; background: rgba(255,255,255,.2); color: var(--vt); top: 1cqw; right: 2cqw; pointer-events: none; z-index: 4; }
 .wr .cd.cvst .rb { transition: margin-top .25s ease; }
 .wr .cd.cvst { width: var(--cw); margin: 0 auto; border-radius: 14px; }
 /* 서명 · 날짜 줄 (날짜는 메뉴 띠에) */

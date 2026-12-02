@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .cd .brk span { position: absolute; right: 3cqw; top: .8cqw; font: 700 2.6cqw/1 var(--ui); }
 .cd.text.one { display: block; overflow: hidden; border-radius: 0; }
 /* 예시: 아직 아무것도 안 썼을 때 흐린 예시 글 + '예시' 표시 */
-.cd.edit.empty .pg[data-i="0"]::after, .cd.rebus.edit.empty::after { content: '예시'; position: absolute; left: 50%; transform: translateX(-50%); bottom: 2.6cqw; font: 700 2.8cqw/1 var(--ui); padding: 1cqw 2.4cqw; border-radius: 99px; background: rgba(0,0,0,.28); color: #fff; pointer-events: none; }
+/* 157-8 (12-03 앤드류): '예시' 배지 뺌 */
 
 /* 피드: 위 줄은 같이 스크롤(흐림 없음). 가운데 카드 색이 바탕에 번지고, 그 카드만 움직여요 */
 .amb { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }

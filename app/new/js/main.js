@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '157.7', BUILD_TAG = '12-03 157-7차';
+const BUILD = '157.8', BUILD_TAG = '12-03 157-8차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2216,7 +2216,7 @@ function viewWrite({ fmt, id, like }) {
     : `<header class="top"><button class="cb" data-a="back" aria-label="뒤로">${ic('back')}</button><div class="nm stt"></div><button class="cb w" data-a="ok" aria-label="완료">${ic('check')}</button></header>`}
     ${stp ? `<div class="wtt"><button class="whd" data-k="t"><i></i><span>제목</span></button><input class="wzti" maxlength="40" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="제목 · 카드에 크게 들어가요"></div>` : ''}
     <div class="area">${stp ? `<button class="whd wnh" data-k="n"><i></i><span>내용</span></button>` : ''}<section class="stage"></section>${stp ? `<div class="wza"><div class="wzrows"></div>
-      <div class="wzbot"><label class="wzal"><span>추가 입력</span><input class="wzin" maxlength="80" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="예: 강변, 소금빵"></label><button class="okp wzgo" data-w="go">만들기</button></div><div class="wzab"></div></div>` : ''}</div>
+      <div class="wzbot"><label class="wzal"><span>추가 입력</span><input class="wzin" maxlength="80" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="강변, 소금빵"></label><button class="okp wzgo" data-w="go">만들기</button></div><div class="wzab"></div></div>` : ''}</div>
     ${stp ? `<div class="wzc"><button class="wck" data-c="d"><i></i><span></span></button><button class="wck" data-c="p"><i></i><span></span></button><button class="wck" data-c="s"><i></i><span></span></button>
       <label class="wce"><i></i><input autocomplete="off" enterkeyhint="done" spellcheck="false"><button class="wcx" type="button" aria-label="완료">${ic('check')}</button></label></div>` : ''}
     ${stp ? '<div class="wzb">' : ''}
@@ -2556,7 +2556,7 @@ function viewWrite({ fmt, id, like }) {
       box.innerHTML = (cap ? `<p class="aq">내용글</p>${chips('b', nums(0))}<p class="aq">제목글</p>${chips('h', [['', '없음'], ['kw', '키워드'], ['1', '1줄'], ['2', '2줄']])}`
         : `<p class="aq">글</p>${chips('b', nums(1))}`)
         + `<p class="aq">감성</p>${chips('m', AI_MOOD.map(x => [x, x]))}<p class="aq">주제</p>${chips('t', AI_TOPIC.map(x => [x, x]))}
-          <p class="aq">추가 입력</p><label class="inp aix"><input maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="예: 강변, 소금빵" value="${esc(aiSet.x)}"></label>
+          <p class="aq">추가 입력</p><label class="inp aix"><input maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="강변, 소금빵" value="${esc(aiSet.x)}"></label>
           <button class="okp${busy ? ' wk' : ''}" data-a="go"${!aiSet.b && !aiSet.h ? ' disabled' : ''}>${busy ? '만드는 중' : '만들기'}</button>`;
       const inp = $('.aix input', box);
       inp.oninput = () => { aiSet.x = inp.value; };

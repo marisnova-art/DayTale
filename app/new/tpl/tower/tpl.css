@@ -16,7 +16,6 @@
 .cd.ctwr.edit .rb.body { min-height: 1.4em; z-index: 1; text-align: left; }
 .cd.ctwr.edit .rb.body:not(:focus) { color: transparent; }
 .cd.ctwr.edit .rb.body:focus ~ .ovl, .cd.ctwr.edit.empty .ovl { visibility: hidden; }
-.cd.ctwr.edit.empty::after { content: '예시'; position: absolute; font: 700 2.8cqw/1 var(--ui); padding: 1cqw 2.4cqw; border-radius: 99px; background: rgba(34,32,29,.12); color: #6b6862; top: 3cqw; right: 4cqw; pointer-events: none; }
 .cd.ctwr.dk .rb .ph { color: rgba(255,255,255,.42); }
 .cd.ctwr.dk.edit.empty::after { background: rgba(255,255,255,.16); color: rgba(255,255,255,.75); }
 .wr .cd.ctwr .rb { transition: margin-top .25s ease; }
