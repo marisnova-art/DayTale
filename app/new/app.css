@@ -2456,11 +2456,11 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: block; height: var(--kbh
 .wr.stp.s1 .wck, .wr.stp.s1 .wce, .wr.stp.s1 .wzb .tb .k { background: var(--srf2); }
 .wr.stp.s1 .wzb .tb .k.on { background: #fff; }
 /* 키보드 자리: 키보드가 오기 전 "눌러서 쓰기" (올라오면 키보드가 덮어요) */
-html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: flex; padding: 0 16px 16px; box-sizing: border-box; }
+html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: flex; padding: 0 16px max(16px, var(--safe-b)); box-sizing: border-box; }
 .wkh { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 1.5px dashed #3a3a3f; color: var(--mut); font: var(--fw) var(--fs-s) var(--ui); cursor: text; }
 .wkh .ic { width: 24px; height: 24px; }
 /* 이모티콘 판도 키보드 자리의 라운드 박스 */
-html.pan .wr.stp.s1 .panel { margin: 0 16px 16px; border-radius: 16px; height: calc(var(--kbh, 40vh) - 16px); padding-bottom: 16px; }
+html.pan .wr.stp.s1 .panel { margin: 0 16px max(16px, var(--safe-b)); border-radius: 16px; height: calc(var(--kbh, 40vh) - max(16px, var(--safe-b))); padding-bottom: 16px; }
 .wr.stp .wzsum { display: none; }
 /* 작은 화면(SE 등): 제목 박스를 한 줄로, 박스 여백을 줄여 내용 칸을 지켜요 */
 @media (max-height: 740px) {
@@ -2476,7 +2476,7 @@ html.pan .wr.stp.s1 .panel { margin: 0 16px 16px; border-radius: 16px; height: c
 .wr.stp.s1 .stage { -webkit-mask-image: linear-gradient(transparent 0, #000 10px); mask-image: linear-gradient(transparent 0, #000 10px); }
 /* ===== 155차 (12-02 앤드류): 꾸미기 2/3 · 완료 3/3 = 정보 박스 · 카드 박스 · 버튼 박스. 버튼 박스 높이는 늘 같아요 (탭을 바꿔도 카드가 안 움직여요) ===== */
 .wr.stp.s2 .area, .wr.stp.s3 .area { margin: 0 16px 8px; padding: 12px; border-radius: 16px; background: var(--srf); }
-.wr.stp.s2 .wzb { height: auto; margin: 0 16px 16px; padding: 8px; border-radius: 16px; background: var(--srf); }
+.wr.stp.s2 .wzb { height: auto; margin: 0 16px max(16px, var(--safe-b)); padding: 8px; border-radius: 16px; background: var(--srf); }
 .wr.stp.s2 .wzb .tb { background: none; padding: 0 0 6px !important; }
 .wr.stp.s2 .st2, .wr.stp.s2 .st2.none + .wz3 { border-top: 0; padding: 0 0 6px; background: none; }
 .wr.stp.s2 .st2 { padding-left: 0 !important; padding-right: 0 !important; }
@@ -2498,7 +2498,7 @@ html.pan .wr.stp.s1 .panel { margin: 0 16px 16px; border-radius: 16px; height: c
 .wztl > .k.cap span .ic { width: 14px; height: 14px; }
 .wztl > .k.cap:active { transform: scale(.94); }
 /* 3단계: [저장] [공유] 작은 회색 · [완료] 흰색 한 줄 */
-.wr.stp.s3 .wzs { height: auto; flex-direction: row; gap: 6px; margin: 0 16px 16px; padding: 8px; border-radius: 16px; background: var(--srf); }
+.wr.stp.s3 .wzs { height: auto; flex-direction: row; gap: 6px; margin: 0 16px max(16px, var(--safe-b)); padding: 8px; border-radius: 16px; background: var(--srf); }
 .wr.stp.s3 .wzs button { flex: 1; height: 44px; font-size: var(--fs-s); gap: 6px; background: var(--srf2); color: #fff; }
 .wr.stp.s3 .wzs button .ic { width: 18px; height: 18px; }
 .wr.stp.s3 .wzs button.fin { flex: 2; background: #fff; color: var(--bg); }
@@ -2575,3 +2575,13 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { flex: 0 1 auto; min-height: 96px;
 .wr.stp.s2 .wz3 > .wzg.nm > .sep { flex: none; width: 1px; margin: 8px 2px; background: var(--line); }
 .wr.stp.s2 .wz3 > .wzg.nm > .c.mp { box-shadow: inset 0 0 0 1.5px #fff; }
 .st2.fnr.txr .fn.mp span { box-shadow: inset 0 0 0 1.5px currentColor; border-radius: 10px; padding: 4px 8px; }
+/* ===== 157-2차 (12-03 앤드류) ===== */
+/* 155차의 '아래로 더 있음' 흐림이 남아 칩 아래를 덮던 것 */
+.wr.stp.s2 .wz3.more { -webkit-mask-image: none; mask-image: none; }
+/* 모든 줄 높이 42 · 칸 사이 4 · 줄 사이 6 (위 줄들과 같은 간격) */
+.wr.stp.s2 .g6 .k { aspect-ratio: auto; height: 42px; }
+.wr.stp.s2 .wz3 > .wzg { gap: 4px; }
+.wr.stp.s2 .st2.none + .wz3 { height: 90px; }
+.wr.stp.s2 .wz3 > .wzg.fnt { grid-template-rows: repeat(2, 42px); row-gap: 6px; column-gap: 4px; }
+/* 홈: 상태바(검정)에서 배경으로 부드럽게 이어지게 */
+.amb::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 96px; background: linear-gradient(#000, rgba(0,0,0,0)); }
