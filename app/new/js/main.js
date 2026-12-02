@@ -923,8 +923,8 @@ const ymd = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}�
 const md = d => (d.slice(0, 4) !== S.today().slice(0, 4) ? `${+d.slice(0, 4)}년 ` : '') + `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
 // 146차: 카드 아래 글 = 아트 · 포스터는 내용글 (+ 좋은글), 기본 · 디자인은 카드 글 그대로
 const quoteLine = q => q?.t?.trim() ? `“${q.t.trim()}”${q.src?.trim() ? ' — ' + q.src.trim() : ''}` : '';
-const bodyText = c => capOn(c) ? (c.note || '').replace(/\n{3,}/g, '\n\n').trim() : [c.grp ? (c.ttl || '').trim() : '', cardText(c).replace(/\n{3,}/g, '\n\n').trim()].filter(Boolean).join('\n\n');   // 154차: 기본 글쓰기 제목은 카드 아래 글 맨 위에
-const feedText = c => capOn(c) ? [bodyText(c), quoteLine(c.quote)].filter(Boolean).join('\n\n') : cardText(c);
+const bodyText = c => capOn(c) ? (c.note || '').replace(/\n{3,}/g, '\n\n').trim() : [c.grp ? (c.ttl || '').trim() : '', cardText(c).replace(/\n{3,}/g, '\n\n').trim()].filter(Boolean).join('\n');   // 157-5: 제목 다음 빈 줄 없이 바로 내용   // 154차: 기본 글쓰기 제목은 카드 아래 글 맨 위에
+const feedText = c => capOn(c) ? [bodyText(c), quoteLine(c.quote)].filter(Boolean).join('\n\n') : c.grp ? bodyText(c) : cardText(c);   // 157-5: 기본 단계 쓰기도 제목 다음 줄에 바로 내용
 const flat = c => feedText(c).replace(/\s+/g, ' ').trim();
 // 찾은 낱말을 드래그한 것처럼 (모서리 없는 반투명 네모)
 function hl(t, words) {
@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '157.4', BUILD_TAG = '12-03 157-4차';
+const BUILD = '157.5', BUILD_TAG = '12-03 157-5차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
