@@ -142,7 +142,7 @@ export const cardImages = (c, o = {}) => one(async () => {
   await document.fonts.ready;
   const pick = o.pages ? o.pages.filter(i => all[i]) : all.map((_, i) => i);
   try {
-    const fontEmbedCSS = await fontCss(cardText(c) + (c.place || '') + (c.signTxt || '') + '0123456789.·/ 일월화수목금토요' + all.map(n => n.textContent).join(''), c.pages ? c.font || 'serif' : 'sans', FORMATS[c.fmt]?.fonts || []);
+    const fontEmbedCSS = await fontCss(cardText(c) + (c.ttl || '') + (c.place || '') + (c.signTxt || '') + '0123456789.·/ 일월화수목금토요' + all.map(n => n.textContent).join(''), c.pages ? c.font || 'serif' : 'sans', FORMATS[c.fmt]?.fonts || []);
     const opt = { width: W, height: H, pixelRatio: ar < .6 ? 16 / 9 : 1,   // 16:9는 1920×1080으로 (PC · 유튜브 크기)
       fontEmbedCSS, cacheBust: false };
     const files = [], failed = [];

@@ -165,18 +165,21 @@ function text(c, { edit = false } = {}) {
   const ex = c.ex?.t || (FORMATS[c.fmt] || FORMATS.text).sample.pages[0].replace(/<[^>]+>/g, '');
   const capc = c.fmt !== 'text' && capOn(c);   // 148차: 아트 제목글 = 크게(카드 폭 70~80%) + 효과 · 모션
   if (capc) el.classList.add('capc');   // 새 카드마다 고른 질문 · 문장 (prompts.js)
+  const tt = c.grp && c.tOn !== false ? (c.ttl || '').trim() : '';   // 154차: 기본 글쓰기 제목 (체크하면 카드에, 내용의 1.4배)
+  const non = c.grp && c.nOn === false && !!tt;   // 내용 체크를 끄면 카드엔 제목만 (제목이 없으면 내용 그대로)
+  el.classList.toggle('hast', !!tt); el.classList.toggle('non', non);
   el.innerHTML = pages.map((h, i) => {
     const { html, ink, bink } = bgLayer(c, i, pages.length);
     const date = info ? `<div class="dt ${dp === 'top' ? 'dup' : 'ddn'}" style="text-align:${dhOf(c)};font-size:${dl}cqw;font-family:${ff}${ls}">${info}</div>` : '';   // 날짜 줄도 카드 글꼴 · 글자 크기를 따라가요 (글꼴마다 크기 보정)
     const sig = sg ? `<div class="sgn" data-h="${sg}" style="font-size:${dl}cqw;font-family:${ff}${ls}">${esc(c.signTxt)}</div>` : '';   // 서명: 모든 장 맨 아래
     return `<section class="pg${sg ? ' hsg' : ''}" data-i="${i}" style="color:${c.ink || ink};--dl:${dl}cqw${bink && !c.ink ? `;--bink:${bink}` : ''}">${html}
       <div class="tx" data-k="${fo.k}" data-sz="${SIZES[c.size] || SIZES.m}" data-szk="${c.size || 'm'}" data-v="${pageAlign(c, i).v || 'm'}" style="${pageAlign(c, i).x != null ? `--dx:${+pageAlign(c, i).x || 0};--dy:${+pageAlign(c, i).y || 0};` : ''}font-family:${ff};line-height:${(fo.lh * (LH[c.lh] || 1)).toFixed(3)};letter-spacing:${fo.ls || 'normal'};text-align:${{ l: 'left', c: 'center', r: 'right' }[pageAlign(c, i).h || 'l']}${c.bold ? ';font-weight:700' : ''}">
-        ${dp === 'top' && i === 0 ? date : ''}
+        ${dp === 'top' && i === 0 ? date : ''}${tt && i === 0 ? `<div class="ttl">${esc(tt)}</div>` : ''}
         <div class="body" ${edit ? 'contenteditable="true" spellcheck="false" autocapitalize="off"' : ''} data-ph="${i === 0 ? esc(ex) : '이어서 써 보세요'}"${capc ? ` data-fx="${tfxOf(c)}" data-mo="${tmoOf(c)}" style="--tg:${toneOf(c)}"` : ''}>${h}</div>
         ${dp === 'bottom' && i === pages.length - 1 ? date : ''}
       </div>${sig}</section>`;
   }).join('');
-  el.classList.toggle('empty', !pages.join('').replace(/<[^>]+>/g, '').trim() && !pages.join('').includes('class="stk"'));
+  el.classList.toggle('empty', !tt && !pages.join('').replace(/<[^>]+>/g, '').trim() && !pages.join('').includes('class="stk"'));
   hydrate(el);
   return el;
 }

@@ -2269,7 +2269,7 @@ html:not(.kb-open):not(.pan) .wr.aiw:not(.ki) .aip { padding-bottom: max(8px, va
 .wzp { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--srf2); color: #fff; font: var(--fw) var(--fs-s) var(--ui); }
 .wzp.w { background: #fff; color: var(--bg); }
 .wzp:active { transform: scale(.95); }
-.wzi { flex: none; display: flex; flex-direction: column; gap: 3px; margin: 0 var(--gut) 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); min-width: 0; }
+.wzi { flex: none; display: flex; flex-direction: column; gap: 3px; margin: 0 16px 8px; padding: 10px 14px; border-radius: 16px; background: var(--srf); min-width: 0; }
 .wzi .l1, .wzi .l2 { font: var(--fw) var(--fs-s)/1.35 var(--ui); white-space: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
 .wzi .l1::-webkit-scrollbar, .wzi .l2::-webkit-scrollbar { display: none; }
 .wzi .l1 { color: #fff; }
@@ -2409,3 +2409,68 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: block; height: var(--kbh
 .wzar { flex: none; }
 .wzg > .c.wzpk .ic { width: 20px; height: 20px; }
 .wzg.c3 > .c.wzpk { grid-column: span 3; height: 52px; font-size: var(--fs-m); }
+
+/* ===== 154차 (12-02 앤드류): 글쓰기 1/3 = 영역마다 라운드 박스 (정보 · 제목 · 내용 · 입력 도구 판 · 키보드 자리) ===== */
+.cd .ttl { font-size: 1.4em; line-height: 1.3; margin-bottom: .55em; flex: none; }
+.cd.non .body, .cd.non .pg + .pg { display: none; }
+.cd.non .ttl { margin-bottom: 0; }
+.wr.stp:not(.s1) .cd.hast .body:empty::before { content: none; }
+.wr.stp:not(.s1) .cd.hast .body:empty { min-height: 0; }
+.wr.stp.s1 .cd .ttl { display: none; }
+/* 제목 박스 */
+.wtt { display: none; }
+.wr.stp.s1 .wtt { display: flex; flex: none; flex-direction: column; gap: 6px; margin: 0 16px 8px; padding: 10px 14px 12px; border-radius: 16px; background: var(--srf); }
+.wr.stp.s1.aiw2 .wtt { display: none; }
+.wtt:focus-within, .wr.stp.s1:not(.aiw2) .area:focus-within { box-shadow: inset 0 0 0 1.5px #fff; }
+.wzti { width: 100%; min-width: 0; background: none; border: 0; outline: none; padding: 0; color: #fff; font: var(--fw) var(--fs-m)/1.4 var(--ui); }
+.wzti::placeholder { color: var(--mut); }
+.wtt.off .wzti { opacity: .4; }
+/* 제목 · 내용 머리: [☑ 제목] */
+.whd { display: flex; align-items: center; gap: 8px; align-self: flex-start; height: 24px; padding: 0; background: none; color: var(--mut); font: var(--fw) var(--fs-s) var(--ui); }
+.whd i { flex: none; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--mut); display: grid; place-items: center; font-style: normal; }
+.whd.on i { background: #fff; box-shadow: none; color: var(--bg); }
+.whd i .ic { width: 14px; height: 14px; stroke-width: 2.6; }
+.whd.shk { animation: whdShk .36s ease; }
+@keyframes whdShk { 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+/* 내용 박스 = .area */
+.wnh { display: none; }
+.wr.stp.s1 .area { flex-direction: column; margin: 0 16px 8px; padding: 10px 0 0; border-radius: 16px; background: var(--srf); }
+.wr.stp.s1 .wnh { display: flex; margin: 0 14px; }
+.wr.stp.s1.aiw2 .wnh { display: none; }
+.wr.stp.s1 .stage { flex: 1 1 auto; min-height: 0; height: auto; background: none; border-radius: 0 0 16px 16px; }
+.wr.stp.s1 .cd .tx { padding: 6px 14px 14px; }
+.wr.stp.s1 .area.off .stage { opacity: .4; }
+/* AI 박스: 제목 · 내용 박스 자리 */
+.wr.stp.s1.aiw2 .area { padding: 10px; }
+.wr.stp.s1.aiw2 .wzrow, .wr.stp.s1.aiw2 .wzal, .wr.stp.s1.aiw2 .wzst > .k, .wr.stp.s1.aiw2 .wzsc .chp:not(.sel), .wr.stp.s1.aiw2 .wzar { background: var(--srf2); }
+.wr.stp .wzrow, .wr.stp .wzst, .wr.stp .wzst > .k, .wr.stp .wzsc .chp, .wr.stp .wzal, .wr.stp .wzbot .wzgo { height: 40px; }
+.wr.stp .wzst > .k { width: 40px; }
+.wr.stp .wzrows { gap: 6px; }
+.wzar.h { font-size: var(--fs-m); }
+.wzbot .wzgo.dis { opacity: .35; }
+/* 입력 도구 판 = 체크 줄 + 도구 줄 한 판 */
+.wr.stp.s1 .wzc { margin: 0 16px; padding: 8px 8px 6px; border-radius: 16px 16px 0 0; background: var(--srf); }
+.wr.stp.s1 .wzb { margin: 0 16px 8px; padding: 0 8px; border-radius: 0 0 16px 16px; background: var(--srf); }
+.wr.stp.s1.aiw2 .wzb { border-radius: 16px; padding-top: 8px; }
+.wr.stp.s1 .wzb .tb { background: none; padding-left: 0 !important; padding-right: 0 !important; }
+.wr.stp.s1 .wck, .wr.stp.s1 .wce, .wr.stp.s1 .wzb .tb .k { background: var(--srf2); }
+.wr.stp.s1 .wzb .tb .k.on { background: #fff; }
+/* 키보드 자리: 키보드가 오기 전 "눌러서 쓰기" (올라오면 키보드가 덮어요) */
+html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: flex; padding: 0 16px calc(8px + var(--safe-b)); box-sizing: border-box; }
+.wkh { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 1.5px dashed #3a3a3f; color: var(--mut); font: var(--fw) var(--fs-s) var(--ui); cursor: text; }
+.wkh .ic { width: 24px; height: 24px; }
+/* 이모티콘 판도 키보드 자리의 라운드 박스 */
+html.pan .wr.stp.s1 .panel { margin: 0 16px calc(8px + var(--safe-b)); border-radius: 16px; height: calc(var(--kbh, 40vh) - 8px - var(--safe-b)); padding-bottom: 16px; }
+.wr.stp .wzsum { display: none; }
+/* 작은 화면(SE 등): 제목 박스를 한 줄로, 박스 여백을 줄여 내용 칸을 지켜요 */
+@media (max-height: 740px) {
+  .wr.stp .wzi { padding: 7px 12px; }
+  .wr.stp.s1 .wtt { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
+  .wr.stp.s1 .wtt .whd { flex: none; align-self: center; }
+  .wr.stp.s1 .area { padding-top: 8px; min-height: 80px; }
+  .wr.stp.s1 .wzc { padding-top: 6px; }
+}
+.wr.stp.s1 .area { justify-content: flex-start; }
+.wr.stp.s1 .stage { overflow-y: auto; }
+.wr.stp.s1 .wnh { flex: none; }
+.wr.stp.s1 .stage { -webkit-mask-image: linear-gradient(transparent 0, #000 10px); mask-image: linear-gradient(transparent 0, #000 10px); }
