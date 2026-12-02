@@ -2585,3 +2585,9 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { flex: 0 1 auto; min-height: 96px;
 .wr.stp.s2 .st2.none + .wz3 { height: 90px; }
 .wr.stp.s2 .wz3 > .wzg.fnt { grid-template-rows: repeat(2, 42px); row-gap: 6px; column-gap: 4px; }
 /* 홈: 상태바(검정)에서 배경으로 부드럽게 이어지게 */
+
+/* 157-6 (12-03): 아이폰 홈 화면 앱은 맨 아래 47을 앱이 못 그리고 html 바탕만 칠해요 → 그 띠를 지금 화면 맨 아래 색에 맞춰요 */
+html { background-color: var(--edge, var(--bg)) !important; transition: background-color .15s; }
+html.wmode { --edge: var(--bg) !important; }
+html:has(body > .okmark) { background-color: color-mix(in srgb, var(--edge, var(--bg)), #000 35%) !important; }
+html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: color-mix(in srgb, var(--edge, var(--bg)), #000 55%) !important; }

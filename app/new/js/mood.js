@@ -64,7 +64,7 @@ export function pick() {
 }
 export function paint(amb) {
   if (!MOOD) { amb.classList.add('old'); return () => {}; }
-  const { m, x } = pick(), top = m === 'g' ? x[1] : x[1], lt = m !== 'd' && !!x[x.length - 1];
+  const { m, x } = pick(), lt = m !== 'd' && !!x[x.length - 1];
   amb.classList.toggle('flat', m !== 'g'); amb.classList.toggle('wh', m === 'w'); document.documentElement.classList.toggle('wh', m === 'w');   // 화이트: 빛 · 색 덩어리 없이 흰색만
   document.documentElement.classList.toggle('lite', lt);
   if (m === 'g' && lt) {   // 밝은 그라데이션: 누르지 않고 원래 색으로, 빛 덩어리도 같은 집안의 밝은 색
@@ -80,7 +80,8 @@ export function paint(amb) {
     if (lt) { amb.style.setProperty('--b1', lift(base, .45)); amb.style.setProperty('--b2', mix(base, .9)); amb.style.setProperty('--b3', lift(base, .3)); }
     else { amb.style.setProperty('--b1', lift(base, .2)); amb.style.setProperty('--b2', lift(base, .1)); amb.style.setProperty('--b3', lift(base, .26)); }
   }
-  document.documentElement.style.backgroundColor = top;   // 아이폰 시계 줄도 바탕 위쪽 색으로
+  { const bot = m === 'g' ? (lt ? x[3] : mix(x[3], .62)) : x[1];   // 157-6: 아이폰이 앱 아래 47을 못 그려요 → 그 띠는 html 바탕 = 홈 바탕의 아래쪽 색 (app.css --edge)
+    document.documentElement.style.setProperty('--edge', bot); }
   // 11-12 47차: theme-color는 #141416 고정 (바꾸면 아이폰 홈 화면 앱에서 화면이 시계 줄만큼 짧아지는 것 같아서 되돌려요)
   document.documentElement.style.setProperty('--navbg', navBg(m, x, lt));   // 하단 메뉴도 바탕 색을 따라가요
   { const base = m === 'g' ? x[2] : m === 's' ? x[1] : m === 'w' ? '#E4E4E8' : '#2a2a30', r = document.documentElement.style;   // 프로필 숫자 칸 · 그래프 박스 (11-04): 바탕 색 집안의 솔리드
@@ -90,7 +91,7 @@ export function paint(amb) {
   // 마지막 날씨로 바로 시작 (전환 없이) → 새 날씨가 다를 때만 천천히 바뀌어요
   amb.classList.add('now'); tone(cachedWx() || lastWx()); requestAnimationFrame(() => requestAnimationFrame(() => amb.classList.remove('now')));
   weather().then(k => { if (k) tone(k); });
-  return () => { document.documentElement.style.backgroundColor = ''; document.documentElement.classList.remove('lite', 'wh'); };
+  return () => { document.documentElement.style.removeProperty('--edge'); document.documentElement.classList.remove('lite', 'wh'); };
 }
 // 설정에서 바꾸면 다음 화면부터 새로 골라요
 export function reset() { chosen = null; }
