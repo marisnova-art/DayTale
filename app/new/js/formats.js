@@ -168,6 +168,9 @@ function text(c, { edit = false } = {}) {
   if (capc) el.classList.add('capc');   // 새 카드마다 고른 질문 · 문장 (prompts.js)
   const tt = c.grp && c.tOn !== false ? (c.ttl || '').trim() : '';   // 154차: 기본 글쓰기 제목 (체크하면 카드에, 내용의 1.4배)
   const non = c.grp && c.nOn === false && !!tt;   // 내용 체크를 끄면 카드엔 제목만 (제목이 없으면 내용 그대로)
+  // 157차 (앤드류): 효과 · 모션은 아트와 기본 글쓰기가 같은 방식. 제목과 내용이 같은 효과 · 모션 (제목 먼저, 내용 0.3초 뒤) + 재생 방식 data-mp
+  const mov = capc || !!c.grp, fa = mov ? ` data-fx="${capc ? tfxOf(c) : c.tfx || ''}" data-mo="${capc ? tmoOf(c) : c.tmo || ''}"` : '';
+  el.classList.toggle('mvx', mov); if (mov && c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
   el.classList.toggle('hast', !!tt); el.classList.toggle('non', non);
   el.innerHTML = pages.map((h, i) => {
     const { html, ink, bink } = bgLayer(c, i, pages.length);
@@ -175,8 +178,8 @@ function text(c, { edit = false } = {}) {
     const sig = sg ? `<div class="sgn" data-h="${sg}" style="font-size:${dl}cqw;font-family:${ff}${ls}">${esc(c.signTxt)}</div>` : '';   // 서명: 모든 장 맨 아래
     return `<section class="pg${sg ? ' hsg' : ''}" data-i="${i}" style="color:${c.ink || ink};--dl:${dl}cqw${bink && !c.ink ? `;--bink:${bink}` : ''}">${html}
       <div class="tx" data-k="${fo.k}" data-sz="${SIZES[c.size] || SIZES.m}" data-szk="${c.size || 'm'}" data-v="${pageAlign(c, i).v || 'm'}" style="${pageAlign(c, i).x != null ? `--dx:${+pageAlign(c, i).x || 0};--dy:${+pageAlign(c, i).y || 0};` : ''}font-family:${ff};line-height:${(fo.lh * (LH[c.lh] || 1)).toFixed(3)};letter-spacing:${fo.ls || 'normal'};text-align:${{ l: 'left', c: 'center', r: 'right' }[pageAlign(c, i).h || 'l']}${c.bold ? ';font-weight:700' : ''}">
-        ${dp === 'top' && i === 0 ? date : ''}${tt && i === 0 ? `<div class="ttl">${esc(tt)}</div>` : ''}
-        <div class="body" ${edit ? 'contenteditable="true" spellcheck="false" autocapitalize="off"' : ''} data-ph="${i === 0 ? esc(ex) : '이어서 써 보세요'}"${capc ? ` data-fx="${tfxOf(c)}" data-mo="${tmoOf(c)}" style="--tg:${toneOf(c)}"` : ''}>${h}</div>
+        ${dp === 'top' && i === 0 ? date : ''}${tt && i === 0 ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}
+        <div class="body" ${edit ? 'contenteditable="true" spellcheck="false" autocapitalize="off"' : ''} data-ph="${i === 0 ? esc(ex) : '이어서 써 보세요'}"${mov ? `${fa} style="--tg:${toneOf(c)}"` : ''}>${h}</div>
         ${dp === 'bottom' && i === pages.length - 1 ? date : ''}
       </div>${sig}</section>`;
   }).join('');
@@ -323,6 +326,7 @@ export const capOn = c => isCap(c) && (!!c.cap || c.note != null || !!c.quote); 
 // 148차 (11-27 앤드류): 아트 제목글 효과 12 · 모션 12. 은은하게 · 튀지 않게. 틀마다 기본 조합, 셔플이 바꿔요 (고른 뒤엔 그대로).
 // 모션은 홈 가운데 카드(.fi.play)와 쓰기메인에서만 움직이고, 저장 이미지는 다 나타난 모습
 export const TFX = [['', '기본'], ['glow', '은은한 글로우'], ['soft', '부드러운 그림자'], ['line', '얇은 외곽선'], ['hollow', '속 빈 글자'], ['show', '그림 비침'], ['grad', '그림 색 그라데이션'], ['grain', '그레인'], ['ink', '잉크 번짐'], ['dual', '이중 겹침'], ['rim', '빛 테두리'], ['glass', '유리']];
+export const TMP = [['', '반복'], ['stop', '한 번 후 멈춤'], ['hide', '한 번 후 사라짐']];   // 157차: 모션 재생 방식
 export const TMO = [['', '없음'], ['fade', '페이드'], ['rise', '천천히 떠오르기'], ['settle', '내려앉기'], ['focus', '블러에서 또렷하게'], ['chars', '한 글자씩 페이드'], ['type', '타자'], ['seep', '스며들기'], ['near', '다가오기'], ['breath', '숨쉬기'], ['track', '자간 펼치기'], ['sheen', '빛 지나가기']];
 export const FX_SOFT = ['glow', 'soft', '', 'show', 'glass', 'rim'], MO_SOFT = ['fade', 'rise', 'focus', 'seep', 'near', 'track', 'chars'];
 const hashS = s => [...String(s)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
