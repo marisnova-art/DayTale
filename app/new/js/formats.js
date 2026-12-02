@@ -36,10 +36,11 @@ export const arOf = c => FORMATS[c?.fmt]?.tools?.ratio === false ? 1.25 : AR[c?.
 export const shape = (el, ar) => { el.dataset.ar = ar; el.classList.toggle('r916', ar > 1.5); el.classList.toggle('r11', ar < 1.1 && ar > .95); el.classList.toggle('r32', ar <= .95 && ar > .6); el.classList.toggle('r169', ar <= .6); el.classList.toggle('rw', ar <= .95); return el; };
 // 정보 줄 = 날짜 · 장소 (각각 켜고 끄기), 자리는 위 · 아래. 서명은 늘 맨 아래 왼쪽 · 가운데 · 오른쪽 (모든 장)
 export const dateOn = c => c.showDate ?? (!!c.datePos && c.datePos !== 'none');
-export const placeOn = c => dateOn(c) && !!(c.place || '').trim() && !c.placeOff;   // 장소는 날짜 줄에 같이 (줄을 끄면 같이 숨어요)
+export const placeOn = c => c.grp ? !!c.plOn && !!(c.place || '').trim() : dateOn(c) && !!(c.place || '').trim() && !c.placeOff;   // 153차 grp(기본 단계 쓰기): 날짜 · 장소 · 서명을 각각 켜고 한 줄로 같이   // 장소는 날짜 줄에 같이 (줄을 끄면 같이 숨어요)
 export const dhOf = c => ({ l: 'left', c: 'center', r: 'right' }[c.dh] || 'left');   // 날짜 줄 좌 · 중 · 우
 export const infoPos = c => c.datePos === 'top' || c.datePos === 'bottom' ? c.datePos : FORMATS[c.fmt]?.datePos || 'top';
-export const signOf = c => c.sg && (c.signTxt || '').trim() ? c.sg : '';
+export const signOf = c => !c.grp && c.sg && (c.signTxt || '').trim() ? c.sg : '';
+export const grpSign = c => c.grp && c.sgOn && (c.signTxt || '').trim() ? c.signTxt.trim() : '';   // 153차: 서명도 날짜 · 장소 줄에 (한 덩어리로 같이 움직여요)
 // 글자 크기 5단계 · 줄 간격 3단계 · 위아래 5자리
 export const SIZE5 = ['xs', 's', 'm', 'l', 'xl'];
 export const LH = { s: .86, m: 1, l: 1.16 };
@@ -158,7 +159,7 @@ function text(c, { edit = false } = {}) {
   const fo = fontOf(c.font);
   const pages = (c.pages?.length ? c.pages : ['']).map(h => soft(h, edit));
   const dp = infoPos(c), sg = signOf(c), dl = ((DL[c.size] || DL.m) * fo.k).toFixed(3);
-  const info = esc([dateOn(c) ? dateLine(c.date) : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).join(' · '));
+  const info = esc([dateOn(c) ? dateLine(c.date) : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).join(' · '));
   const ff = fontCssOf(fo).replace(/"/g, '&quot;'), ls = fo.id === 'sans' ? '' : ';letter-spacing:.04em';
   shape(el, arOf(c));
   const ex = c.ex?.t || (FORMATS[c.fmt] || FORMATS.text).sample.pages[0].replace(/<[^>]+>/g, '');
