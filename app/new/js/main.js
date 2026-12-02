@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '155.1', BUILD_TAG = '12-02 155-1차';
+const BUILD = '156', BUILD_TAG = '12-03 156차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2262,8 +2262,13 @@ function viewWrite({ fmt, id, like }) {
   let raf = 0, kbh = S.pref('kbh', 0), measured = !!kbh, wasOpen = false;
   if (!kbh) kbh = Math.round(innerHeight * .42);
   root.style.setProperty('--kbh', kbh + 'px');
+  // 156차 (앤드류: 쓰기 아래 빈 곳): 아이폰 홈 화면 앱은 화면 바닥을 실제보다 짧게 잡을 때가 있어요 → 모자란 만큼(--sgap) 쓰기 화면을 화면 끝까지 늘려요
+  let sgap = -1;
+  const gapFit = () => { const g = STANDALONE && innerHeight > innerWidth ? Math.max(0, Math.min(100, Math.round(screen.height - innerHeight))) : 0; if (g === sgap) return false; sgap = g; root.style.setProperty('--sgap', g + 'px'); return true; };
+  gapFit();
   const kb = () => {
     raf = 0; if (!vv) return;
+    if (gapFit()) sizeCard();
     // 11-27: 열림 판단은 밀린 만큼(offsetTop)을 빼지 않은 높이로도 봐요. 글이 한꺼번에 바뀌면 아이폰이 커서 쪽으로 화면을 밀어 올려서
     // (offsetTop↑) 키보드가 내려간 것처럼 읽히던 문제 (인용 · 모두 지우기 · ↶ · ↷ 뒤 1차 화면으로 가던 것)
     const h = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)), open = h > 80 || innerHeight - vv.height > 80;
@@ -3662,12 +3667,18 @@ function viewWrite({ fmt, id, like }) {
 
   // 2단계 꾸미기: 1줄 탭 → 2줄 항목 → 3줄 선택(펼쳐서 아래로 밀어요)
   const wz3 = $('.wz3');
+  { const wzi = $('.wzi'); let lt = 0;   // 156차: 정보 박스를 길게 누르면 화면 높이 숫자 (아이폰 아래 빈 곳 원인 찾기용 · 출시 전 삭제)
+    wzi?.addEventListener('pointerdown', () => { clearTimeout(lt); lt = setTimeout(() => {
+      const l2 = $('.wzi .l2'), r = $('.wr').getBoundingClientRect(), sb = getComputedStyle(root).getPropertyValue('--safe-b'), pr = document.createElement('i'); pr.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(pr); const env = pr.offsetHeight; pr.remove();
+      clearTimeout(st.popT); if (l2) { l2.textContent = `in ${innerHeight} · sc ${screen.height} · vv ${Math.round(vv?.height || 0)} · env ${env} · gap ${sgap} · wr ${Math.round(r.bottom)} · kb ${kbh} · ${STANDALONE ? 'app' : 'web'}${root.classList.contains('kb-open') ? ' · kbo' : ''}`; l2.classList.add('ntc'); st.popT = setTimeout(() => { l2.classList.remove('ntc'); paintInfo(); }, 8000); }
+    }, 700); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => wzi?.addEventListener(ev, () => clearTimeout(lt))); }
   function paintStp() {
     if (!stp || !wz3) return;
     const t = st.tab, it = st.item, pb = ps().bg || {}, has = pb.id === 'photo' && !!srcOf(pb), vid = has && !!pb.vd;
     const K = (k, inner, o = {}) => `<button class="k${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}" data-i="${k}" aria-label="${o.l || ITEM_L[k] || k}"${o.st ? ` style="${o.st}"` : ''}>${inner}</button>`;
     const items = {
-      fmt: ['size', 'al', 'bold', 'ink', 'lay'],   // 155차: 줄간격은 크기 판에, 좌우는 정렬로 (위치는 156차 끌기)
+      fmt: ['size', 'lh', 'al', 'bold', 'ink', 'lay'],   // 156차: 줄간격을 다시 따로 (효과 · 모션까지 8칸)
       bg: ['sol', 'gra', 'hue', 'dim', 'grain'],
       img: ['pick', 'filter', 'dim', 'grain'],
       vid: ['vpick', 'tl', 'cover', 'filter', 'dim', 'grain'],
@@ -3679,10 +3690,7 @@ function viewWrite({ fmt, id, like }) {
       : k === 'pick' ? ic('album') : k === 'vpick' ? ic('video') : k === 'filter' ? ic('filter') : k === 'tl' ? ic('clock') : k === 'cover' ? ic('cover') : '';
     const row2c = { sol: 'bset s', gra: 'bset g', hue: 'hue' };
     const dis = k => (k === 'filter' || k === 'dim' || k === 'grain') && (t === 'img' || t === 'vid') && !(t === 'vid' ? vid : has && !pb.vd) || ((k === 'tl' || k === 'cover') && !vid);
-    if (t === 'ratio') {
-      row2.className = 'st2 g6 wzr';
-      row2.innerHTML = RATIO3.map(r => `<button class="k rt${(card.ratio || '45') === r ? ' on' : ''}" data-r="${r}">${RATIOS.find(x => x[0] === r)[1]}</button>`).join('');
-    } else if (t === 'font') {
+    if (t === 'ratio' || t === 'font') {
       row2.className = 'st2 g6 wzr none'; row2.innerHTML = '';
     } else {
       row2.className = 'st2 g6 wzr';
@@ -3692,12 +3700,13 @@ function viewWrite({ fmt, id, like }) {
     const G = (cls, html) => `<div class="wzg ${cls}">${html}</div>`;
     const C = (v, l, on, o = {}) => `<button class="${o.cls || 'c'}${on ? ' on' : ''}" data-v="${esc(String(v))}"${o.st ? ` style="${o.st}"` : ''}${o.al ? ` aria-label="${esc(o.al)}"` : ''}>${l}</button>`;
     let h = '';
+    if (t === 'ratio') h = G('c3 rto', RATIO3.map(r => `<button class="c${(card.ratio || '45') === r ? ' on' : ''}" data-r="${r}"><i style="aspect-ratio:${{ '45': '4/5', '916': '9/16', '11': '1/1' }[r] || '4/5'}"></i><span>${RATIOS.find(x => x[0] === r)[1]}</span></button>`).join(''));
     if (t === 'font') {
       const cur = fontOf(card.font).id;
-      h = G('c4 fnt', FONTS.map(o => C(o.id, `<span style="font-family:${fontCssOf(o).replace(/"/g, '&quot;')};font-size:${Math.round(17 * o.k)}px">${o.name}</span>`, o.id === cur)).join(''));
+      h = G('fnt', FONTS.map(o => C(o.id, `<span style="font-family:${fontCssOf(o).replace(/"/g, '&quot;')};font-size:${Math.round(17 * o.k)}px">${o.name}</span>`, o.id === cur)).join(''));
     } else if (t === 'fmt') {
-      if (it === 'size') h = G('c3', SIZE5.map(v => C(v, SZ_L[v], (card.size || 'm') === v)).join('')) + G('c3', ['s', 'm', 'l'].map(v => C('L' + v, '줄간격 ' + LH_L[v], (card.lh || 'm') === v)).join(''));
-      if (it === 'lh') h = G('c3', ['s', 'm', 'l'].map(v => C(v, LH_L[v], (card.lh || 'm') === v)).join(''));
+      if (it === 'size') h = G('c5', SIZE5.map(v => C(v, SZ_L[v], (card.size || 'm') === v)).join(''));
+      if (it === 'lh') h = G('c3', ['s', 'm', 'l'].map(v => C(v, '줄간격 ' + LH_L[v], (card.lh || 'm') === v)).join(''));
       if (it === 'al') h = G('c3', ['l', 'c', 'r'].map(v => C('A' + v, { l: '왼쪽', c: '가운데', r: '오른쪽' }[v] + ' 정렬', (a.h || 'l') === v)).join(''));
       if (it === 'h') h = G('c8', ['l', 'c', 'r'].map(v => C(v, ic('a' + v), a.x == null && (a.h || 'l') === v, { cls: 'k', al: { l: '왼쪽', c: '가운데', r: '오른쪽' }[v] })).join(''));
       if (it === 'v') h = G('c8', V5.map(v => C(v, ic('v' + v), a.x == null && (a.v || 'm') === v, { cls: 'k' })).join(''));
@@ -3705,8 +3714,8 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'ink') h = `<div class="wzhue"><button class="c wzau${card.ink ? '' : ' on'}" data-v="auto">자동</button><div class="hbar" data-w="ink"><i ${card.inkPos == null ? 'hidden' : ''} style="left:${(card.inkPos ?? .5) * 100}%"></i></div></div>`;
       if (it === 'lay') {
         const any = dateOn(card) || card.plOn || card.sgOn, cur = POSN.findIndex(p => p[0] === infoPos(card) && p[1] === (card.dh || 'l'));
-        h = G('c3', [['d', dChk()], ['p', (card.place || '').trim() || '장소'], ['s', (card.signTxt || '').trim() || '서명']].map(([k, l]) => `<button class="c ck${chkOn(k) && chkVal(k) ? ' on' : ''}${chkVal(k) ? '' : ' mo'}" data-ck="${k}"><i>${chkOn(k) && chkVal(k) ? ic('check') : ''}</i><span>${esc(l)}</span></button>`).join(''))
-          + G('c8 pos' + (any ? '' : ' dimd'), POSN.map((p, i) => C(i, ic(p[2]), any && i === cur, { cls: 'k', al: p[3] })).join(''));
+        h = G('lst lay', [['d', dChk()], ['p', (card.place || '').trim() || '장소'], ['s', (card.signTxt || '').trim() || '서명']].map(([k, l]) => `<button class="c ck${chkOn(k) && chkVal(k) ? ' on' : ''}${chkVal(k) ? '' : ' mo'}" data-ck="${k}"><i>${chkOn(k) && chkVal(k) ? ic('check') : ''}</i><span>${esc(l)}</span></button>`).join('')
+          + POSN.map((p, i) => C(i, ic(p[2]), any && i === cur, { cls: 'k pos' + (any ? '' : ' dimd'), al: p[3] })).join(''));
       }
     } else if (t === 'bg') {
       if (it === 'sol') h = G('sw', [...S.pref('hexes', []).map(x => C('h' + x, '', pb.id === 'hex' && pb.hex === x, { cls: 'sw', st: `background:${x}` })), ...FREE.filter(b => b.kind === 's').map(b => C('b' + b.id, '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name }))].join(''));
@@ -3721,13 +3730,14 @@ function viewWrite({ fmt, id, like }) {
     if (it === 'dim' && !dis('dim')) h = G('c4', [0, 1, 2, 3].map(n => C(n, ['끔', '약', '중', '강'][n], (pb.dim ? dimLv(pb.dim) : 1) === n)).join(''));   // 155차: 딤도 끔 · 약 · 중 · 강
     if (it === 'grain' && !dis('grain')) h = G('c4', [0, 1, 2, 3].map(n => C(n, ['끔', '약', '중', '강'][n], grainLv(pb) === n)).join(''));
     if ((it === 'dim' || it === 'grain') && dis(it)) h = `<div class="wzg c3"><button class="c wzpk" data-v="${t === 'vid' ? 'vpick' : 'pick'}">${ic(t === 'vid' ? 'video' : 'album')}${t === 'vid' ? '영상' : '사진'} 선택</button></div>`;
-    const keep = wz3.dataset.k === t + it ? wz3.scrollTop : 0;
-    wz3.innerHTML = h; wz3.dataset.k = t + it; wz3.scrollTop = keep;
+    const keep = wz3.dataset.k === t + it ? ($('.wzg', wz3)?.scrollLeft || 0) : 0;
+    wz3.innerHTML = h; wz3.dataset.k = t + it; { const g = $('.wzg', wz3); if (g) g.scrollLeft = keep; }
     $$('canvas', wz3).forEach(cv => drawCode(cv, pb.seed || 1, .5));
     if (t === 'font') { const fit = () => $$('.fnt .c', wz3).forEach(b => { const sp = b.firstElementChild, base = Math.round(17 * fontOf(b.dataset.v).k); sp.style.fontSize = base + 'px'; const room = b.clientWidth - 12; if (sp.scrollWidth > room) sp.style.fontSize = Math.max(10, Math.floor(base * room / sp.scrollWidth)) + 'px'; }); fit(); document.fonts?.ready.then(fit); }
     if (it === 'filter' && !dis('filter')) $$('[data-v^=f]', wz3).forEach(x => fthumb(pb, x.dataset.v.slice(1) === 'leak' ? 'leak' + ((card.leak | 0) % 4) : x.dataset.v.slice(1)).then(u => { if (u) x.style.backgroundImage = `url(${u})`; }));
     if ((it === 'tl' || it === 'cover') && vid) requestAnimationFrame(() => { if ($('.tlc', wz3)) timelineW(pb, wz3, it === 'cover'); });
-    requestAnimationFrame(() => wz3.classList.toggle('more', wz3.scrollHeight > wz3.clientHeight + 4 && wz3.scrollTop + wz3.clientHeight < wz3.scrollHeight - 4));
+    const moreX = () => { const g = $('.wzg', wz3); wz3.classList.toggle('more', !!g && g.scrollWidth > g.clientWidth + 4 && g.scrollLeft + g.clientWidth < g.scrollWidth - 4); };
+    requestAnimationFrame(moreX); $$('.wzg', wz3).forEach(g => g.addEventListener('scroll', moreX, { passive: true }));
     $$('.hbar', wz3).forEach(hueBar);
     tools();
   }
@@ -3746,6 +3756,8 @@ function viewWrite({ fmt, id, like }) {
       st.item = k; paintStp(); paintInfo();
     });
     wz3.addEventListener('click', e => {
+      const rb = e.target.closest('[data-r]');
+      if (rb) { flush(); card.ratio = rb.dataset.r; push(); sizeCard(); draw(); paintStp(); paintInfo(); return; }
       const ckb = e.target.closest('[data-ck]');
       if (ckb) {
         const k = ckb.dataset.ck; flush();
@@ -3769,7 +3781,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'h' || it === 'v') { const { x: _x, y: _y, ...rest } = ps().align || { h: 'l', v: 'm' }; ps().align = { ...rest, [it]: v }; syncFirst(); did2(); return; }
       if (it === 'bold') { card.bold = v === '1'; return did2(); }
       if (it === 'ink' && v === 'auto') { card.ink = null; delete card.inkPos; return did2(); }
-      if (it === 'lay') { if (x.closest('.dimd')) return shake(x); const p = POSN[+v]; card.datePos = p[0]; card.dh = p[1]; did2(); return pop(p[3], null, '배치'); }
+      if (it === 'lay') { if (x.classList.contains('dimd')) return shake(x); const p = POSN[+v]; card.datePos = p[0]; card.dh = p[1]; did2(); return pop(p[3], null, '배치'); }
       if (v[0] === 'h' && (it === 'sol')) { clearPhoto(pb); pb.id = 'hex'; pb.hex = v.slice(1); syncFirst(); return did2(); }
       if (v[0] === 'b' && (it === 'sol' || it === 'gra')) { clearPhoto(pb); delete pb.hex; delete pb.pos; pb.id = v.slice(1); if (!pb.seed) pb.seed = newSeed(); syncFirst(); did2(); return pop(findBg(pb.id).name, null, ITEM_L[it]); }
       if (it === 'dim') { pb.dim = +v === 1 ? 'dark' : 'd' + v; syncFirst(); did2(); return pop(['끔', '약', '중', '강'][+v], null, '딤'); }
@@ -3782,7 +3794,6 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'tl' && v === 'play') { st.vpause = !st.vpause; V.setPaused(st.vpause); x.innerHTML = st.vpause ? PLAY : PAUSE; }
     });
     wz3.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
-    wz3.addEventListener('scroll', () => wz3.classList.toggle('more', wz3.scrollTop + wz3.clientHeight < wz3.scrollHeight - 4), { passive: true });   // 155차: 아래에 더 있으면 끝이 흐려져요
   }
   // 색 막대 (글자색 · 선택 컬러): 밀면 바로 바뀌고 손을 떼면 기록해요
   function hueBar(bar) {
