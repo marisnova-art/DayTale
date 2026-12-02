@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '157', BUILD_TAG = '12-03 157차';
+const BUILD = '157.1', BUILD_TAG = '12-03 157-1차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2259,7 +2259,9 @@ function viewWrite({ fmt, id, like }) {
 
   /* 키보드: shell.js trackKeyboard와 같은 계산. 키보드 높이는 기억해 두고 패널도 같은 높이로 열어요 */
   const vv = window.visualViewport;
-  let raf = 0, kbh = S.pref('kbh', 0), measured = !!kbh, wasOpen = false;
+  let raf = 0, kbh = S.pref('kbh', 0), wasOpen = false;
+  if (kbh < 240) kbh = 0;   // 157-1: 반쯤 올라온 순간을 잰 작은 값(예: 194)은 버려요
+  let measured = !!kbh;
   if (!kbh) kbh = Math.round(innerHeight * .42);
   root.style.setProperty('--kbh', kbh + 'px');
   // 156차 (앤드류: 쓰기 아래 빈 곳): 아이폰 홈 화면 앱은 화면 바닥을 실제보다 짧게 잡을 때가 있어요 → 모자란 만큼(--sgap) 쓰기 화면을 화면 끝까지 늘려요
@@ -2274,7 +2276,7 @@ function viewWrite({ fmt, id, like }) {
     const h = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)), open = h > 80 || innerHeight - vv.height > 80;
     root.style.setProperty('--vvh', Math.round(vv.height) + 'px'); root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
     root.classList.toggle('kb-open', open);
-    if (open && h > 160 && Math.abs(h - kbh) > 4) {
+    if (open && h > 240 && Math.abs(h - kbh) > 4) {
       kbh = h; S.setPref('kbh', h); root.style.setProperty('--kbh', h + 'px');
       if (!measured) sizeCard();   // 이 휴대폰에서 처음 잰 키보드: 카드 크기를 한 번만 다시 맞춰요
       measured = true;

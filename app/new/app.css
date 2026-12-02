@@ -2504,7 +2504,7 @@ html.pan .wr.stp.s1 .panel { margin: 0 16px 16px; border-radius: 16px; height: c
 .wr.stp.s3 .wzs button.fin { flex: 2; background: #fff; color: var(--bg); }
 .wr.stp.s2 .st2.none + .wz3 { height: 140px; }
 /* 155-1: 꾸미기 · 완료는 늘 화면 전체 (키보드가 내려간 걸 아이폰이 늦게 알려도 아래가 비지 않게) */
-html.kb-open:not(.pan) .wr.stp.s2, html.kb-open:not(.pan) .wr.stp.s3 { top: 0; bottom: calc(-1 * var(--sgap, 0px)); height: auto; }
+html.kb-open:not(.pan) .wr.stp.s2, html.kb-open:not(.pan) .wr.stp.s3 { top: 0; bottom: 0; height: auto; }
 .wr.stp.s2 .area > .stage, .wr.stp.s3 .area > .stage { overflow: hidden; }
 /* 155-1: 컬러 견본은 한 줄 7개 · 두 줄이 다 보이게 */
 .wr.stp.s2 .wzg.sw { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -2514,7 +2514,7 @@ html.kb-open:not(.pan) .wr.stp.s2, html.kb-open:not(.pan) .wr.stp.s3 { top: 0; b
 .wr.stp.s2 .wzg.sw.ft > .sw { height: 46px; }
 /* ===== 156차 (12-03 앤드류): 아래 빈 곳 없이 · 칩 규격 하나 ===== */
 /* 박스는 화면 아래 16까지 (좌우 여백과 같게). 홈 화면 앱이 바닥을 짧게 잡으면 모자란 만큼(--sgap) 늘려요 */
-html:not(.kb-open) .wr.stp, .wr.stp.s2, .wr.stp.s3 { bottom: calc(-1 * var(--sgap, 0px)); }
+/* 157-1: 아이폰이 바닥 아래(--sgap)에는 그리지 않아서 늘리지 않아요 (156차 되돌림) */
 /* 맨 아래 판 = 칩 한 줄 42. 5개 이하는 같은 폭, 목록은 옆으로 넘겨요 */
 .wr.stp.s2 .wz3 { height: 42px; overflow: hidden; -webkit-mask-image: none; mask-image: none; }
 .wr.stp.s2 .st2.none + .wz3 { height: 87px; }
