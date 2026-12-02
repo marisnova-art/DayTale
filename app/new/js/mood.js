@@ -90,7 +90,7 @@ export function paint(amb) {
   // 마지막 날씨로 바로 시작 (전환 없이) → 새 날씨가 다를 때만 천천히 바뀌어요
   amb.classList.add('now'); tone(cachedWx() || lastWx()); requestAnimationFrame(() => requestAnimationFrame(() => amb.classList.remove('now')));
   weather().then(k => { if (k) tone(k); });
-  return () => { document.documentElement.style.backgroundColor = ''; document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#141416'); document.documentElement.classList.remove('lite', 'wh'); };
+  return () => { document.documentElement.style.backgroundColor = ''; document.documentElement.classList.remove('lite', 'wh'); };
 }
 // 설정에서 바꾸면 다음 화면부터 새로 골라요
 export function reset() { chosen = null; }
