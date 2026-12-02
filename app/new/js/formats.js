@@ -59,8 +59,8 @@ const lum = h => { if (/^#[0-9a-f]{3}$/i.test(h)) h = '#' + [...h.slice(1)].map(
 export const inkOn = hex => lum(hex) > .62 ? '#1E1D1B' : '#fff';
 export const hexBg = hex => ({ id: 'hex', name: '직접 색', css: hex, tone: hex, ink: inkOn(hex), dim: ['all', '0,0,0', 0] });
 // 딤: 약(배경마다 정해 둔 딤) · 중 · 강. 중 · 강은 검게 한 겹 더 덮어요
-export const dimLv = d => d === 'd3' ? 3 : d === 'd2' ? 2 : 1;
-const EXTRA = { 1: 0, 2: .2, 3: .4 };
+export const dimLv = d => d === 'd0' ? 0 : d === 'd3' ? 3 : d === 'd2' ? 2 : 1;   // 155차: d0 = 끔
+const EXTRA = { 0: 0, 1: 0, 2: .2, 3: .4 };
 // 사진 키우기 (b.z 1~2배, 줄이기는 없어요): 꽉 채운 크기에서 그만큼 크게. 칸(가로:세로 = 1:ar)보다 옆으로 긴 사진은 높이 기준
 export const zoomOf = b => Math.max(1, Math.min(2, +b?.z || 1));
 export const zoomCss = (b, ar) => { const z = zoomOf(b); if (z === 1 || !b.w || !b.h) return ''; const p = (z * 100).toFixed(1) + '%'; return `;background-size:${b.w / b.h > 1 / ar ? 'auto ' + p : p + ' auto'}`; };
@@ -83,6 +83,7 @@ function bgLayer(c, page, pages) {
     const v = { tm: 't', bm: 'b' }[pageAlign(c, page).v] || pageAlign(c, page).v || 'b';
     dim = v === 'm' ? 'rgba(0,0,0,.28)' : `linear-gradient(${v === 't' ? '180deg' : '0deg'}, rgba(0,0,0,.52), rgba(0,0,0,.1) 62%)`;
   }
+  if (cb?.dim === 'd0') dim = 'transparent';   // 155차: 딤 끔
   const shift = pages > 1 ? page / (pages - 1) : .5;
   let base = '';
   if (b.photo) {   // 내 사진: 고른 위치 그대로 (장으로 나뉘어도). 카드 필터 · 노이즈를 건 사진으로

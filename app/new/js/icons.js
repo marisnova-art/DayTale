@@ -82,6 +82,7 @@ const P = {
   soff: '<path d="M4 12h16" opacity=".45"/><path d="M4 4l16 16"/>',
   vtm: '<path d="M4 3h16"/><rect x="8" y="7.5" width="8" height="6" rx="1" transform="translate(0 -1)"/><path d="M4 21h16" opacity=".35"/>',
   vbm: '<path d="M4 3h16" opacity=".35"/><rect x="8" y="11.5" width="8" height="6" rx="1" transform="translate(0 -1)"/><path d="M4 21h16"/>',
+  d0: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 20 20 4"/>',   // 155차: 딤 끔
   d1: '<rect x="4" y="14.67" width="16" height="5.33" rx="0" fill="currentColor" stroke="none" opacity=".85"/><rect x="4" y="4" width="16" height="16" rx="3"/>',
   d2: '<rect x="4" y="9.33" width="16" height="10.67" rx="0" fill="currentColor" stroke="none" opacity=".85"/><rect x="4" y="4" width="16" height="16" rx="3"/>',
   d3: '<rect x="4" y="4.00" width="16" height="16.00" rx="3" fill="currentColor" stroke="none" opacity=".85"/><rect x="4" y="4" width="16" height="16" rx="3"/>',

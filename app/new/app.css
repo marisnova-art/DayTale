@@ -2474,3 +2474,32 @@ html.pan .wr.stp.s1 .panel { margin: 0 16px calc(8px + var(--safe-b)); border-ra
 .wr.stp.s1 .stage { overflow-y: auto; }
 .wr.stp.s1 .wnh { flex: none; }
 .wr.stp.s1 .stage { -webkit-mask-image: linear-gradient(transparent 0, #000 10px); mask-image: linear-gradient(transparent 0, #000 10px); }
+/* ===== 155차 (12-02 앤드류): 꾸미기 2/3 · 완료 3/3 = 정보 박스 · 카드 박스 · 버튼 박스. 버튼 박스 높이는 늘 같아요 (탭을 바꿔도 카드가 안 움직여요) ===== */
+.wr.stp.s2 .area, .wr.stp.s3 .area { margin: 0 16px 8px; padding: 12px; border-radius: 16px; background: var(--srf); }
+.wr.stp.s2 .wzb { height: auto; margin: 0 16px calc(8px + var(--safe-b)); padding: 8px; border-radius: 16px; background: var(--srf); }
+.wr.stp.s2 .wzb .tb { background: none; padding: 0 0 6px !important; }
+.wr.stp.s2 .st2, .wr.stp.s2 .st2.none + .wz3 { border-top: 0; padding: 0 0 6px; background: none; }
+.wr.stp.s2 .st2 { padding-left: 0 !important; padding-right: 0 !important; }
+.wr.stp.s2 .wz3 { flex: none; height: 92px; padding: 0; }
+.wr.stp.s2 .wz3.more { -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.wr.stp.s2 .tb .k, .wr.stp.s2 .st2 .k, .wr.stp.s2 .wzg > .c, .wr.stp.s2 .wzg > .k, .wr.stp.s2 .wztl > .k, .wr.stp.s2 .wz3 .tlc, .wr.stp.s2 .wzhue > .c { background: var(--srf2); }
+.wr.stp.s2 .tb .k.on, .wr.stp.s2 .st2 .k.on, .wr.stp.s2 .wzg > .c.on, .wr.stp.s2 .wzg > .k.on, .wr.stp.s2 .wzhue > .c.on { background: #fff; color: var(--bg); }
+.wr.stp.s2 .wzg > .c.ck.on { background: var(--srf2); color: #fff; }
+.wr.stp.s2 .st2 .k.bset.on { background: var(--srf2); }
+/* 글자색 [자동]도 다른 선택 버튼과 같은 박스 */
+.wzhue > .c { height: 42px; border-radius: 14px; background: var(--srf); color: #fff; font: var(--fw) var(--fs-s) var(--ui); display: grid; place-items: center; }
+.wzhue > .c.on { background: #fff; color: var(--bg); }
+/* 영상: 띠 고정 · 창을 끌어요 / 커버 = 1칸 창 + 왼쪽 캡처 */
+.wz3 .tlc .trk { top: 0; bottom: 0; }
+.wz3 .tlc .wn { transition: none; }
+.wz3 .tlc.one .wn { border-radius: 7px; }
+.wztl > .k.cap { position: relative; background-size: cover; background-position: center; box-shadow: inset 0 0 0 2px #fff; overflow: hidden; }
+.wztl > .k.cap span { position: absolute; right: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 6px; background: #fff; color: var(--bg); display: grid; place-items: center; }
+.wztl > .k.cap span .ic { width: 14px; height: 14px; }
+.wztl > .k.cap:active { transform: scale(.94); }
+/* 3단계: [저장] [공유] 작은 회색 · [완료] 흰색 한 줄 */
+.wr.stp.s3 .wzs { height: auto; flex-direction: row; gap: 6px; margin: 0 16px calc(8px + var(--safe-b)); padding: 8px; border-radius: 16px; background: var(--srf); }
+.wr.stp.s3 .wzs button { flex: 1; height: 44px; font-size: var(--fs-s); gap: 6px; background: var(--srf2); color: #fff; }
+.wr.stp.s3 .wzs button .ic { width: 18px; height: 18px; }
+.wr.stp.s3 .wzs button.fin { flex: 2; background: #fff; color: var(--bg); }
+.wr.stp.s2 .st2.none + .wz3 { height: 134px; }
