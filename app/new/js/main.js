@@ -2216,7 +2216,7 @@ function viewWrite({ fmt, id, like }) {
     : `<header class="top"><button class="cb" data-a="back" aria-label="뒤로">${ic('back')}</button><div class="nm stt"></div><button class="cb w" data-a="ok" aria-label="완료">${ic('check')}</button></header>`}
     ${stp ? `<div class="wtt"><button class="whd" data-k="t"><i></i><span>제목</span></button><input class="wzti" maxlength="40" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="제목 · 카드에 크게 들어가요"></div>` : ''}
     <div class="area">${stp ? `<button class="whd wnh" data-k="n"><i></i><span>내용</span></button>` : ''}<section class="stage"></section>${stp ? `<div class="wza"><div class="wzrows"></div>
-      <div class="wzbot"><label class="wzal"><span>추가 입력</span><input class="wzin" maxlength="80" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="강변, 소금빵"></label><button class="okp wzgo" data-w="go">만들기</button></div><div class="wzab"></div></div>` : ''}</div>
+      <div class="wzbot"><label class="wzal"><span>추가 입력</span><input class="wzin" maxlength="80" enterkeyhint="go" autocomplete="off" spellcheck="false"></label><button class="okp wzgo" data-w="go">만들기</button></div><div class="wzab"></div></div>` : ''}</div>
     ${stp ? `<div class="wzc"><button class="wck" data-c="d"><i></i><span></span></button><button class="wck" data-c="p"><i></i><span></span></button><button class="wck" data-c="s"><i></i><span></span></button>
       <label class="wce"><i></i><input autocomplete="off" enterkeyhint="done" spellcheck="false"><button class="wcx" type="button" aria-label="완료">${ic('check')}</button></label></div>` : ''}
     ${stp ? '<div class="wzb">' : ''}
@@ -2556,7 +2556,7 @@ function viewWrite({ fmt, id, like }) {
       box.innerHTML = (cap ? `<p class="aq">내용글</p>${chips('b', nums(0))}<p class="aq">제목글</p>${chips('h', [['', '없음'], ['kw', '키워드'], ['1', '1줄'], ['2', '2줄']])}`
         : `<p class="aq">글</p>${chips('b', nums(1))}`)
         + `<p class="aq">감성</p>${chips('m', AI_MOOD.map(x => [x, x]))}<p class="aq">주제</p>${chips('t', AI_TOPIC.map(x => [x, x]))}
-          <p class="aq">추가 입력</p><label class="inp aix"><input maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="강변, 소금빵" value="${esc(aiSet.x)}"></label>
+          <p class="aq">추가 입력</p><label class="inp aix"><input maxlength="80" enterkeyhint="done" autocomplete="off" value="${esc(aiSet.x)}"></label>
           <button class="okp${busy ? ' wk' : ''}" data-a="go"${!aiSet.b && !aiSet.h ? ' disabled' : ''}>${busy ? '만드는 중' : '만들기'}</button>`;
       const inp = $('.aix input', box);
       inp.oninput = () => { aiSet.x = inp.value; };
