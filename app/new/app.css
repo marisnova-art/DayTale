@@ -2590,3 +2590,21 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { flex: 0 1 auto; min-height: 96px;
 html { background-color: var(--edge, var(--bg)) !important; transition: background-color .15s; }
 html.wmode { --edge: var(--bg) !important; }
 html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: color-mix(in srgb, var(--edge, var(--bg)), #000 55%) !important; }
+
+/* 158차 (12-03 앤드류): 디자인 템플릿 3단계 쓰기 — 틀은 기본과 같고 칩만 디자인에 맞게 */
+.wr.stp.dsg .wtt { display: none !important; }   /* 제목 칸 없음 (내용만) */
+.wr.stp.dsg .wnh i { display: none; }
+.wr.stp.dsg .wnh { pointer-events: none; }
+.wr.stp .wzrow.wzw { justify-content: flex-start; gap: 10px; padding: 0 0 0 14px; overflow: hidden; }
+.wzrow.wzw > span { flex: none; }
+.wzwc { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-right: 14px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.wzwc::-webkit-scrollbar { display: none; }
+.wzwc .chp { flex: none; height: 30px; padding: 0 12px; border-radius: 10px; background: var(--srf); color: var(--mut); font: var(--fw) var(--fs-s) var(--ui); white-space: nowrap; }
+.wzwc .chp.sel { background: #fff; color: var(--bg); }
+.wr.stp.s2 .wzg.sw > .sw.cmb { position: relative; }
+.wr.stp.s2 .wzg.sw > .sw.cmb::before { content: ''; position: absolute; right: 7px; bottom: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--a); box-shadow: -11px 0 0 var(--b); }
+.wr.stp.s2 .wz3 > .wzg.sw > .c.wzau { flex: none; width: 56px; height: 42px; padding: 0; border-radius: 12px; font-size: var(--fs-s); display: flex; align-items: center; justify-content: center; }
+/* 틀 모션 재생 방식: 한 번 후 멈춤 = 한 바퀴만 · 한 번 후 사라짐 = 한 바퀴 뒤 글이 사라져요 */
+.cd.dsg[data-mp] *, .cd.dsg[data-mp] *::before, .cd.dsg[data-mp] *::after { animation-iteration-count: 1 !important; }
+:is(.fi, .tt, .rp).play:not(.intro) .cd.dsg[data-mp=hide] > :not(.bgi):not(canvas) { animation: dsgHide .6s ease var(--mpd, 6s) forwards !important; }
+@keyframes dsgHide { to { opacity: 0; } }

@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '157.8', BUILD_TAG = '12-03 157-8차';
+const BUILD = '158', BUILD_TAG = '12-03 158차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2176,7 +2176,9 @@ function viewWrite({ fmt, id, like }) {
   if (!RATIO3.includes(card.ratio || '45') && isNew) card.ratio = '45';
   // 153차 (12-02 앤드류): 기본 글쓰기 = 3단계 (1 글쓰기 · 2 꾸미기 · 3 완료). 위 칸 · 아래 칸(키보드 높이)이 단계마다 같아요.
   // 날짜 · 장소 · 서명은 각각 켜고 끄고, 켠 것들이 한 줄로 붙어 같이 움직여요 (grp, 기본 위치 아래 왼쪽 · 기본 모두 꺼짐)
-  const stp = card.fmt === 'text' && !card.tpl;
+  // 158차 (12-03 앤드류): 디자인 템플릿도 같은 3단계 (1 내용만 · 2 비율 · 서식 · 컬러 · 셔플 · 3 완료). 틀은 기본과 같고 칩만 디자인에 맞게
+  const dsg = !rich && !cap && f.tools.bg === 'combo';
+  const stp = card.fmt === 'text' && !card.tpl || dsg;
   if (stp && !card.grp) {
     const pOn = placeOn(card), sOn = !!signOf(card);
     Object.assign(card, { grp: 1, plOn: pOn, sgOn: sOn });
@@ -2185,6 +2187,10 @@ function viewWrite({ fmt, id, like }) {
   if (stp && isNew) { if (!(card.place || '').trim()) card.place = S.pref('places', [])[0] || ''; if (!(card.signTxt || '').trim()) card.signTxt = S.pref('sign', ''); }
   const st = { panel: null, tab: intent?.color ? 'bg' : f.tools.look ? 'img' : 'fmt', hist: [clone(card)], hi: 0, timer: 0, pg: 0, sel: null, composing: false, step: stp ? (id ? 2 : 1) : 0, item: null };
   const root = document.documentElement;
+  // 158차: 디자인 1단계는 기본처럼 글만 (카드 대신 기본 글 카드 모양으로 보여 주고, 쓴 글은 card.html에). 그림 · 표시는 2단계 카드에서
+  const s1c = () => ({ ...blank('text', card.date), pages: [card.html || ''], grp: 1, ex: null });
+  const vc = () => dsg && st.step === 1 ? s1c() : card;
+  const objs = b => !(dsg && st.step === 1) && placeObjects(b, card.seed, card.fmt);
   // 장마다 배경 · 글 위치 (글카드). ps() = 보고 있는 장의 값(없으면 카드 값으로 채워요). 첫 장 값은 card.bg · align에도 (피드 색 · 예전 카드)
   const ps = (i = st.pg) => {
     if (!rich) return card;
@@ -2207,10 +2213,11 @@ function viewWrite({ fmt, id, like }) {
   const imgTab = f.tools.photo === 'tab';
   const T1 = [['kb', ''], ['ratio', 's'], ...(f.tools.look ? [] : [['fmt', 's']]), ...(imgTab ? [] : [['font', 's']]), ['bg', 's'], ...(imgTab ? [['img', 's'], ...(f.tools.look ? [['lay', 's']] : []), ['shuf', 's']] : [[f.tools.filter ? 'img' : 'shuf', 's']]), ['emo', 'w'], ['page', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']];   // 11-27 앤드류: 키보드 줄 = 키보드 · 이모티콘 · 장 나누기 · 인용 · AI · ↶ · ↷ · 삭제(01:01 앤드류: 맨 끝, 동그라미 X) (사진은 키보드 내린 배경 줄에서)   // ai = AI 글쓰기 (11-20, 모든 포맷)
   // 153차: 단계 쓰기 1줄 = 2단계 탭(비율 · 서식 · 글꼴 · 컬러 · 사진 · 영상 · ↶ · ↷) / 1단계 도구(이모티콘 · 인용 · AI · ↶ · ↷ · 모두 지우기)
-  const T1S = [['ratio', 's'], ['fmt', 's'], ['font', 's'], ['bg', 's'], ['img', 's'], ['vid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']];
-  const TIC = { vid: 'video' }, TAB_L = { ratio: '비율', fmt: '서식', font: '글꼴', bg: '컬러', img: '사진', vid: '영상', emo: '이모티콘', quote: '인용', ai: 'AI 글쓰기', undo: '되돌리기', redo: '다시 하기', clear: '모두 지우기' };
+  const T1S = dsg ? [['ratio', 's'], ['fmt', 's'], ['bg', 's'], ['shuf', 's'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]   // 158차 디자인: 셔플은 탭이 아니라 누를 때마다 바로
+    : [['ratio', 's'], ['fmt', 's'], ['font', 's'], ['bg', 's'], ['img', 's'], ['vid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']];
+  const TIC = { vid: 'video' }, TAB_L = { shuf: '셔플', ratio: '비율', fmt: '서식', font: '글꼴', bg: '컬러', img: '사진', vid: '영상', emo: '이모티콘', quote: '인용', ai: 'AI 글쓰기', undo: '되돌리기', redo: '다시 하기', clear: '모두 지우기' };
   const tbHtml = L => L.map(([k, m]) => k ? `<button class="k t ${m} ${k === 'ratio' ? 'rt' : ''}" data-t="${k}" aria-label="${stp ? TAB_L[k] || k : k}">${k === 'ratio' ? '' : ic(TIC[k] || k)}</button>` : `<span class="${m}"></span>`).join('');
-  app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}">
+  app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}${dsg ? ' dsg' : ''}">
     ${stp ? `<header class="top wzt"><button class="cb" data-a="back" aria-label="닫기">${ic('close')}</button><div class="wzn"><button class="wzp" data-a="prev">이전</button><button class="wzp w" data-a="ok">다음</button></div></header>
     <div class="wzi"><b class="l1"></b><span class="l2 stt"></span></div>`
     : `<header class="top"><button class="cb" data-a="back" aria-label="뒤로">${ic('back')}</button><div class="nm stt"></div><button class="cb w" data-a="ok" aria-label="완료">${ic('check')}</button></header>`}
@@ -2335,7 +2342,7 @@ function viewWrite({ fmt, id, like }) {
     if (wr.classList.contains('inf')) { const ah = $('.area').clientHeight; if (ah > 40) cw = Math.max(80, Math.min(sizes.w, Math.floor((ah - 12) / arOf(card)))); }   // 날짜 · 장소 · 서명 화면: 카드 한 장이 다 보이게 줄여요
     if (!force && wr.style.getPropertyValue('--cw') === cw + 'px') return;
     wr.style.setProperty('--cw', cw + 'px'); wr.style.setProperty('--ar', arOf(card));
-    if (el) { fitCard(el, card); scrollToPage(st.pg, false); requestAnimationFrame(keepCaret); }
+    if (el) { fitCard(el, vc()); scrollToPage(st.pg, false); requestAnimationFrame(keepCaret); }
   }
 
   // 기록: 셔플·배경·정렬은 바로, 글은 잠깐 멈췄을 때 한 칸씩
@@ -2498,9 +2505,15 @@ function viewWrite({ fmt, id, like }) {
   // 결과는 시트 안에서 바로 고치기 · 다시 · 넣기. 넣은 뒤 ✨ = 다시 생성(같은 설정, 시트 없이 바꿔 넣기, ↶로 되돌림) / 설정하기(마지막 선택으로 시트)
   const AI_MOOD = ['잔잔한', '설레는', '쓸쓸한', '따뜻한', '다짐', '감사', '위로', '유쾌한'];
   const AI_TOPIC = ['날씨', '산책', '카페', '일', '사람', '여행', '음식', '밤'];   // 149차: 4×2 격자
-  const aiKey = cap ? 'aiSet' : stp ? 'aiSetS' : 'aiSet1';
-  const aiSet = Object.assign({ b: 3, h: cap || stp ? '1' : '', m: '', t: '', x: '' }, S.pref(aiKey, {}));
-  if (!cap && !stp) { aiSet.h = ''; if (!aiSet.b) aiSet.b = 3; }
+  const aiKey = cap ? 'aiSet' : dsg ? 'aiSetD' : stp ? 'aiSetS' : 'aiSet1';
+  const aiSet = Object.assign({ b: dsg ? 2 : 3, h: cap || (stp && !dsg) ? '1' : '', m: '', t: '', x: '' }, S.pref(aiKey, {}));
+  if (!cap && (!stp || dsg)) { aiSet.h = ''; if (!aiSet.b) aiSet.b = dsg ? 2 : 3; }   // 158차: 디자인은 제목 없이 내용만 (기본 2줄)
+  // 158차 (12-03 앤드류): 디자인 · 아트 · 포스터 AI = 템플릿의 관련 검색어 · 태그 중심. 낱말 칩은 처음 4개가 켜져 있고, 끄고 켠 건 템플릿마다 기억해요
+  const tplM = T.tplOfCard(card), tplW = (tplM?.words || []).slice(0, 6);
+  const aiWK = 'aiW:' + (tplM?.id || card.fmt);
+  const aiW = () => { const on = S.pref(aiWK, null); return Array.isArray(on) ? tplW.filter(w => on.includes(w)) : tplW.slice(0, 4); };
+  const aiWT = w => { const cur = aiW(); S.setPref(aiWK, cur.includes(w) ? cur.filter(x => x !== w) : [...cur, w]); };
+  const aiTpl = () => tplM && card.fmt !== 'text' ? { name: tplM.name || '', kind: tplM.kind || '', desc: (Array.isArray(tplM.desc) ? tplM.desc.join(' ') : tplM.desc || '').slice(0, 200), tags: (tplM.tags || []).slice(0, 6), words: aiW() } : null;
   const aiSum = () => [aiSet.b ? `${cap ? '내용글' : stp ? '내용' : '글'} ${aiSet.b}줄` : '', aiSet.h ? `${stp ? '제목' : '제목글'} ${aiSet.h === 'kw' ? '키워드' : aiSet.h + '줄'}` : '', aiSet.m, aiSet.t].filter(Boolean).join(' · ');
   async function aiCall(prev) {
     const C = window.APP_CONFIG || {};
@@ -2508,7 +2521,7 @@ function viewWrite({ fmt, id, like }) {
     const src = cap && !aiSet.b && aiSet.h ? (card.note || '').trim() : stp && !aiSet.b && aiSet.h ? cardText(card).trim() : '';   // 제목글만: 이미 쓴 내용글에서 줄여요
     try {
       const r = await fetch(`${C.SUPABASE_URL}/functions/v1/ai-write`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: C.SUPABASE_ANON_KEY, authorization: `Bearer ${C.SUPABASE_ANON_KEY}` },
-        body: JSON.stringify({ v: 2, body: aiSet.b, head: aiSet.h, mood: aiSet.m, topic: aiSet.t, extra: aiSet.x, src, prev, lang: aiLang(), date: card.date }) });
+        body: JSON.stringify({ v: 2, body: aiSet.b, head: aiSet.h, mood: aiSet.m, topic: aiSet.t, extra: aiSet.x, src, prev, lang: aiLang(), date: card.date, tpl: aiTpl() }) });
       const j = await r.json().catch(() => null);
       return r.ok && j && (j.body || j.head) ? { body: j.body || '', head: j.head || '' } : { error: j?.error || 'upstream' };
     } catch { return { error: 'net' }; }
@@ -2555,6 +2568,7 @@ function viewWrite({ fmt, id, like }) {
       const nums = n0 => Array.from({ length: 6 - n0 }, (_, i) => [i + n0, i + n0 ? `${i + n0}줄` : '없음']);
       box.innerHTML = (cap ? `<p class="aq">내용글</p>${chips('b', nums(0))}<p class="aq">제목글</p>${chips('h', [['', '없음'], ['kw', '키워드'], ['1', '1줄'], ['2', '2줄']])}`
         : `<p class="aq">글</p>${chips('b', nums(1))}`)
+        + (tplW.length ? `<p class="aq">${esc(tplM?.name || '템플릿')} 낱말</p><div class="ach" data-k="tw" style="--n:3">${tplW.map(w => `<button class="chp${aiW().includes(w) ? ' sel' : ''}" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : '')   // 158차
         + `<p class="aq">감성</p>${chips('m', AI_MOOD.map(x => [x, x]))}<p class="aq">주제</p>${chips('t', AI_TOPIC.map(x => [x, x]))}
           <p class="aq">추가 입력</p><label class="inp aix"><input maxlength="80" enterkeyhint="done" autocomplete="off" value="${esc(aiSet.x)}"></label>
           <button class="okp${busy ? ' wk' : ''}" data-a="go"${!aiSet.b && !aiSet.h ? ' disabled' : ''}>${busy ? '만드는 중' : '만들기'}</button>`;
@@ -2576,6 +2590,7 @@ function viewWrite({ fmt, id, like }) {
       const c = e.target.closest('.chp');
       if (c) {
         const k = c.closest('.ach').dataset.k, v = c.dataset.v;
+        if (k === 'tw') { aiWT(v); return paint(); }
         if (k === 'b') aiSet.b = +v; else if (k === 'h') aiSet.h = v; else aiSet[k] = aiSet[k] === v ? '' : v;   // 감성 · 주제는 다시 누르면 빼요
         return paint();
       }
@@ -2640,7 +2655,7 @@ function viewWrite({ fmt, id, like }) {
   /* 카드 그리기. 글만 바뀌면 그 자리에서 바꾸고(키보드가 내려가지 않게), 장 수·배경·날짜 같은 틀이 바뀔 때만 새로 그려요 */
   let el = null, shape = '';
   const look = () => [card.ratio, card.lh, card.bold, card.ink, card.showDate, card.placeOff, card.sg, card.signTxt, card.dh, card.plOn, card.sgOn, card.ttl, card.tOn, card.nOn];
-  const shapeOf = () => stp && st.step === 1 ? 'S1' : JSON.stringify(rich ? [card.pages.length, card.bg, card.align, card.pst, card.datePos, card.date, card.place, card.font, card.size, card.filter, card.leak, card.tfx, card.tmo, card.tmp, ...look()] : [card.date, card.place, card.size, card.align, card.datePos, card.seed, card.pal, card.bg?.ph, card.bg?.src, card.bg?.vd, card.filter, card.layout, ...look()]);   // 셔플(seed)하면 종이색까지 새로 (11-20)
+  const shapeOf = () => stp && st.step === 1 ? 'S1' : JSON.stringify(rich ? [card.pages.length, card.bg, card.align, card.pst, card.datePos, card.date, card.place, card.font, card.size, card.filter, card.leak, card.tfx, card.tmo, card.tmp, ...look()] : [card.date, card.place, card.size, card.align, card.datePos, card.seed, card.pal, card.bg?.ph, card.bg?.src, card.bg?.vd, card.filter, card.layout, card.tmp, ...look()]);   // 셔플(seed)하면 종이색까지 새로 (11-20)
   const bodies = () => $$('.body', el);
   // 글 칸의 값: 장(글 · 아트) · 한 덩어리 글(디자인) · 따로 쓰는 칸(data-f, 잡지 표지 제목 = 글자만)
   const valOf = (c, b, i) => b.dataset.f ? esc(c[b.dataset.f] ?? '') : rich ? (c.pages[i] ?? '') : c.html;
@@ -2653,17 +2668,18 @@ function viewWrite({ fmt, id, like }) {
       bodies().forEach((b, i) => {
         const want = valOf(card, b, i), at = caretIn(b);
         if (clean(b.innerHTML) !== want) { b.innerHTML = want; hydrate(b); }
-        if (!rich) placeObjects(b, card.seed, card.fmt);
+        if (!rich) objs(b);
         if (at && document.activeElement === b) setCaret(b, at);
       });
     } else {
-      const nel = renderCard(card, { edit: true }); el ? el.replaceWith(nel) : stage.appendChild(nel); el = nel; shape = s;
+      const nel = renderCard(vc(), { edit: true }); el ? el.replaceWith(nel) : stage.appendChild(nel); el = nel; shape = s;
       if (rich) el.addEventListener('scroll', () => { const i = pageAtScroll(); if (i !== st.pg) { st.pg = i; count(); paintRow2(); tools(); syncVideo(); } }, { passive: true });   // 보는 장이 바뀌면 그 장의 배경 · 위치를 보여 줘요
     }
     el.classList.toggle('empty', !hasText());
     if (cap) { bodies().forEach(b => { if (b.isContentEditable) { b.contentEditable = 'false'; b.removeAttribute('tabindex'); } }); if (el.nextSibling !== capx) el.after(capx); paintCap(); }   // 아트 · 포스터: 카드 위 글은 아래 칸에서만 써요
     if (stp && st.step !== 1) bodies().forEach(b => { if (b.isContentEditable) { b.contentEditable = 'false'; b.removeAttribute('tabindex'); } });   // 153차: 꾸미기 · 완료에서는 글을 못 고쳐요 (1단계에서)
-    fitCard(el, card); tools(); panAxes();
+    fitCard(el, vc()); tools(); panAxes();
+    if (dsg) { const on = st.step > 1; stage.classList.toggle('tt', on); stage.classList.toggle('play', on); }   // 158차: 꾸미기 · 완료에서 디자인 틀의 모션이 보여요 (피드와 같은 규칙)
     if (rich) scrollToPage(st.pg, false);
     count(); syncVideo();
   }
@@ -2736,10 +2752,10 @@ function viewWrite({ fmt, id, like }) {
     else {
       card.html = clean(b.innerHTML);
       const at = caretIn(b);
-      if (placeObjects(b, card.seed, card.fmt) && at) setCaret(b, at);   // 단어를 다 쓰고 띄어 쓰면 그림이 붙어요
+      if (objs(b) && at) setCaret(b, at);   // 단어를 다 쓰고 띄어 쓰면 그림이 붙어요
     }
     el.classList.toggle('empty', !hasText());
-    fitCard(el, card); count(); tools(); pushLater(); requestAnimationFrame(keepCaret);
+    fitCard(el, vc()); count(); tools(); pushLater(); requestAnimationFrame(keepCaret);
   }
   // 사진이 아직 없는 장(포토 포맷): 가운데 사진 버튼 → 그 장의 사진 고르기 (글쓰기 커서는 안 생겨요)
   stage.addEventListener('pointerdown', e => { if (e.target.closest?.('.phadd')) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -2749,7 +2765,7 @@ function viewWrite({ fmt, id, like }) {
   stage.addEventListener('input', e => {
     if (st.prog) return;   // 코드로 바꾸는 중 (setBodies)
     const b = e.target.closest?.('.body'); if (!b) return;
-    if (e.isComposing || st.composing) { el.classList.remove('empty'); fitCard(el, card); requestAnimationFrame(keepCaret); return; }
+    if (e.isComposing || st.composing) { el.classList.remove('empty'); fitCard(el, vc()); requestAnimationFrame(keepCaret); return; }
     typed(b);
   });
   stage.addEventListener('focusin', e => {
@@ -2801,20 +2817,20 @@ function viewWrite({ fmt, id, like }) {
         if (clean(b.innerHTML) !== html) b.innerHTML = html;
         hydrate(b);
       } else { b.innerHTML = html; hydrate(b); }
-      if (!rich) placeObjects(b, card.seed, card.fmt);
+      if (!rich) objs(b);
     });
     st.prog = false;
     if (act && bodies().includes(act)) { const r = document.createRange(); r.selectNodeContents(act); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
     el.classList.toggle('empty', !hasText());
     paintCap(true);
-    fitCard(el, card); count(); tools(); requestAnimationFrame(keepCaret);
+    fitCard(el, vc()); count(); tools(); requestAnimationFrame(keepCaret);
   }
 
   /* 쓰기 보기 = 글 칸에 커서가 있거나 이모티콘 판이 열렸을 때. 아니면 스타일 보기 */
   const typingNow = () => !!document.activeElement?.closest?.('.wr .body');
   function mode() {
     const w = stp ? st.step === 1 : typingNow() || st.panel === 'emo' || !!st.waitKb || !!st.hold;   // 11-27: 키보드 쓰기는 ⌨ · 위 ✓(글 완료) · 아이폰 키보드 내림으로만 나가요 (st.hold)
-    if (wr.classList.contains('typ') !== w) { wr.classList.toggle('typ', w); applySize(cap); if (el && !rich) fitCard(el, card); requestAnimationFrame(() => { count(); keepCaret(); }); }
+    if (wr.classList.contains('typ') !== w) { wr.classList.toggle('typ', w); applySize(cap); if (el && !rich) fitCard(el, vc()); requestAnimationFrame(() => { count(); keepCaret(); }); }
     tools(); panAxes();
     if (stp) paintInfo();
   }
@@ -2881,7 +2897,7 @@ function viewWrite({ fmt, id, like }) {
         const was = typingNow() || st.hold; paintMeta(); draw(); if (was && !typingNow()) caretEnd(st.pg);
         paintRow2(); return;
       }
-      if (k === 'shuf') { if (rich) { const o = ps().bg.seed || 1; let n = newSeed(); while ((ps().bg.id === 'slit' && n % 5 === o % 5) || (ps().bg.id === 'swirl' && ps().bg.pal == null && n % 20 === o % 20) || ((ps().bg.id === 'neon' || ps().bg.id === 'tunnel' || ps().bg.id === 'eclipse' || ps().bg.id === 'mesh' || ps().bg.id === 'pixel' || ps().bg.id === 'retro' || ps().bg.id === 'gband' || ps().bg.id === 'cube' || ps().bg.id === 'ccomp' || ps().bg.id === 'bmod' || ps().bg.id === 'wint' || ps().bg.id === 'spec' || ps().bg.id === 'city' || ps().bg.id === 'blob' || ps().bg.id === 'lens' || ps().bg.id === 'field' || ps().bg.id === 'liquid' || ps().bg.id === 'float' || ps().bg.id === 'cloud' || ps().bg.id === 'dotw' || ps().bg.id === 'swarm' || ps().bg.id === 'fold' || ps().bg.id === 'crain' || ps().bg.id === 'orb' || ps().bg.id === 'valley' || ps().bg.id === 'glyph') && ps().bg.pal == null && n % 10 === o % 10) || (ps().bg.id === 'plasma' && ps().bg.pal == null && n % 11 === o % 11) || (ps().bg.id === 'fractal' && n % 10 === o % 10)) n = newSeed(); ps().bg.seed = n; syncFirst(); if (artCap) { const rn = (L, v) => { let x; do x = L[Math.floor(Math.random() * L.length)]; while (x === v && L.length > 1); return x; }; if (!card.tfxP) card.tfx = rn(FX_SOFT, tfxOf(card)); if (!card.tmoP) card.tmo = rn(MO_SOFT, tmoOf(card)); } } else { f.shuffle?.(card); card.seed = newSeed(); } push(); draw(); paintRow2(); return; }   // 148차: 아트 제목글 효과 · 모션도 (고른 건 그대로)   // 글카드: 보고 있는 장만. 슬릿스캔는 셔플마다 색 묶음도 꼭 바뀌게
+      if (k === 'shuf') { if (rich) { const o = ps().bg.seed || 1; let n = newSeed(); while ((ps().bg.id === 'slit' && n % 5 === o % 5) || (ps().bg.id === 'swirl' && ps().bg.pal == null && n % 20 === o % 20) || ((ps().bg.id === 'neon' || ps().bg.id === 'tunnel' || ps().bg.id === 'eclipse' || ps().bg.id === 'mesh' || ps().bg.id === 'pixel' || ps().bg.id === 'retro' || ps().bg.id === 'gband' || ps().bg.id === 'cube' || ps().bg.id === 'ccomp' || ps().bg.id === 'bmod' || ps().bg.id === 'wint' || ps().bg.id === 'spec' || ps().bg.id === 'city' || ps().bg.id === 'blob' || ps().bg.id === 'lens' || ps().bg.id === 'field' || ps().bg.id === 'liquid' || ps().bg.id === 'float' || ps().bg.id === 'cloud' || ps().bg.id === 'dotw' || ps().bg.id === 'swarm' || ps().bg.id === 'fold' || ps().bg.id === 'crain' || ps().bg.id === 'orb' || ps().bg.id === 'valley' || ps().bg.id === 'glyph') && ps().bg.pal == null && n % 10 === o % 10) || (ps().bg.id === 'plasma' && ps().bg.pal == null && n % 11 === o % 11) || (ps().bg.id === 'fractal' && n % 10 === o % 10)) n = newSeed(); ps().bg.seed = n; syncFirst(); if (artCap) { const rn = (L, v) => { let x; do x = L[Math.floor(Math.random() * L.length)]; while (x === v && L.length > 1); return x; }; if (!card.tfxP) card.tfx = rn(FX_SOFT, tfxOf(card)); if (!card.tmoP) card.tmo = rn(MO_SOFT, tmoOf(card)); } } else { f.shuffle?.(card); card.seed = newSeed(); } push(); draw(); paintRow2(); if (dsg) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 260); pop(card.pal == null ? '표시 · 색 조합' : '표시 자리', null, '셔플'); } return; }   // 148차: 아트 제목글 효과 · 모션도 (고른 건 그대로)   // 글카드: 보고 있는 장만. 슬릿스캔는 셔플마다 색 묶음도 꼭 바뀌게
       if (k === 'page') {
         ps(); card.pages.splice(st.pg + 1, 0, ''); card.pst.splice(st.pg + 1, 0, clone(card.pst[st.pg])); st.pg += 1;   // 새 장은 앞 장 배경 · 위치를 이어받아요
         push(); draw(); scrollToPage(st.pg);
@@ -3506,7 +3522,7 @@ function viewWrite({ fmt, id, like }) {
     if (!st.sel) st.sel = { i, ab: [0, 0] };
     if (cap) { capTyped(b); return push(); }
     card.pages[i] = clean(b.innerHTML);
-    el.classList.toggle('empty', !hasText()); fitCard(el, card); count(); push();
+    el.classList.toggle('empty', !hasText()); fitCard(el, vc()); count(); push();
     requestAnimationFrame(() => { const rc = s.getBoundingClientRect(), box = stage.getBoundingClientRect(); if (rc.bottom > box.bottom - 16) stage.scrollTop += rc.bottom - box.bottom + 24; else if (rc.top < box.top) stage.scrollTop -= box.top - rc.top + 16; });
   }
 
@@ -3546,10 +3562,11 @@ function viewWrite({ fmt, id, like }) {
     if (st.step === 1) requestAnimationFrame(() => caretEnd(st.pg));
   }
   const STABS = ['ratio', 'fmt', 'font', 'bg', 'img', 'vid'];
-  const ITEM_L = { al: '정렬', cover: '커버', tfx: '효과', tmo: '모션', size: '크기', lh: '줄간격', h: '좌우', v: '위아래', bold: '굵게', ink: '글자색', lay: '배치', sol: '단색', gra: '그라데이션', hue: '선택 컬러', dim: '딤', grain: '노이즈', filter: '필터', tl: '타임라인' };
+  const ITEM_L = { cmb: '색 조합', al: '정렬', cover: '커버', tfx: '효과', tmo: '모션', size: '크기', lh: '줄간격', h: '좌우', v: '위아래', bold: '굵게', ink: '글자색', lay: '배치', sol: '단색', gra: '그라데이션', hue: '선택 컬러', dim: '딤', grain: '노이즈', filter: '필터', tl: '타임라인' };
   const bgKind = pb => pb?.id === 'photo' ? (pb.vd ? 'vid' : 'img') : pb?.id === 'hex' ? (pb.pos != null ? 'hue' : 'sol') : findBg(pb?.id || '').kind === 's' ? 'sol' : 'gra';
   function defItem(k) {
     if (k === 'fmt') return 'size';
+    if (k === 'bg' && dsg) return 'cmb';
     if (k === 'bg') { const b = bgKind(ps().bg); return b === 'img' || b === 'vid' ? 'gra' : b; }
     if (k === 'img') return 'filter';
     if (k === 'vid') return 'tl';
@@ -3566,19 +3583,21 @@ function viewWrite({ fmt, id, like }) {
     const chk = [dateOn(card) && '날짜', card.plOn && (card.place || '').trim() && '장소', card.sgOn && (card.signTxt || '').trim() && '서명'].filter(Boolean);
     let path = '글쓰기';
     if (n === 1) {
-      if (wr.classList.contains('aiw2')) { P.push(aiSet.h && `제목 ${aiSet.h === 'kw' ? '키워드' : aiSet.h + '줄'}`, aiSet.b && `내용 ${aiSet.b}줄`, aiSet.m, aiSet.t); path = 'AI 글쓰기'; }
+      if (wr.classList.contains('aiw2')) { P.push(aiSet.h && `제목 ${aiSet.h === 'kw' ? '키워드' : aiSet.h + '줄'}`, aiSet.b && `내용 ${aiSet.b}줄`, aiSet.m, aiSet.t, ...(tplW.length ? [`${tplM?.name || '템플릿'} 낱말 ${aiW().length}`] : [])); path = 'AI 글쓰기'; }
       else {
         const tt = card.tOn !== false && (card.ttl || '').trim(), nn = card.nOn !== false && cardText(card).trim();
+        if (dsg) P.push(tplM?.name);
         P.push(tt && '제목', nn && '내용', `${(cardText(card) + (card.ttl || '')).replace(/\s/g, '').length}자`, ...chk);
         if (st.panel === 'emo') path = '이모티콘'; else if (st.panel === 'date') path = '날짜'; else if (st.chk) path = st.chk === 'p' ? '장소' : '서명';
         else path = '글쓰기' + (document.activeElement === wti ? ' › 제목' : document.activeElement?.matches?.('.wr .body') ? ' › 내용' : '') + (card.nOn === false && tt ? ' · 제목만 카드에' : card.tOn === false && cardText(card).trim() ? ' · 내용만 카드에' : '');
       }
     } else {
       const bk = bgKind(pb), BN = { sol: '단색', gra: '그라데이션', hue: '선택 컬러', img: '사진', vid: '영상' };
-      P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], fontOf(card.font).name, SZ_L[card.size || 'm'], BN[bk]);
-      if ((bk === 'img' || bk === 'vid') && card.filter && card.filter !== 'none') P.push(filterOf(card.filter).name);
-      if (pb.dim && (bk === 'img' || bk === 'vid' || pb.dim !== 'dark')) P.push(`딤 ${['끔', '약', '중', '강'][dimLv(pb.dim)]}`);
-      if (grainLv(pb)) P.push(`노이즈 ${['', '약', '중', '강'][grainLv(pb)]}`);
+      if (dsg) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, SZ_L[card.size || 'm'], card.pal == null ? '색 자동' : isHex(card.pal) ? '직접 색' : COMBOS[card.pal]?.[0], card.tmp && TMP.find(o => o[0] === card.tmp)?.[1]);   // 158차 디자인
+      else P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], fontOf(card.font).name, SZ_L[card.size || 'm'], BN[bk]);
+      if (!dsg && (bk === 'img' || bk === 'vid') && card.filter && card.filter !== 'none') P.push(filterOf(card.filter).name);
+      if (!dsg && pb.dim && (bk === 'img' || bk === 'vid' || pb.dim !== 'dark')) P.push(`딤 ${['끔', '약', '중', '강'][dimLv(pb.dim)]}`);
+      if (!dsg && grainLv(pb)) P.push(`노이즈 ${['', '약', '중', '강'][grainLv(pb)]}`);
       P.push(...chk);
       path = n === 3 ? '완료' : [TAB_L[st.tab], ITEM_L[st.item]].filter(Boolean).join(' › ');
     }
@@ -3631,6 +3650,7 @@ function viewWrite({ fmt, id, like }) {
     wtt.classList.toggle('off', card.tOn === false); $('.area').classList.toggle('off', card.nOn === false);
   }
   function ttlChk(k) {
+    if (dsg) return;   // 158차: 디자인은 제목 칸이 없어요 (내용만)
     flush();
     const t = card.tOn !== false, n = card.nOn !== false;
     if (k === 't' ? t && !n : n && !t) { const b = k === 't' ? $('.whd', wtt) : wnh; b.classList.remove('shk'); void b.offsetWidth; b.classList.add('shk'); return pop('하나는 꼭 켜져 있어요'); }
@@ -3683,17 +3703,17 @@ function viewWrite({ fmt, id, like }) {
     const t = st.tab, it = st.item, pb = ps().bg || {}, has = pb.id === 'photo' && !!srcOf(pb), vid = has && !!pb.vd;
     const K = (k, inner, o = {}) => `<button class="k${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}" data-i="${k}" aria-label="${o.l || ITEM_L[k] || k}"${o.st ? ` style="${o.st}"` : ''}>${inner}</button>`;
     const items = {
-      fmt: ['size', 'lh', 'al', 'bold', 'ink', 'lay', 'tfx', 'tmo'],   // 157차: 서식 8칸 = 크기 · 줄간격 · 정렬 · 굵게 · 글자색 · 배치 · 효과 · 모션
-      bg: ['sol', 'gra', 'hue', 'dim', 'grain'],
+      fmt: dsg ? ['size', 'lh', ...(f.tools.al === false ? [] : ['al']), 'lay', 'tmo'] : ['size', 'lh', 'al', 'bold', 'ink', 'lay', 'tfx', 'tmo'],   // 157차: 서식 8칸 = 크기 · 줄간격 · 정렬 · 굵게 · 글자색 · 배치 · 효과 · 모션 / 158차 디자인: 크기 · 줄간격 · 정렬(쓰는 틀만) · 배치 · 모션(재생 방식)
+      bg: dsg ? ['cmb', 'hue'] : ['sol', 'gra', 'hue', 'dim', 'grain'],
       img: ['pick', 'filter', 'dim', 'grain'],
       vid: ['vpick', 'tl', 'cover', 'filter', 'dim', 'grain'],
     }[t] || [];
     const a = ps().align || { h: 'l', v: 'm' };
     const iconOf = k => k === 'size' ? ic('size') : k === 'lh' ? ic('lh') : k === 'h' || k === 'al' ? ic('a' + (a.h || 'l')) : k === 'v' ? ic('v' + (a.v || 'm')) : k === 'bold' ? ic('bold')
       : k === 'ink' ? ic('col') : k === 'lay' ? ic(POSN.find(p => p[0] === infoPos(card) && p[1] === (card.dh || 'l'))?.[2] || 'pbl')
-      : k === 'sol' ? '<i></i>' : k === 'gra' ? '<i></i>' : k === 'hue' ? '<i></i>' : k === 'dim' ? ic('d' + (pb.dim ? dimLv(pb.dim) : 1)) : k === 'grain' ? ic(grainLv(pb) ? 'gr' + grainLv(pb) : 'nograin')
+      : k === 'sol' || k === 'cmb' ? '<i></i>' : k === 'gra' ? '<i></i>' : k === 'hue' ? '<i></i>' : k === 'dim' ? ic('d' + (pb.dim ? dimLv(pb.dim) : 1)) : k === 'grain' ? ic(grainLv(pb) ? 'gr' + grainLv(pb) : 'nograin')
       : k === 'tfx' ? ic('tfx') : k === 'tmo' ? ic('tmo') : k === 'pick' ? ic('album') : k === 'vpick' ? ic('video') : k === 'filter' ? ic('filter') : k === 'tl' ? ic('clock') : k === 'cover' ? ic('cover') : '';
-    const row2c = { sol: 'bset s', gra: 'bset g', hue: 'hue' };
+    const row2c = { sol: 'bset s', gra: 'bset g', hue: 'hue', cmb: 'bset s' };
     const dis = k => (k === 'filter' || k === 'dim' || k === 'grain') && (t === 'img' || t === 'vid') && !(t === 'vid' ? vid : has && !pb.vd) || ((k === 'tl' || k === 'cover') && !vid);
     if (t === 'ratio' || t === 'font') {
       row2.className = 'st2 g6 wzr none'; row2.innerHTML = '';
@@ -3717,13 +3737,17 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'v') h = G('c8', V5.map(v => C(v, ic('v' + v), a.x == null && (a.v || 'm') === v, { cls: 'k' })).join(''));
       if (it === 'bold') h = G('c3', C(0, '보통', !card.bold) + C(1, '굵게', !!card.bold));
       if (it === 'tfx') h = G('lst nm', TFX.map(([id, nm]) => C('X' + id, nm, (card.tfx || '') === id)).join(''));
-      if (it === 'tmo') h = G('lst nm', `<button class="c mp" data-v="P" aria-label="재생 방식">${TMP.find(o => o[0] === (card.tmp || ''))[1]}</button><span class="sep"></span>` + TMO.map(([id, nm]) => C('M' + id, nm, (card.tmo || '') === id)).join(''));
+      if (it === 'tmo' && dsg) h = G('c3', TMP.map(([id, nm]) => C('Q' + id, nm, (card.tmp || '') === id)).join(''));   // 158차 디자인: 틀의 모션 재생 방식만
+      else if (it === 'tmo') h = G('lst nm', `<button class="c mp" data-v="P" aria-label="재생 방식">${TMP.find(o => o[0] === (card.tmp || ''))[1]}</button><span class="sep"></span>` + TMO.map(([id, nm]) => C('M' + id, nm, (card.tmo || '') === id)).join(''));
       if (it === 'ink') h = `<div class="wzhue"><button class="c wzau${card.ink ? '' : ' on'}" data-v="auto">자동</button><div class="hbar" data-w="ink"><i ${card.inkPos == null ? 'hidden' : ''} style="left:${(card.inkPos ?? .5) * 100}%"></i></div></div>`;
       if (it === 'lay') {
         const any = dateOn(card) || card.plOn || card.sgOn, cur = POSN.findIndex(p => p[0] === infoPos(card) && p[1] === (card.dh || 'l'));
         h = G('lst lay', [['d', dChk()], ['p', (card.place || '').trim() || '장소'], ['s', (card.signTxt || '').trim() || '서명']].map(([k, l]) => `<button class="c ck${chkOn(k) && chkVal(k) ? ' on' : ''}${chkVal(k) ? '' : ' mo'}" data-ck="${k}"><i>${chkOn(k) && chkVal(k) ? ic('check') : ''}</i><span>${esc(l)}</span></button>`).join('')
           + POSN.map((p, i) => C(i, ic(p[2]), any && i === cur, { cls: 'k pos' + (any ? '' : ' dimd'), al: p[3] })).join(''));
       }
+    } else if (t === 'bg' && dsg) {   // 158차 디자인: 색 조합 칩 (자동 = 셔플마다 조합도 바뀌어요) · 직접 색
+      if (it === 'cmb') h = G('sw', C('pA', '자동', card.pal == null, { cls: 'c wzau' }) + COMBOS.map((c, i) => C('p' + i, '', card.pal === i, { cls: 'sw cmb', st: `background:${c[1]};--a:${c[3]};--b:${c[5][0]}`, al: c[0] })).join(''));
+      if (it === 'hue') h = `<div class="wzhue"><div class="hbar" data-w="pal"><i ${isHex(card.pal) && card.palPos != null ? '' : 'hidden'} style="left:${(card.palPos ?? .5) * 100}%"></i></div></div>`;
     } else if (t === 'bg') {
       if (it === 'sol') h = G('sw', [...S.pref('hexes', []).map(x => C('h' + x, '', pb.id === 'hex' && pb.hex === x, { cls: 'sw', st: `background:${x}` })), ...FREE.filter(b => b.kind === 's').map(b => C('b' + b.id, '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name }))].join(''));
       if (it === 'gra') h = G('sw', FREE.filter(b => b.kind === 'g').map(b => C('b' + b.id, b.code ? '<canvas width="88" height="88"></canvas>' : '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name })).join(''));
@@ -3788,6 +3812,9 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'h' || it === 'v') { const { x: _x, y: _y, ...rest } = ps().align || { h: 'l', v: 'm' }; ps().align = { ...rest, [it]: v }; syncFirst(); did2(); return; }
       if (it === 'bold') { card.bold = v === '1'; return did2(); }
       if (it === 'tfx') { card.tfx = v.slice(1); card.tfxP = 1; did2(); return pop(TFX.find(o => o[0] === card.tfx)[1], null, '효과'); }
+      if (it === 'tmo' && v[0] === 'Q') { const n = TMP.find(o => o[0] === v.slice(1)) || TMP[0]; if (n[0]) card.tmp = n[0]; else delete card.tmp; did2(); return pop(n[1], null, '모션'); }
+      if (it === 'cmb' && v === 'pA') { delete card.pal; delete card.palPos; did2(); return pop('자동 · 셔플마다 바뀌어요', null, '색 조합'); }
+      if (it === 'cmb' && v[0] === 'p') { card.pal = +v.slice(1); delete card.palPos; did2(); return pop(COMBOS[card.pal][0], null, '색 조합'); }
       if (it === 'tmo' && v === 'P') { const i = TMP.findIndex(o => o[0] === (card.tmp || '')), n = TMP[(i + 1) % TMP.length]; card.tmp = n[0]; if (!card.tmp) delete card.tmp; did2(); return pop(n[1], null, '재생'); }
       if (it === 'tmo') { card.tmo = v.slice(1); card.tmoP = 1; did2(); return pop(TMO.find(o => o[0] === card.tmo)[1], null, '모션'); }
       if (it === 'ink' && v === 'auto') { card.ink = null; delete card.inkPos; return did2(); }
@@ -3807,12 +3834,13 @@ function viewWrite({ fmt, id, like }) {
   }
   // 색 막대 (글자색 · 선택 컬러): 밀면 바로 바뀌고 손을 떼면 기록해요
   function hueBar(bar) {
-    const ink = bar.dataset.w === 'ink', knob = $('i', bar);
+    const ink = bar.dataset.w === 'ink', pal = bar.dataset.w === 'pal', knob = $('i', bar);   // 158차: pal = 디자인 직접 색
     let d = null;
     const at = e => { const r = bar.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
     const live = p => {
       const c = hueAt(p); knob.hidden = false; knob.style.left = Math.max(0, Math.min(1, p)) * 100 + '%';
       if (ink) $$('.pg', el).forEach(pg => { pg.style.color = c; });
+      else if (pal) { const P = comboOf({ pal: c }); paintCombo(el, P); el.style.color = P.ink; }
       else { const pg = $(`.pg[data-i="${st.pg}"]`, el); if (pg) { $$('.bgi, .dimL, canvas.bgc', pg).forEach((x, j) => { if (j) x.style.display = 'none'; else { x.className = 'bgi'; x.style.background = c; } }); if (!card.ink) pg.style.color = inkOn(c); } }
       return c;
     };
@@ -3821,6 +3849,7 @@ function viewWrite({ fmt, id, like }) {
     const end = () => {
       if (!d) return; const { c, p } = d; d = null; flush();
       if (ink) { card.ink = c; card.inkPos = Math.max(0, Math.min(1, p)); }
+      else if (pal) { card.pal = c; card.palPos = Math.max(0, Math.min(1, p)); }
       else { const pb = ps().bg; clearPhoto(pb); pb.id = 'hex'; pb.hex = c; pb.pos = Math.max(0, Math.min(1, p)); S.setPref('hexes', [c, ...S.pref('hexes', []).filter(x => x !== c)].slice(0, 6)); syncFirst(); }
       did2();
     };
@@ -3847,6 +3876,7 @@ function viewWrite({ fmt, id, like }) {
   function aiPaintW() {
     const row = (k, lab, val) => `<button class="wzrow" data-row="${k}"><span>${lab}</span><b class="${val ? '' : 'mo'}">${esc(val || '고르기')}</b></button>`;
     const strip = (k, opts) => `<div class="wzst"><button class="k" data-back="1" aria-label="돌아가기">${ic('ret')}</button><div class="wzsc">${opts.map(([v, l]) => `<button class="chp${String(aiSet[k]) === String(v) ? ' sel' : ''}" data-k="${k}" data-v="${esc(String(v))}">${esc(l)}</button>`).join('')}</div></div>`;
+    const wRow = () => tplW.length ? `<div class="wzrow wzw"><span>${esc(tplM?.name || '템플릿')} 낱말</span><div class="wzwc">${tplW.map(w => `<button class="chp${aiW().includes(w) ? ' sel' : ''}" data-tw="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>` : '';
     const go = $('.wzgo', wza); go.textContent = AW.busy ? '만드는 중' : '만들기'; go.classList.toggle('wk', AW.busy); go.classList.toggle('dis', !aiSet.b && !aiSet.h);
     wza.classList.toggle('hasab', AW.mode === 'act' || !!AW.res);
     if (AW.mode === 'act') {
@@ -3856,9 +3886,9 @@ function viewWrite({ fmt, id, like }) {
       wzrows.innerHTML = `<p class="wzsum">${esc(aiSum())}</p>${AW.res.head ? `<div class="wzar h" contenteditable="plaintext-only" spellcheck="false">${esc(AW.res.head.replace(/\n+/g, ' '))}</div>` : ''}${AW.res.body ? `<div class="wzar b" contenteditable="plaintext-only" spellcheck="false">${esc(AW.res.body)}</div>` : ''}`;
       wzab.innerHTML = `<button class="okp sec" data-w="set">설정 바꾸기</button><button class="okp sec${AW.busy ? ' wk' : ''}" data-w="go">${AW.busy ? '만드는 중' : '다시 생성'}</button><button class="okp" data-w="put">글에 넣기</button>`;
     } else {
-      const B = [...(stp ? [[0, '없음']] : []), ...[1, 2, 3, 4, 5].map(n => [n, `${n}줄`])], H = [['', '없음'], ['kw', '키워드'], ['1', '1줄'], ['2', '2줄']];
+      const B = [...(stp && !dsg ? [[0, '없음']] : []), ...[1, 2, 3, 4, 5].map(n => [n, `${n}줄`])], H = [['', '없음'], ['kw', '키워드'], ['1', '1줄'], ['2', '2줄']];
       wzrows.innerHTML = AW.row === 'h' ? strip('h', H) : AW.row === 'b' ? strip('b', B) : AW.row === 'm' ? strip('m', AI_MOOD.map(x => [x, x])) : AW.row === 't' ? strip('t', AI_TOPIC.map(x => [x, x]))
-        : row('h', '제목', aiSet.h ? (aiSet.h === 'kw' ? '키워드' : aiSet.h + '줄') : '없음') + row('b', '내용', aiSet.b ? `${aiSet.b}줄` : '없음') + row('m', '감성', aiSet.m) + row('t', '주제', aiSet.t);
+        : (dsg ? wRow() : row('h', '제목', aiSet.h ? (aiSet.h === 'kw' ? '키워드' : aiSet.h + '줄') : '없음')) + row('b', '내용', aiSet.b ? `${aiSet.b}줄` : '없음') + row('m', '감성', aiSet.m) + row('t', '주제', aiSet.t);
       wzab.innerHTML = '';
     }
   }
@@ -3880,6 +3910,7 @@ function viewWrite({ fmt, id, like }) {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.w === 'close') return aiClose();
       if (b.dataset.row) { AW.row = b.dataset.row; return aiPaintW(); }
+      if (b.dataset.tw) { aiWT(b.dataset.tw); aiPaintW(); return paintInfo(); }   // 158차: 템플릿 낱말 켜고 끄기
       if (b.dataset.back) { AW.row = null; return aiPaintW(); }
       if (b.dataset.k) {
         const k = b.dataset.k, v = b.dataset.v;
@@ -3954,7 +3985,7 @@ function viewWrite({ fmt, id, like }) {
   paintMeta(); paintRow2(); mode(); sizeCard(); draw(); kb();
   if (stp) stpInit();
   if (intent?.photo) usePhoto(intent.photo);   // 쓰기 홈 '사진으로 쓰기'에서 고른 사진
-  document.fonts?.ready.then(() => el && fitCard(el, card));
+  document.fonts?.ready.then(() => el && fitCard(el, vc()));
 }
 
 // 카드에 쓰인 내 사진을 먼저 읽어 두고 시작해요

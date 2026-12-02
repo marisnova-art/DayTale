@@ -107,7 +107,7 @@ function loop(el, box, tw, top, h, Hh) {
 
 export default {
   id: 'tower', name: '타이포 타워', info: '짧은 글 · 사진 없음 · 셔플마다 새 탑', paid: true, css: true,
-  tools: { photo: false, emo: false, page: false, shuf: true, style: true, font: false, bg: 'combo', dp: true },
+  tools: { photo: false, emo: false, page: false, shuf: true, style: true, font: false, bg: 'combo', dp: true, al: false },
   sample: SAMPLE,
   datePos: 'bottom',
   blank: () => ({ html: '', seed: Math.floor(Math.random() * 1e9), size: 'm', align: { h: 'c', v: 'm' }, datePos: 'bottom' }),

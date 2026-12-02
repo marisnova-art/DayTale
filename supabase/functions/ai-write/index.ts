@@ -59,17 +59,26 @@ export function prompt(o: { topic: string; len: Len; lang: string; date?: string
 // 둘 다 고르면 내용글을 먼저 쓰고 그 글에서 제목글을 뽑아요 (한 번 부르기). 내용글 없음 + 이미 쓴 내용글이 있으면 그 글에서 제목글 (줄이기 · 키워드).
 // prev = 앞서 만든 결과들 → '다시 생성'은 늘 다르게.
 export type Head = '' | 'kw' | '1' | '2';
-export type V2 = { body: number; head: Head; mood: string; topic: string; extra: string; src: string; prev: string[]; lang: string; date?: string };
+// v8 158차 (12-03 앤드류): 디자인 · 아트 · 포스터 템플릿 = 템플릿 이름 · 설명 · 태그 · 관련 검색어(켠 것) 중심으로, 사용자가 고른 감성 · 주제 · 적은 말은 그 안에 녹여요
+export type Tpl = { name: string; kind: string; desc: string; tags: string[]; words: string[] };
+export type V2 = { body: number; head: Head; mood: string; topic: string; extra: string; src: string; prev: string[]; lang: string; date?: string; tpl?: Tpl };
 export const headOf = (v: unknown): Head => v === 'kw' || v === '1' || v === '2' ? v : '';
 export function prompt2(o: V2 & { style?: number }) {
   const lang = LANG[o.lang] || LANG.ko, cjk = o.lang === 'ko' || o.lang === 'ja', st = STYLES[(o.style ?? Math.floor(Math.random() * STYLES.length)) % STYLES.length];
   const ban = BAN[o.lang] || BAN.en;
-  const about = [o.mood && `감성: ${o.mood}`, o.topic && `주제: ${o.topic}`, o.extra && `사용자가 적은 말(꼭 반영): ${o.extra}`].filter(Boolean).join(' / ') || '정한 주제 없음 → 날짜의 계절감이 나는 평범한 하루의 한 장면';
+  const about = [o.mood && `감성: ${o.mood}`, o.topic && `주제: ${o.topic}`, o.extra && `사용자가 적은 말(꼭 반영): ${o.extra}`].filter(Boolean).join(' / ') || (o.tpl?.name ? '정한 주제 없음 → 위 템플릿 중심 낱말에서 떠오르는 오늘 하루의 한 장면' : '정한 주제 없음 → 날짜의 계절감이 나는 평범한 하루의 한 장면');
   const n = o.body, perLine = cjk ? [14, 18] : [5, 7];
   const headRule = o.head === 'kw' ? (cjk ? '키워드 1~2개, 8자 이하' : '1-2 keywords, at most 3 words')
     : o.head === '2' ? (cjk ? '짧은 두 줄 (줄마다 12자 이하, 줄바꿈 한 번)' : 'two short lines (each at most 5 words, one line break)')
     : (cjk ? '한 줄, 3어절 이하 12자 이하' : 'one line, at most 4 words');
   const L: string[] = [`너는 사용자를 대신해 오늘 하루 카드 글을 써 주는 도우미야. 사용자 자신이 쓴 것처럼 ${lang}로 써 줘.`];
+  const t = o.tpl;
+  if (t && t.name) L.push(`[템플릿] 이 글은 '${t.name}'(${t.kind || '템플릿'}) 카드에 들어가요. 글이 이 템플릿과 따로 놀지 않게 하는 게 가장 중요해요.`,
+    t.desc ? `- 템플릿 느낌: ${t.desc}` : '',
+    t.tags.length ? `- 템플릿 태그: ${t.tags.join(', ')}` : '',
+    t.words.length ? `- 중심 낱말: ${t.words.join(', ')} → 글의 소재 · 장면 · 분위기를 이 낱말들 쪽에서 골라요. 낱말을 줄줄이 나열하지 말고 한두 개가 자연스럽게 장면에 녹아들게.` : '',
+    '- 감성 · 주제 · 사용자가 적은 말이 있으면 그것을 이 템플릿 분위기 안에서 써요 (둘이 부딪히면 사용자가 적은 말이 먼저, 말투와 장면은 템플릿 쪽으로).',
+    t.kind === '디자인' ? '- 디자인 카드는 글 자체가 그림이 돼요: 짧고 리듬 있는 문장, 숫자 · 시간 · 고유한 사물 같은 눈에 띄는 낱말을 하나쯤 넣어요.' : '');
   if (n > 0) L.push(`[내용글] 카드 아래에 붙는 글. 길이: 약 ${n}줄 (${cjk ? `${n * perLine[0]}~${n * perLine[1]}자` : `${n * perLine[0]}-${n * perLine[1]} words`}). 넘기지 마.`,
     `- 말투: ${st}`,
     '- 1인칭(나). 구체적인 장면 · 사물 · 소리 · 냄새 하나로, 남들이 잘 쓰지 않는 예상 밖의 디테일을 꼭 하나 넣어요.',
@@ -84,7 +93,7 @@ export function prompt2(o: V2 & { style?: number }) {
   if (o.prev.length) L.push(`- 앞서 만든 결과와 소재 · 첫 낱말 · 말투가 겹치지 않게 아주 다르게 써요. 앞선 결과: ${o.prev.map(x => `「${x}」`).join(' ')}`);
   L.push(`쓸 거리: ${about}`);
   L.push('답은 아래 모양 그대로, 다른 말 없이:', ...(n > 0 ? ['<<BODY>>', '(내용글)'] : []), ...(o.head ? ['<<HEAD>>', '(제목글)'] : []));
-  return L.join('\n');
+  return L.filter(Boolean).join('\n');
 }
 export function parse2(raw: string, o: { body: number; head: Head }) {
   const s = raw.replace(/\r/g, '');
@@ -132,8 +141,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let b: any; try { b = await req.json(); } catch { return json({ error: 'bad_json' }, 400, cors); }
   const one = (v: unknown, n: number) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
   if (b?.v === 2) {   // 146차 AI 시트
+    const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).slice(0, n).map((x: unknown) => one(x, 20)).filter(Boolean);
+    const tp = b?.tpl && typeof b.tpl === 'object' ? { name: one(b.tpl.name, 30), kind: one(b.tpl.kind, 10), desc: one(b.tpl.desc, 200), tags: list(b.tpl.tags, 6), words: list(b.tpl.words, 8) } : undefined;
     const o: V2 = { body: Math.max(0, Math.min(5, Math.floor(+b.body || 0))), head: headOf(b.head), mood: one(b.mood, 20), topic: one(b.topic, 20), extra: one(b.extra, 80), src: one(b.src, 400),
-      prev: (Array.isArray(b.prev) ? b.prev : []).slice(-3).map((x: unknown) => one(x, 200)).filter(Boolean), lang: LANG[b?.lang] ? b.lang : 'ko', date: /^\d{4}-\d{2}-\d{2}$/.test(b?.date || '') ? b.date : undefined };
+      prev: (Array.isArray(b.prev) ? b.prev : []).slice(-3).map((x: unknown) => one(x, 200)).filter(Boolean), lang: LANG[b?.lang] ? b.lang : 'ko', date: /^\d{4}-\d{2}-\d{2}$/.test(b?.date || '') ? b.date : undefined, tpl: tp?.name ? tp : undefined };
     if (!o.body && !o.head) return json({ error: 'nothing' }, 400, cors);
     const key = deps.env('GEMINI_API_KEY'); if (!key) return json({ error: 'no_key' }, 503, cors);
     return run(deps, key, prompt2(o), o.body ? '5' : 't', cors, t => { const r = parse2(t, o); return (o.body && !r.body) || (o.head && !r.head) ? null : r; });
