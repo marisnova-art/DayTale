@@ -2,7 +2,7 @@
 // 색 · 방향 · 번지는 정도 모두 씨앗(셔플)으로 랜덤. 알약 색은 카드 색 조합(js/combo.js)의 강조 · 표시 색에서 골라요.
 // 앞에서부터 차례로 정해서, 뒤에 글을 더 써도 앞 알약은 바뀌지 않아요. 알약(span.gp)은 저장하지 않아요 (rich.js clean이 벗겨요)
 // 크기 · 여백 · 장 나누기는 하이라이트 노트과 같아요 (fit · margins를 같이 써요)
-import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { rangeAt } from '../../js/rich.js';
 import { comboOf, paintCombo, contrast } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
@@ -64,7 +64,7 @@ function pill(c, { edit = false } = {}) {
   el.className = 'cd gpl' + (edit ? ' edit' : '');
   paintCombo(el, comboOf(c));
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');
   const a = c.align || {}, lh = (1.56 * (LH[c.lh] || 1)).toFixed(3), sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7;
   const ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']};line-height:${lh}`;
   el.dataset.dp = foot ? infoPos(c) : 'none';

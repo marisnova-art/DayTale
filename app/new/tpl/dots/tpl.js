@@ -2,7 +2,7 @@
 // 그래서 동그라미가 줄 맨 앞에도, 줄 중간에도 나와요. 한글 문장은 한글, 영문 문장은 영문 글자 그대로.
 // 줄바꿈 · 계단 들여쓰기는 가끔만 (씨앗 = 셔플마다 다르게). 동그라미 색은 카드 색 조합(js/combo.js)의 강조 · 표시 색에서.
 // 동그라미(span.cdot) · 줄바꿈(span.hbk)은 저장하지 않아요 (rich.js clean이 벗겨요). 크기 · 여백 · 장 나누기는 하이라이트 노트과 같아요
-import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo, textOn } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -85,7 +85,7 @@ function dots(c, { edit = false } = {}) {
   el.className = 'cd cdots' + (edit ? ' edit' : '');
   paintCombo(el, comboOf(c));
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');
   const a = c.align || {}, lh = (1.56 * (LH[c.lh] || 1)).toFixed(3), sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7;
   const ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']};line-height:${lh}`;
   el.dataset.dp = foot ? infoPos(c) : 'none';

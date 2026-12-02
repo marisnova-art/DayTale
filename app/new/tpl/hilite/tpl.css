@@ -55,5 +55,5 @@
 :is(.fi, .tt, .rp).play:not(.intro) .cd.hilite .hm[data-k=box]::before { animation-name: hm-box; }   /* 박스는 늘 보여요 (글자가 배경색이라): 살짝 눌렸다 펴지기만 */
 :is(.fi, .tt, .rp).play:not(.intro) .cd.hilite .hm[data-k=cir]::after { animation-name: hm-pop; }
 @keyframes hm-swipe { 0% { scale: 0 1; opacity: .85; } 6%, 84% { scale: 1 1; opacity: .85; } 90%, 100% { scale: 1 1; opacity: 0; } }
-@keyframes hm-box { 0% { scale: .9 1; } 6%, 84% { scale: 1 1; } 90%, 100% { scale: .9 1; } }
+@keyframes hm-box { 0%, 8%, 100% { scale: 1 1; } 3% { scale: .94 1; } }   /* 159차: 끝에 줄어든 채 멈춰 보이던 것 → 처음에 살짝 눌렸다 펴지고 끝까지 그대로 */
 @keyframes hm-pop { 0% { scale: .5; opacity: 0; } 6%, 84% { scale: 1; opacity: 1; } 90%, 100% { scale: 1; opacity: 0; } }

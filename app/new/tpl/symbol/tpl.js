@@ -3,7 +3,7 @@
 // 앞에서부터 낱말마다 씨앗을 같은 만큼 써서, 뒤에 글을 더 써도 앞 기호는 그대로예요. 셔플 = 기호 종류 · 자리.
 // 쓰는 동안(글 상자에 커서)엔 반듯한 글, 키보드를 내리면 기호 든 글 (글 위에 한 겹 깔아요). 보기 카드 · 저장 그림은 글 상자 안에 바로 넣어요.
 // 모션 (피드 가운데 카드만): 글자는 가만히, 기호만 (웃는 얼굴 깜빡 · 마름모 돎 · 화살 콕콕 · 점선 점이 차례로 …)
-import { rng, esc, px, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, px, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -76,7 +76,7 @@ function symbol(c, { edit = false } = {}) {
   el.className = 'cd csym' + (edit ? ' edit' : '');
   paintCombo(el, comboOf(c)); el.dataset.seed = c.seed || 1;
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');
   const a = c.align || {}, lh = (1.16 * (LH[c.lh] || 1)).toFixed(3), sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7;
   const ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']};line-height:${lh}`;
   el.dataset.dp = foot ? infoPos(c) : 'none';

@@ -3,7 +3,7 @@
 // 쓰는 동안(글 상자에 커서)엔 반듯한 글, 키보드를 내리면 물결 (글 위에 같은 글을 한 겹 더 깔아 휘어요: 고치는 글은 그대로라 커서가 안전해요).
 // 보기 카드 · 저장 그림에선 글 상자 안 글자를 바로 휘어요. 글자 조각(span)은 저장하지 않아요 (rich.js clean이 벗겨요)
 // 크기 · 여백 · 장 나누기는 하이라이트 노트 틀(fit · margins)을 같이 써요. 색은 색 조합(js/combo.js)
-import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -66,7 +66,7 @@ function wave(c, { edit = false } = {}) {
   el.className = 'cd cwave' + (edit ? ' edit' : '');
   paintCombo(el, comboOf(c)); el.dataset.seed = c.seed || 1;
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');
   const a = c.align || {}, lh = (1.72 * (LH[c.lh] || 1)).toFixed(3), sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7;
   const ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'c']};line-height:${lh}`;
   el.dataset.dp = foot ? infoPos(c) : 'none';

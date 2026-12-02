@@ -39,7 +39,7 @@ export const dateOn = c => c.showDate ?? (!!c.datePos && c.datePos !== 'none');
 export const placeOn = c => c.grp ? !!c.plOn && !!(c.place || '').trim() : dateOn(c) && !!(c.place || '').trim() && !c.placeOff;   // 153차 grp(기본 단계 쓰기): 날짜 · 장소 · 서명을 각각 켜고 한 줄로 같이   // 장소는 날짜 줄에 같이 (줄을 끄면 같이 숨어요)
 export const dhOf = c => ({ l: 'left', c: 'center', r: 'right' }[c.dh] || 'left');   // 날짜 줄 좌 · 중 · 우
 export const infoPos = c => c.datePos === 'top' || c.datePos === 'bottom' ? c.datePos : FORMATS[c.fmt]?.datePos || 'top';
-export const signOf = c => !(c.signTxt || '').trim() ? '' : c.grp ? (c.fmt !== 'text' && c.sgOn ? c.sg || 'r' : '') : c.sg || '';   // 158차: 디자인 단계 쓰기(grp)는 서명 켜면 그 틀의 서명 자리에 (기본 글은 날짜 줄에 붙어서 여기선 빈칸)
+export const signOf = c => !(c.signTxt || '').trim() || c.grp ? '' : c.sg || '';   // 159차 (12-03 앤드류): 단계 쓰기(기본 · 디자인)는 서명이 날짜 · 장소 줄에 같이 (grpSign)   // 158차: 디자인 단계 쓰기(grp)는 서명 켜면 그 틀의 서명 자리에 (기본 글은 날짜 줄에 붙어서 여기선 빈칸)
 export const grpSign = c => c.grp && c.sgOn && (c.signTxt || '').trim() ? c.signTxt.trim() : '';   // 153차: 서명도 날짜 · 장소 줄에 (한 덩어리로 같이 움직여요)
 // 글자 크기 5단계 · 줄 간격 3단계 · 위아래 5자리
 export const SIZE5 = ['xs', 's', 'm', 'l', 'xl'];
@@ -318,11 +318,12 @@ export const placeObjects = (root, seed, fmt) => FORMATS[fmt]?.place?.(root, see
 export const rbMargins = (el, fmt) => FORMATS[fmt]?.margins?.(el) || [72, 72];
 // 158차: 디자인 틀(색 조합 칩을 쓰는 한 덩어리 글)의 모션 재생 방식 = 반복 · 한 번 후 멈춤 · 한 번 후 사라짐. --mpd = 틀 모션 한 바퀴(초)
 const MPD = { rebus: 3.6, hilite: 7, pill: 7, dots: 7, wave: 5.2, tower: 12, symbol: 3.2, label: 7, typer: 7, vset: 6 };
+const MPI = { hilite: .84, dots: .84, label: .9, typer: .96 };   // 159차: 끝 프레임이 사라지는 모양 → 다 보이는 자리에서 멈춤
 const isDsgF = c => { const f = FORMATS[c.fmt]; return !!f && !f.rich && f.tools?.bg === 'combo'; };
 export function renderCard(c, opt) {
   if (!FORMATS[c.fmt]) return waitCard(c, opt);
   const el = FORMATS[c.fmt].render(c, opt || {});
-  if (el && isDsgF(c)) { el.classList.add('dsg'); if (c.tmp) { el.dataset.mp = c.tmp; el.style.setProperty('--mpd', (MPD[c.fmt] || 6) + 's'); } else delete el.dataset.mp; }
+  if (el && isDsgF(c)) { el.classList.add('dsg'); if (c.tmp) { el.dataset.mp = c.tmp; el.style.setProperty('--mpd', (MPD[c.fmt] || 6) + 's'); el.style.setProperty('--mpi', MPI[c.fmt] || 1); } else delete el.dataset.mp; }
   return el;
 }
 export function fitCard(el, c) { if (!el.classList.contains("wait")) FORMATS[c.fmt]?.fit(el, c); }

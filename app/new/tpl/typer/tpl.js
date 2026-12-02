@@ -3,7 +3,7 @@
 // 98차 (앤드류): 이미지 넣기 없앰. 바탕 = 코드로 그린 자연 장면(숲 · 바다 · 들판 · 산 능선 · 구름 하늘) → 굵은 점 디더링 + 가끔 가로 줄 어긋남(글리치) → 검정 없이 바램 → 연한 색.
 // 색 = 색 조합 칩의 배경색을 흰색에 많이 섞은 연한 색 (직접 색도). 셔플 = 장면 종류 · 구도 · 어긋난 줄 (칩을 안 골랐으면 색도).
 // 모션 (피드 가운데 카드만): 글자가 타자 치듯 한 자씩 찍히고, 커서는 막 찍힌 글자 바로 뒤에 붙어 같이 움직이다 다 찍히면 사라져요
-import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -101,7 +101,7 @@ function typer(c, { edit = false } = {}) {
   const P = comboOf(c), wash = washOf(P); paintCombo(el, P); el.classList.remove('dk');
   const img = texture(c.seed || 1, wash);
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');
   const a = c.align || {}, lh = (1.45 * (LH[c.lh] || 1)).toFixed(3), sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7;
   const ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']};line-height:${lh}`;
   el.dataset.dp = foot ? infoPos(c) : 'none';

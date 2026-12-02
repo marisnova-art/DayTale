@@ -4,7 +4,7 @@
 // 날짜는 기본 꺼짐 · 켜면 아래 날짜 줄 대신 탑 끝에 덩어리로, 휴대폰 언어로 (앤드류 11-25). 장소도 켜면 덩어리로.
 // 쓰는 동안(글 상자에 커서)엔 반듯한 글, 키보드를 내리면 탑 (글 위에 탑을 한 겹 깔아요). 보기 카드 · 저장 그림은 글 상자 안을 탑으로 바꿔요.
 // 모션 (피드 가운데 카드만): 레퍼런스 영상처럼 탑이 위로 천천히 흘러 끝없이 이어져요
-import { rng, esc, px, soft, htmlOf, dateOn, placeOn, signOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, px, soft, htmlOf, dateOn, placeOn, signOf, grpSign, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo, lumOf } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -56,7 +56,7 @@ function tower(c, { edit = false } = {}) {
   const P = comboOf(c); paintCombo(el, P);
   const darkPaper = lumOf(P.bg) > .45, paper = darkPaper ? '#161616' : '#FAFAF7';
   el.style.setProperty('--paper', paper); el.style.setProperty('--pk', darkPaper ? '#F2F0EC' : '#1E1B18'); el.style.setProperty('--blob', P.bg); el.style.setProperty('--bt', P.ink); el.classList.toggle('dk', darkPaper);
-  const ex = [...(dateOn(c) ? dateBits(c.date) : []), ...(placeOn(c) ? [c.place.trim()] : [])];
+  const ex = [...(dateOn(c) ? dateBits(c.date) : []), ...(placeOn(c) ? [c.place.trim()] : []), ...(grpSign(c) ? [grpSign(c)] : [])];
   el.dataset.ex = JSON.stringify(ex); el.dataset.seed = c.seed || 1;
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
   const sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7, lh = (1.5 * (LH[c.lh] || 1)).toFixed(3);

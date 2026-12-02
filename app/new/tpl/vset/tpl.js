@@ -3,7 +3,7 @@
 // 색 = 색 조합 칩 (밝은 색이면 글씨가 짙게). 셔플 = 반전 낱말 · 켜진 탭 · 막대 모양.
 // 쓰는 동안(글 상자에 커서)엔 반듯한 글, 키보드를 내리면 반전 낱말 (글 위에 한 겹). 보기 카드 · 저장 그림은 글 상자 안에 바로.
 // 모션 (피드 가운데 카드만): ▶ · 녹화 점 깜빡 · 초가 흐름 · DAY 칸이 한 칸씩 차오름 · 주사선이 내려감 · 가끔 화면이 살짝 지직
-import { rng, esc, px, soft, htmlOf, dateOn, placeOn, signOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, px, soft, htmlOf, dateOn, placeOn, signOf, grpSign, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo, lumOf } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -55,7 +55,7 @@ function vset(c, { edit = false } = {}) {
     <div class="vbot">
       <div class="vrow"><span>DAY</span><div class="vseg">${Array.from({ length: 12 }, (_, i) => `<b class="${i < fill ? 'f' : ''}" style="animation-delay:${(i * .25).toFixed(2)}s"></b>`).join('')}</div><span>${two(hh)}:${two(mm)}</span></div>
       <div class="vrow"><span>TEXT</span><div class="vdash${dash ? ' d2' : ''}">${Array.from({ length: 16 }, (_, i) => `<b class="${i < len ? '' : 'o'}"></b>`).join('')}</div><span>${len * 8}</span></div>
-      <div class="vrow"><span>${place0 ? 'PLACE' : 'DATE'}</span><div class="vtg">${place0 ? `<span class="on">${place0}</span>` : `<span class="${on ? 'on' : ''}">ON</span><span class="${on ? '' : 'on'}">OFF</span>`}</div><span></span></div>
+      <div class="vrow"><span>${place0 ? 'PLACE' : 'DATE'}</span><div class="vtg">${place0 ? `<span class="on">${place0}</span>` : `<span class="${on ? 'on' : ''}">ON</span><span class="${on ? '' : 'on'}">OFF</span>`}</div><span>${esc(grpSign(c).toUpperCase())}</span></div>
       <div class="vft"><span class="vpl">▶ PLAY</span><span><i class="vrec"></i>${two(hh)}:${two(mm)}:<em class="vsec"><em class="vsc">${Array.from({ length: 60 }, (_, i) => `<i>${two((at.getSeconds() + i) % 60)}</i>`).join('')}</em></em></span></div>
     </div>${sg ? `<div class="sgn" data-h="${sg}">${esc(c.signTxt)}</div>` : ''}<div class="vscan"></div>`;
   shape(el, arOf(c));

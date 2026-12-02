@@ -3,7 +3,7 @@
 // 표시는 앞에서부터 차례로 정해서, 뒤에 글을 더 써도 앞 표시는 바뀌지 않아요 (쓰는 동안 글이 흔들리지 않게).
 // 표시(span.hm)는 저장하지 않아요 (rich.js clean이 벗겨요). 볼 때마다 글 + 씨앗으로 다시 그려요.
 // 날짜 줄 · 서명 · 비율 · 장 나누기 · 저장 · 셔플 · 도구 줄은 공용 틀(js/formats.js · main.js)이 해요
-import { rng, esc, px, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, px, soft, htmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { rangeAt } from '../../js/rich.js';
 import { comboOf, paintCombo } from '../../js/combo.js';
 
@@ -58,7 +58,7 @@ function hilite(c, { edit = false } = {}) {
   el.className = 'cd hilite' + (edit ? ' edit' : '');
   paintCombo(el, comboOf(c));
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');
   const a = c.align || {}, lh = (1.62 * (LH[c.lh] || 1)).toFixed(3), sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7;
   const ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']};line-height:${lh}`;
   el.dataset.dp = foot ? infoPos(c) : 'none';

@@ -1,7 +1,7 @@
 // 템플릿 틀: 멤피스 타이포 (디자인). 이 폴더만 이 템플릿의 그리는 코드 · 모양(tpl.css)이에요.
 // 날짜 줄 · 서명 · 비율 · 장 나누기 · 저장 · 셔플 · 모션 규칙 · 도구 줄은 공용 틀(js/formats.js · main.js)이 해요.
 // 볼 때만 불러와요 (formats.js ensure). 지우지 않아요: 이 틀로 쓴 카드가 남아 있어요 (템플릿은 숨김만)
-import { rng, esc, px, soft, htmlOf as rebusHtmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, dhOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, px, soft, htmlOf as rebusHtmlOf, dateChip, weekday, dateOn, placeOn, infoPos, signOf, grpSign, dhOf, LH, shape, arOf } from '../../js/formats.js';
 import { rangeAt } from '../../js/rich.js';
 import { comboOf, paintCombo, visibleOn } from '../../js/combo.js';
 
@@ -89,7 +89,7 @@ function rebus(c, { edit = false } = {}) {
   el.className = 'cd rebus' + (edit ? ' edit' : '');
   paintRebus(el, c);
   const html = soft(rebusHtmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
-  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).map(esc).join(' · ');   // 10.22 목요일 · 장소 (글포맷처럼 날짜 먼저)
+  const foot = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).map(esc).join(' · ');   // 10.22 목요일 · 장소 (글포맷처럼 날짜 먼저)
   const a = c.align || {}, ta = `text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']};line-height:${(1.34 * (LH[c.lh] || 1)).toFixed(3)}`, sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.889, l: 4.4, xl: 4.8 }[c.size] || 3.889;
   el.dataset.dp = foot ? infoPos(c) : 'none';
   el.classList.toggle('hsg', !!sg); el.style.setProperty('--dl', fz + 'cqw');

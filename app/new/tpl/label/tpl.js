@@ -4,7 +4,7 @@
 // 색: 바탕 = 조합 배경색, 라벨 = 흰색 (밝은 바탕이면 조합 글자색), 라벨 글자 = 거의 검정 (밝은 바탕이면 바탕색). 날짜 · 장소를 켜면 작은 라벨 하나 (/// 사이).
 // 쓰는 동안(글 상자에 커서)엔 반듯한 글, 키보드를 내리면 라벨 (글 위에 한 겹). 보기 카드 · 저장 그림은 라벨만 보여요. 늘 한 장에 들어가게 작아져요
 // 모션 (피드 가운데 카드만): 라벨 띠가 위에서부터 차례로 테이프 붙이듯 왼쪽 → 오른쪽으로 펼쳐져요 (7초)
-import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, signOf, LH, shape, arOf } from '../../js/formats.js';
+import { rng, esc, soft, htmlOf, dateChip, weekday, dateOn, placeOn, signOf, grpSign, LH, shape, arOf } from '../../js/formats.js';
 import { comboOf, paintCombo, lumOf } from '../../js/combo.js';
 import H from '../hilite/tpl.js';
 
@@ -60,7 +60,7 @@ function label(c, { edit = false } = {}) {
   const P = comboOf(c); paintCombo(el, P);
   const light = lumOf(P.bg) > .45;
   el.style.setProperty('--lab', light ? P.ink : '#FFFFFF'); el.style.setProperty('--lt', light ? P.bg : '#141414');
-  const ex = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} /// ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : ''].filter(Boolean).join(' /// ');
+  const ex = [dateOn(c) ? `${dateChip(c.date).split(' ')[0]} /// ${weekday(c.date)}` : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).join(' /// ');
   el.dataset.ex = ex; el.dataset.dp = 'none'; el.dataset.seed = c.seed || 1;
   const html = soft(htmlOf(c), edit), empty = !html.replace(/<[^>]+>/g, '').trim();
   const sg = signOf(c), fz = { xs: 3.2, s: 3.5, m: 3.7, l: 4.2, xl: 4.6 }[c.size] || 3.7, lh = (1.5 * (LH[c.lh] || 1)).toFixed(3);
