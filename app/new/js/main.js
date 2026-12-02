@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '155', BUILD_TAG = '12-02 155차';
+const BUILD = '155.1', BUILD_TAG = '12-02 155-1차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2314,14 +2314,15 @@ function viewWrite({ fmt, id, like }) {
   const sizes = { w: 0, v: 0 };
   function sizeCard() {
     // 쓰기 보기 = 화면 폭(양옆 16). 스타일 보기 = 카드 한 장(4:5)이 다 보이는 크기 (작은 폰에서는 조금 좁아져요)
-    const area = $('.area'), styleView = !wr.classList.contains('typ') && !wr.classList.contains('inf') && !root.classList.contains('kb-open');
+    const area = $('.area'), deco = stp && st.step !== 1, styleView = deco || !wr.classList.contains('typ') && !wr.classList.contains('inf') && !root.classList.contains('kb-open');
     sizes.w = Math.floor(Math.max(160, wr.clientWidth - 32));
+    if (deco && area.clientHeight) { sizes.v = Math.max(120, Math.min(wr.clientWidth - 56, Math.floor((area.clientHeight - 24) / arOf(card)))); return applySize(true); }   // 155-1: 2/3 · 3/3 = 카드 박스 안쪽 여백(12)까지 빼고 박스 안에 다 들어가게
     if (styleView && area.clientHeight) sizes.v = Math.min(sizes.w, Math.floor((area.clientHeight - 20) / arOf(card)));
     else if (!sizes.v) sizes.v = sizes.w;
     applySize(true);
   }
   function applySize(force) {
-    const writing = wr.classList.contains('typ') || wr.classList.contains('inf') || root.classList.contains('kb-open') || root.classList.contains('pan');
+    const writing = !(stp && st.step !== 1) && (wr.classList.contains('typ') || wr.classList.contains('inf') || root.classList.contains('kb-open') || root.classList.contains('pan'));   // 155-1: 꾸미기 · 완료는 키보드 상태와 상관없이 카드 보기
     let cw = writing ? sizes.w : sizes.v;
     if (cap && wr.classList.contains('typ') && !wr.classList.contains('inf')) cw = 92;   // 키보드 쓰기: 왼쪽 작은 카드 (149차)
     if (wr.classList.contains('inf')) { const ah = $('.area').clientHeight; if (ah > 40) cw = Math.max(80, Math.min(sizes.w, Math.floor((ah - 12) / arOf(card)))); }   // 날짜 · 장소 · 서명 화면: 카드 한 장이 다 보이게 줄여요
@@ -3516,6 +3517,7 @@ function viewWrite({ fmt, id, like }) {
     $('.wzt [data-a=ok]').textContent = n === 3 ? '완료' : '다음';
     st.hold = n === 1;
     if (n !== 1 && typingNow()) document.activeElement.blur();
+    if (n !== 1) remeasure();   // 155-1: 키보드가 내려간 뒤 높이를 다시 재요 (아이폰이 늦게 알려 줘서 아래가 비던 것)
     if (n === 2 && !st.tab || !STABS.includes(st.tab)) { st.tab = 'fmt'; st.item = defItem('fmt'); }
     if (n === 2 && !st.item) st.item = defItem(st.tab);
     mode(); sizeCard(); draw(); paintStp(); paintChk(); paintInfo(); tools();
