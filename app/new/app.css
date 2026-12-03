@@ -2592,7 +2592,7 @@ html.wmode { --edge: var(--bg) !important; }
 /* 163차 (12-03 앤드류): 카드가 0~1장인 짧은 화면에서 메뉴 아래 어두운 띠 → body가 --bg로 칠하던 것. body는 비워 html 바탕(지금 화면 아래쪽 색)이 그대로 보이게,
    탭 화면은 검색처럼 늘 화면보다 조금 길게 */
 body { background: transparent !important; }
-.shv, .tmv { min-height: calc(100vh + 1px); }
+.shv, .tmv, #app:has(> header.ftop) { min-height: calc(100vh + 1px); }   /* 164차: 홈 피드도 (빈 홈 아래 띠) */
 html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: color-mix(in srgb, var(--edge, var(--bg)), #000 55%) !important; }
 
 /* 158차 (12-03 앤드류): 디자인 템플릿 3단계 쓰기 — 틀은 기본과 같고 칩만 디자인에 맞게 */

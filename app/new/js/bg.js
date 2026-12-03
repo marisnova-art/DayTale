@@ -89,7 +89,7 @@ const PAL = ['#3fd35a', '#ff4d6d', '#ff6ad5', '#8a5cff', '#e8d84a', '#ff8a3d', '
 // 9:16 원본에서 카드(4:5)만큼 잘라 보여 주고, shift(0~1)로 장마다 아래로 옮겨가요. t = 초(0이면 멈춘 그림)
 const MAXR = 9;
 // 162차 (12-03 앤드류): AI 꾸미기 조절값 'k:v,k:v' (aiart.js). apP = 그림 값 P의 같은 이름 칸을 바꿔요 (P는 캐시라 복사본). v = 속도 배수 (drawCode)
-const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form']);
+const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb']);
 export const apKV = s => { if (!s || !String(s).includes(':')) return null; const o = {}; String(s).split(',').forEach(x => { const [k, v] = x.split(':'); if (k && Number.isFinite(+v)) o[k] = AP_INT.has(k) ? Math.round(+v) : +v; }); return Object.keys(o).length ? o : null; };
 const apP = (P, cv) => { const A = apKV(cv.dataset.ap); if (!A) return P; const o = Object.assign({}, P); for (const k in A) if (k !== 'v' && k in P) o[k] = A[k]; return o; };
 // 오로라 커튼 색 (162차, 처음엔 무지개 프리즘만): [이름, 색 가운데(색상환 0~1), 퍼짐, 위 바탕, 아래 바탕, 칩 미리보기 3]
@@ -773,7 +773,7 @@ function meshCpu(cv, P, pal, t) {
   g.restore();
 }
 function drawMesh(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = meshOf(seed), pal = meshPal(seed, cv.dataset.pal), R = meGl();
+  const W = cv.width, H = cv.height, P = apP(meshOf(seed), cv), pal = meshPal(seed, cv.dataset.pal), R = meGl();
   if (!R) return meshCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = MESH_PAL[pal];   // 움직일 땐 폭 540까지만 (번진 선이라 충분)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -854,7 +854,7 @@ function pixelCpu(cv, P, pal, t) {
   x.putImageData(im, 0, 0); const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sc, 0, 0, W, H);
 }
 function drawPixel(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = pixelOf(seed), pal = pixelPal(seed, cv.dataset.pal), R = pxGl();
+  const W = cv.width, H = cv.height, P = apP(pixelOf(seed), cv), pal = pixelPal(seed, cv.dataset.pal), R = pxGl();
   if (!R) return pixelCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = PIXEL_PAL[pal];   // 움직일 땐 폭 540까지만 (픽셀 수는 같아요)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -1015,7 +1015,7 @@ function retroOf(seed) {
 }
 function hslRgb(h, s, l) { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; }
 function drawRetro(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = retroOf(seed), C = RETRO_PAL[retroPal(seed, cv.dataset.pal)], light = retroLight(seed, cv.dataset.pal);
+  const W = cv.width, H = cv.height, P = (o => { const A = apKV(cv.dataset.ap); if (A) { if (A.ma != null && RT_MODES[A.ma]) o.A = { ...o.A, n: RT_MODES[A.ma][0], m: RT_MODES[A.ma][1] }; if (A.mb != null && RT_MODES[A.mb]) o.B = { ...o.B, n: RT_MODES[A.mb][0], m: RT_MODES[A.mb][1] }; } return o; })(apP(retroOf(seed), cv)), C = RETRO_PAL[retroPal(seed, cv.dataset.pal)], light = retroLight(seed, cv.dataset.pal);
   const bg = hx3(C[1]), cI = hx3(C[2]), cM = hx3(C[3]), cO = hx3(C[4]), x = cv.getContext('2d');
   const cs = W / P.np, cols = P.np, rows = Math.ceil(H / cs), asp = H / W, PI = Math.PI, cy = asp > 1.6 ? .16 : 0;   // 9:16은 글 자리가 조금 위
   const ph = (Math.sin(t / 8 * PI * 2 + P.ph) + 1) / 2, s = Math.max(1, cs * .72), o = (cs - s) / 2, hr = rng(seed * 7 + 3);
@@ -1197,23 +1197,24 @@ export const BMOD_PAL = [   // [이름, 바탕, 다섯 색]
 export const bmodPal = (seed, pal) => pal != null && BMOD_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % BMOD_PAL.length;
 export const bmodLight = (seed, pal) => { const [r, g, b] = hx3(BMOD_PAL[bmodPal(seed, pal)][1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
 const bmodCache = new Map();
-function bmodOf(seed) {
-  if (bmodCache.has(seed)) return bmodCache.get(seed);
-  const r = rng(seed ^ 0x2b4d), n = 20 + Math.floor(r() * 21), B = [], BR = 1.15, GAP = .04;
+function bmodOf(seed, ap) {   // 164차: AI 블록 수 n · 길이 lk · 두께 tk (구워 두는 값이라 캐시 키에 같이)
+  const A = apKV(ap), key = A ? seed + '|' + ap : seed;
+  if (bmodCache.has(key)) return bmodCache.get(key);
+  const r = rng(seed ^ 0x2b4d), n0 = 20 + Math.floor(r() * 21), n = A && A.n ? A.n : n0, lk = A && A.lk ? A.lk : 1, tk = A && A.tk ? A.tk : 1, B = [], BR = 1.15, GAP = .04;
   const ext = (p, sz, ax) => [0, 1, 2].map(i => (i === ax ? sz[i] * BR : sz[i]) / 2 + GAP / 2);   // 숨쉬기로 가장 길어졌을 때의 반 크기
   const hit = (p, e) => B.some(q => [0, 1, 2].every(i => Math.abs(p[i] - q.p[i]) < e[i] + q.e[i]));
   for (let k = 0, tries = 0; B.length < n && tries < n * 40; tries++) {   // 상자끼리 파고들지 않게 놓아요
-    const ax = Math.floor(r() * 3), sz = [0, 0, 0].map(() => .25 + r() * .55); sz[ax] = 1.4 + r() * 1.8; if (r() < .35) sz[(ax + 1) % 3] = .9 + r() * .9;
+    const ax = Math.floor(r() * 3), sz = [0, 0, 0].map(() => (.25 + r() * .55) * tk); sz[ax] = (1.4 + r() * 1.8) * lk; if (r() < .35) sz[(ax + 1) % 3] = (.9 + r() * .9) * tk;
     const p = [0, 0, 0].map(() => (Math.floor(r() * 4) - 1.5) * 1.15 + (r() - .5) * .4), ph = r() * 6.28, c = Math.floor(r() * 5);
     for (let sh = 0; sh < 4; sh++, sz[ax] *= .78) { const e = ext(p, sz, ax); if (!hit(p, e)) { B.push({ p, sz: sz.slice(), ax, ph, c, e }); break; } }
   }
   const p = { B, yaw: r() * 6.28, pitch: .5 + r() * .25 };
   if (bmodCache.size > 60) bmodCache.delete(bmodCache.keys().next().value);
-  bmodCache.set(seed, p); return p;
+  bmodCache.set(key, p); return p;
 }
 const BM_V = CB_V, BM_F = CB_F;
 function drawBmod(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = apP(bmodOf(seed), cv), C = BMOD_PAL[bmodPal(seed, cv.dataset.pal)], light = bmodLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(bmodOf(seed, cv.dataset.ap), cv), C = BMOD_PAL[bmodPal(seed, cv.dataset.pal)], light = bmodLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const K = h => hx3(h).map(v => v * 255), PAL = C[2].map(K), tall = H / W > 1.6, yaw = P.yaw + t / 40 * Math.PI * 2, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), S = W / (tall ? 3.6 : 4.2);
   const view = ([a, b, c]) => { const a1 = a * cy + c * sy, c1 = -a * sy + c * cy; return [a1, b * cp - c1 * sp, b * sp + c1 * cp]; };   // [화면 x, 화면 위, 깊이(클수록 앞)]
   const lo = light ? .52 : .05, hi = light ? .98 : .62;
@@ -1264,17 +1265,18 @@ export const WINT_PAL = [   // [이름, 바탕, [색1, 색2, 색3]]
 export const wintPal = (seed, pal) => pal != null && WINT_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % WINT_PAL.length;
 export const wintLight = (seed, pal) => { const [r, g, b] = hx3(WINT_PAL[wintPal(seed, pal)][1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
 const wintCache = new Map();
-function wintOf(seed) {
-  if (wintCache.has(seed)) return wintCache.get(seed);
-  const r = rng(seed ^ 0x5e17), n = 5 + Math.floor(r() * 5), WV = [];
-  for (let i = 0; i < n; i++) WV.push({ d: i < 2 ? i : (r() < .5 ? 0 : 1), f: 1.2 + r() * 4.5, a: .4 + r() * .6, s: (.15 + r() * .35) * (r() < .5 ? -1 : 1), ph: r() * 6.28 });
+function wintOf(seed, ap) {   // 164차: AI 물결 수 n · 촘촘함 fk
+  const A = apKV(ap), key = A ? seed + '|' + ap : seed;
+  if (wintCache.has(key)) return wintCache.get(key);
+  const r = rng(seed ^ 0x5e17), n0 = 5 + Math.floor(r() * 5), n = A && A.n ? A.n : n0, fk = A && A.fk ? A.fk : 1, WV = [];
+  for (let i = 0; i < n; i++) WV.push({ d: i < 2 ? i : (r() < .5 ? 0 : 1), f: (1.2 + r() * 4.5) * fk, a: .4 + r() * .6, s: (.15 + r() * .35) * (r() < .5 ? -1 : 1), ph: r() * 6.28 });
   const p = { WV, look: (Math.floor(((seed >>> 0) || 1) / 10) + Math.floor(r() * 4)) % 4 };
   if (wintCache.size > 60) wintCache.delete(wintCache.keys().next().value);
-  wintCache.set(seed, p); return p;
+  wintCache.set(key, p); return p;
 }
 let wintCv = null;
 function drawWint(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = wintOf(seed), C = WINT_PAL[wintPal(seed, cv.dataset.pal)], light = wintLight(seed, cv.dataset.pal), look = P.look;
+  const W = cv.width, H = cv.height, P = apP(wintOf(seed, cv.dataset.ap), cv), C = WINT_PAL[wintPal(seed, cv.dataset.pal)], light = wintLight(seed, cv.dataset.pal), look = P.look;
   const rw = Math.min(W, t > 0 ? 320 : 540), rh = Math.max(1, Math.round(H * rw / W));   // 빛이 매끈해서 낮은 해상도로 그리고 부드럽게 늘려요(움직일 땐 더 낮게)
   if (!wintCv) wintCv = document.createElement('canvas'); if (wintCv.width !== rw || wintCv.height !== rh) { wintCv.width = rw; wintCv.height = rh; }
   const g = wintCv.getContext('2d'), im = g.createImageData(rw, rh), D = im.data;
@@ -1378,21 +1380,22 @@ const cityHue = (c, deg) => { const a = deg * Math.PI / 180, co = Math.cos(a), s
 export const cityPal = (seed, pal) => pal != null && CITY_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % CITY_PAL.length;
 export const cityLight = (seed, pal) => { const [r, g, b] = hx3(CITY_PAL[cityPal(seed, pal)][1]); return .3 * r + .59 * g + .11 * b > .6; };
 const cityCache = new Map();
-function cityOf(seed) {
-  if (cityCache.has(seed)) return cityCache.get(seed);
+function cityOf(seed, ap) {   // 164차: AI 빌딩 높이 hk · 빈 땅 gap (구워 두는 값)
+  const A = apKV(ap), key = A ? seed + '|' + ap : seed, hk = A && A.hk ? A.hk : 1, gp = A && A.gap != null ? A.gap : .14;
+  if (cityCache.has(key)) return cityCache.get(key);
   const r = rng(seed ^ 0x71c3), N = 11, B = [];
-  for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) { if (r() < .14) continue;
-    const s = .5 + r() * .38, x = i - (N - 1) / 2 + (r() - .5) * (1 - s) * .8, z = k - (N - 1) / 2 + (r() - .5) * (1 - s) * .8, h = .25 + Math.pow(r(), 2.2) * 4.2, d = r();
+  for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) { if (r() < gp) continue;
+    const s = .5 + r() * .38, x = i - (N - 1) / 2 + (r() - .5) * (1 - s) * .8, z = k - (N - 1) / 2 + (r() - .5) * (1 - s) * .8, h = (.25 + Math.pow(r(), 2.2) * 4.2) * hk, d = r();
     B.push({ x, z, sx: s, sz: s * (.8 + r() * .4), h, ph: r() * 6.28 });
     if (d < .2 && h > 1) B.push({ x: x + (r() - .5) * s * .3, z: z + (r() - .5) * s * .3, sx: s * .35, sz: s * .2, h: .12, top: B.length - 1 });   // 옥상 상자
     else if (d < .28 && h > 1.5) B.push({ x, z, sx: .05, sz: .05, h: .6 + r() * .8, top: B.length - 1 }); }   // 안테나
   const p = { B, yaw: r() * 6.28, pitch: .62 + r() * .32, zoom: r() < .5 ? 1 : 0 };
   if (cityCache.size > 60) cityCache.delete(cityCache.keys().next().value);
-  cityCache.set(seed, p); return p;
+  cityCache.set(key, p); return p;
 }
 const CITY_F = [[[0, 2, 6, 4], [-1, 0, 0]], [[1, 3, 7, 5], [1, 0, 0]], [[0, 1, 5, 4], [0, -1, 0]], [[2, 3, 7, 6], [0, 1, 0]], [[0, 1, 3, 2], [0, 0, -1]], [[4, 5, 7, 6], [0, 0, 1]]];   // 꼭짓점 번호: 1=x, 2=y, 4=z
 function drawCity(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = apP(cityOf(seed), cv), E = CITY_PAL[cityPal(seed, cv.dataset.pal)], light = cityLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(cityOf(seed, cv.dataset.ap), cv), E = CITY_PAL[cityPal(seed, cv.dataset.pal)], light = cityLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const bl = t > 0 ? (1 - Math.cos(t / 20 * Math.PI * 2)) / 2 : 0, hr = c => bl ? cityHue(c, bl * 50) : c;   // 색 블렌딩: 20초에 한 번 이웃 색 쪽으로 섞였다 돌아와요
   const fog = hr(hx3(E[1])), low = hr(hx3(E[2])), A = hr(hx3(E[3])), Bc = hr(hx3(E[4])), tall = H / W > 1.6;
   const lo = light ? .42 : .02, hi = light ? .98 : .76, ds = light ? .1 : .22;   // 카드 전체 채도 · 밝기 폭을 고르게 낮춰서 글이 읽혀요
@@ -1811,7 +1814,7 @@ function dotwOf(seed) {
   dotwCache.set(seed, P); return P;
 }
 function drawDotw(cv, seed, t) {
-  const W = cv.width, H = cv.height, P = dotwOf(seed), E = DOTW_PAL[dotwPal(seed, cv.dataset.pal)], light = !!E[3], x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(dotwOf(seed), cv), E = DOTW_PAL[dotwPal(seed, cv.dataset.pal)], light = !!E[3], x = cv.getContext('2d');
   const cap = c => { const L = .3 * c[0] + .59 * c[1] + .11 * c[2], k = light ? Math.min(1, .45 / Math.max(.01, 1 - L)) : Math.min(1, .62 / Math.max(.01, L)); return c.map(v => light ? 1 - (1 - v) * k : v * k); };
   const C = E[2].map(h => cap(hx3(h))), n = C.length, NB = 64, BC = [];
   for (let b = 0; b < NB; b++) { const v = b / (NB - 1) * (n - 1), k = Math.min(n - 2, Math.floor(v)), f = v - k; BC.push(`rgb(${C[k].map((a, z) => Math.round((a + (C[k + 1][z] - a) * f) * 255)).join(',')})`); }
@@ -1859,7 +1862,7 @@ function swarmOf(seed, asp) {
   swarmCache.set(key, P); return P;
 }
 function drawSwarm(cv, seed, t) {
-  const W = cv.width, H = cv.height, asp = H / W, P = swarmOf(seed, asp), E = SWARM_PAL[swarmPal(seed, cv.dataset.pal)], light = !!E[4], x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, asp = H / W, P = apP(swarmOf(seed, asp), cv), E = SWARM_PAL[swarmPal(seed, cv.dataset.pal)], light = !!E[4], x = cv.getContext('2d');
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, E[1]); bg.addColorStop(1, E[2]); x.fillStyle = bg; x.fillRect(0, 0, W, H);
   const T = 6.283, yaw = P.yaw + (t > 0 ? t / 50 * T : 0), cyw = Math.cos(yaw), syw = Math.sin(yaw), CAM = 3.2, F = 2.4, sc = W * .5, SP = E[3].map(swarmSprite), pts = [], ph = P.ph, f = P.form, hh = 1.3 * asp;
   for (const q of P.Q) {
@@ -1986,7 +1989,7 @@ function crAtlas(cs, fs, col, glow) {   // 글자 한 줄 판: 칸마다 글자 
   A = { cv, c, n: ch.length }; if (crAtl.size > 80) crAtl.delete(crAtl.keys().next().value); crAtl.set(key, A); return A;
 }
 function drawCrain(cv, seed, t) {
-  const W = cv.width, H = cv.height, P = crainOf(seed), E = CRAIN_PAL[crainPal(seed, cv.dataset.pal)], light = !!E[5], rb = !!E[6], x = cv.getContext('2d'), tt = P.t0 + t;
+  const W = cv.width, H = cv.height, P = apP(crainOf(seed), cv), E = CRAIN_PAL[crainPal(seed, cv.dataset.pal)], light = !!E[5], rb = !!E[6], x = cv.getContext('2d'), tt = P.t0 + t;
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, E[1]); bg.addColorStop(1, E[2]); x.fillStyle = bg; x.fillRect(0, 0, W, H);
   x.save(); x.translate(W / 2, H / 2); if (P.flow === 1) x.rotate(P.ang);
@@ -2168,11 +2171,12 @@ export const glyphReady = (lt = '') => {   // 기호(따로 불러와요, 54KB) 
   glyLoad ||= import('./glyphs.js').then(m => { GLY = m.GLYPHS; glyRedraw(); });
   return Promise.all([glyLoad, lt && document.fonts?.load(GL_FONT, lt).catch(() => {})]);
 };
-function glyphOf(seed) {   // 배치는 씨앗으로만 (글자 수와 상관없이 같은 자리)
-  if (glyCache.has(seed)) return glyCache.get(seed);
-  const r = rng(seed ^ 0x61f9), n = 34 + Math.floor(r() * 18), it = [];
+function glyphOf(seed, ap) {   // 배치는 씨앗으로만 (글자 수와 상관없이 같은 자리). 164차: AI 기호 수 n · 크기 sk
+  const A = apKV(ap), key = A ? seed + '|' + ap : seed;
+  if (glyCache.has(key)) return glyCache.get(key);
+  const r = rng(seed ^ 0x61f9), n0 = 34 + Math.floor(r() * 18), n = A && A.n ? A.n : n0, sk = A && A.sk ? A.sk : 1, it = [];
   for (let i = 0; i < n; i++) {
-    const big = i < 5, small = i > n - 12, s = big ? .45 + r() * .5 : small ? .06 + r() * .1 : .16 + r() * .26, lq = r() < .3, li = r();
+    const big = i < 5, small = i > n - 12, s = (big ? .45 + r() * .5 : small ? .06 + r() * .1 : .16 + r() * .26) * sk, lq = r() < .3, li = r();
     let k = r() * 15, j = 0; while ((k -= GL_W[j]) > 0) j++; const L = GLY[GL_KINDS[j]], g = L[Math.floor(r() * L.length)];
     const acc = !big && r() < (small ? .12 : .2);
     let y = r() * 1.1 - .05; if (acc && y > .3 && y < .7) y = y < .5 ? .3 - r() * .3 : .7 + r() * .3;   // 강조색은 글 자리(가운데 띠)를 피해요
@@ -2180,7 +2184,7 @@ function glyphOf(seed) {   // 배치는 씨앗으로만 (글자 수와 상관없
   }
   it.sort((a, b) => (a.acc - b.acc) || (b.s - a.s));   // 큰 것 뒤, 강조색 앞
   if (glyCache.size > 40) glyCache.delete(glyCache.keys().next().value);
-  glyCache.set(seed, it); return it;
+  glyCache.set(key, it); return it;
 }
 function drawGlyph(cv, seed, t) {
   const W = cv.width, H = cv.height, P = GLYPH_PAL[glyphPal(seed, cv.dataset.pal)], x = cv.getContext('2d');
@@ -2190,7 +2194,7 @@ function drawGlyph(cv, seed, t) {
   const L = [...(cv.dataset.lt || '')], lt = L.join('');
   if (lt && document.fonts && !document.fonts.check(GL_FONT, lt) && !glyFont.has(lt)) { glyFont.add(lt); document.fonts.load(GL_FONT, lt).then(glyRedraw, () => {}); }
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  for (const it of glyphOf(seed)) {
+  for (const it of glyphOf(seed, cv.dataset.ap)) {
     const s = it.s * W, ch = it.lq && L.length ? L[Math.floor(it.li * L.length)] : null;
     let px = it.x, py = it.y, pa = it.a, al = 1;
     if (t > 0) {   // 0.3까지 짙어지고 · 0.65까지 머물고 · 0.95까지 옅어지고 · 잠깐 비었다가 다른 자리에서
