@@ -2629,3 +2629,5 @@ html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: colo
 
 /* 166차: 포스터(필름 바이브) 3단계 — 제목 · 내용 둘 다 카드에 (체크 없음) */
 .wr.stp.pos .whd i { display: none; }
+.wr.stp.pos .wz3 i.plo { position: relative; }
+.wr.stp.pos .wz3 i.plo em { position: absolute; background: currentColor; border-radius: 1px; }
