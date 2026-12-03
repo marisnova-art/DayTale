@@ -125,9 +125,10 @@ function fitRebus(el) {
   const s = W / 1080, H = W * (+el.dataset.ar || 1.25);
   const [mt, mb] = rbMargins(el);
   const ex = el.querySelector('.exm'), box = ex && el.classList.contains('empty') ? ex : p;
-  p.style.fontSize = px(+p.dataset.sz || 116); if (ex) ex.style.fontSize = p.style.fontSize;
   p.style.marginBottom = px(mb);
-  const need = box.offsetHeight + (mt + mb) * s;
+  // 159차 (12-03 앤드류): 디자인은 한 장 고정 → 길면 글자를 줄여 카드 비율 안에 (최소 45%, 글자 수 상한 120자와 같이)
+  let z = +p.dataset.sz || 116, need = 0;
+  for (let k = 0; k < 14; k++) { p.style.fontSize = px(z); if (ex) ex.style.fontSize = p.style.fontSize; need = box.offsetHeight + (mt + mb) * s; if (need <= H + 1 || z <= (+p.dataset.sz || 116) * .45) break; z *= .94; }
   let top = mt * s;
   if (need > H + 1) el.style.height = Math.ceil(need) + 'px';
   else {
@@ -140,7 +141,7 @@ function fitRebus(el) {
 export default {
   id: 'rebus', name: '멤피스 타이포', info: '짧은 글 · 사진 없음 · 사계절', paid: true, css: true,
   // 쓰기 화면 도구: style = 서식 줄(글꼴·크기·좌우·위아래), bg = 배경 줄, dp = 날짜 위치. 디자인은 모양이 정해져 있어 대부분 꺼요
-  tools: { photo: false, emo: false, page: false, shuf: true, style: true, font: false, bg: 'combo', dp: true },   // bg combo = 색 조합 칩 + 직접 색 (91차)
+  tools: { photo: false, emo: false, page: false, shuf: true, style: true, font: false, bg: 'combo', dp: true, max: 120 },   // 159차: 한 장 고정 → 글자 수 상한 (공백 빼고)   // bg combo = 색 조합 칩 + 직접 색 (91차)
   sample: SAMPLE,
   datePos: 'bottom',   // 날짜 줄 기본 자리
   blank: () => ({ html: '', seed: Math.floor(Math.random() * 1e9), size: 'm', align: { h: 'l', v: 't' }, datePos: 'bottom' }),

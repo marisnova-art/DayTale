@@ -2024,7 +2024,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '159', BUILD_TAG = '12-03 159차';
+const BUILD = '160', BUILD_TAG = '12-03 160차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2188,6 +2188,10 @@ function viewWrite({ fmt, id, like }) {
   const st = { panel: null, tab: intent?.color ? 'bg' : f.tools.look ? 'img' : 'fmt', hist: [clone(card)], hi: 0, timer: 0, pg: 0, sel: null, composing: false, step: stp ? (id ? 2 : 1) : 0, item: null };
   const root = document.documentElement;
   // 158차: 디자인 1단계는 기본처럼 글만 (카드 대신 기본 글 카드 모양으로 보여 주고, 쓴 글은 card.html에). 그림 · 표시는 2단계 카드에서
+  const MAXC = !rich && f.tools?.max || 0;   // 160차: 글자 수 상한 (멤피스 120 · 라벨 60)
+  const nsp = t => String(t || '').replace(/\s/g, '').length;
+  const cutN = (t, n) => { let k = 0, i = 0; for (const ch of t) { if (!/\s/.test(ch) && ++k > n) break; i += ch.length; } return t.slice(0, i).replace(/\s+$/, ''); };
+  const capH = () => { if (!MAXC) return; const d = document.createElement('div'); d.innerHTML = card.html || ''; if (nsp(d.textContent) > MAXC) card.html = esc(cutN(d.textContent, MAXC)); };
   const s1c = () => ({ ...blank('text', card.date), pages: [card.html || ''], grp: 1, ex: null });
   const vc = () => dsg && st.step === 1 ? s1c() : card;
   const objs = b => !(dsg && st.step === 1) && placeObjects(b, card.seed, card.fmt);
@@ -2494,8 +2498,8 @@ function viewWrite({ fmt, id, like }) {
     const add = rich ? esc(j.text).replace(/\n/g, '<br>') : esc(j.text);
     const plain = base.replace(/<br\s*\/?>/g, '').replace(/<[^>]+>/g, '').trim();
     const next = !plain ? add : rich ? `${base}<br><br>${add}` : `${base.replace(/(\s|&nbsp;)+$/, '')} ${add}`;
-    if (rich) card.pages[st.pg] = next; else card.html = next;
-    st.ai = { base, at: next, topic };
+    if (rich) card.pages[st.pg] = next; else { card.html = next; capH(); }
+    st.ai = { base, at: card.html ?? next, topic };
     }
     S.setPref('aiLen', st.aiLen);
     push(); draw(); paintCap(true); count(); tools(); paintAi(); applySize(true);
@@ -2538,8 +2542,8 @@ function viewWrite({ fmt, id, like }) {
       const base = st.aiLast && st.aiLast.at === cur ? st.aiLast.base : cur, add = rich ? esc(res.body).replace(/\n/g, '<br>') : esc(res.body);   // 153차: 줄은 줄대로
       const plain = base.replace(/<br\s*\/?>/g, '').replace(/<[^>]+>|&nbsp;/g, '').trim();
       const next = !plain ? add : rich ? `${base}<br><br>${add}` : `${base.replace(/(\s|&nbsp;)+$/, '')} ${add}`;
-      if (rich) card.pages[st.pg] = next; else card.html = next;
-      st.aiLast = { ...(st.aiLast || {}), base, at: next };
+      if (rich) card.pages[st.pg] = next; else { card.html = next; capH(); }
+      st.aiLast = { ...(st.aiLast || {}), base, at: rich ? next : card.html };
     }
     { const pv = st.aiLast?.prev || []; st.aiLast = { ...(st.aiLast || {}), res, prev: pv[pv.length - 1] === aiPrev(res) ? pv : [...pv, aiPrev(res)].slice(-3) }; }
     push(); if (cap) { draw(); paintCap(true); } else if (typingNow() || st.hold) setBodies(card); else draw();
@@ -2679,7 +2683,7 @@ function viewWrite({ fmt, id, like }) {
     if (cap) { bodies().forEach(b => { if (b.isContentEditable) { b.contentEditable = 'false'; b.removeAttribute('tabindex'); } }); if (el.nextSibling !== capx) el.after(capx); paintCap(); }   // 아트 · 포스터: 카드 위 글은 아래 칸에서만 써요
     if (stp && st.step !== 1) bodies().forEach(b => { if (b.isContentEditable) { b.contentEditable = 'false'; b.removeAttribute('tabindex'); } });   // 153차: 꾸미기 · 완료에서는 글을 못 고쳐요 (1단계에서)
     fitCard(el, vc()); tools(); panAxes();
-    if (dsg) { const on = st.step > 1; stage.classList.toggle('tt', on); stage.classList.toggle('play', on); }   // 158차: 꾸미기 · 완료에서 디자인 틀의 모션이 보여요 (피드와 같은 규칙)
+    if (dsg) { const on = st.step > 1; stage.classList.toggle('rp', on); stage.classList.toggle('play', on); }   // 158차: 꾸미기 · 완료에서 디자인 틀의 모션이 보여요 (피드와 같은 규칙). 160차: 'tt'는 템플릿 타일 클래스(.tt .lk 자물쇠)와 부딪혀서 'rp'로
     if (rich) scrollToPage(st.pg, false);
     count(); syncVideo();
   }
@@ -2750,6 +2754,10 @@ function viewWrite({ fmt, id, like }) {
     if (b.dataset.f) card[b.dataset.f] = b.textContent.replace(/\s+/g, ' ').replace(/^ /, '');   // 따로 쓰는 칸 (잡지 표지 제목: card.title, 글자만)
     else if (rich) card.pages[i] = clean(b.innerHTML);
     else {
+      if (MAXC && nsp(b.textContent) > MAXC) {   // 160차 (12-03 앤드류): 한 장 고정 템플릿은 글자 수 상한 (공백 빼고). 넘친 만큼 끝에서 덜어요
+        st.prog = true; const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        document.execCommand('insertText', false, cutN(b.textContent, MAXC)); st.prog = false; pop(`${MAXC}자까지 써요`);
+      }
       card.html = clean(b.innerHTML);
       const at = caretIn(b);
       if (objs(b) && at) setCaret(b, at);   // 단어를 다 쓰고 띄어 쓰면 그림이 붙어요
@@ -3587,7 +3595,7 @@ function viewWrite({ fmt, id, like }) {
       else {
         const tt = card.tOn !== false && (card.ttl || '').trim(), nn = card.nOn !== false && cardText(card).trim();
         if (dsg) P.push(tplM?.name);
-        P.push(tt && '제목', nn && '내용', `${(cardText(card) + (card.ttl || '')).replace(/\s/g, '').length}자`, ...chk);
+        P.push(tt && '제목', nn && '내용', `${(cardText(card) + (card.ttl || '')).replace(/\s/g, '').length}${MAXC ? '/' + MAXC : ''}자`, ...chk);
         if (st.panel === 'emo') path = '이모티콘'; else if (st.panel === 'date') path = '날짜'; else if (st.chk) path = st.chk === 'p' ? '장소' : '서명';
         else path = '글쓰기' + (document.activeElement === wti ? ' › 제목' : document.activeElement?.matches?.('.wr .body') ? ' › 내용' : '') + (card.nOn === false && tt ? ' · 제목만 카드에' : card.tOn === false && cardText(card).trim() ? ' · 내용만 카드에' : '');
       }
