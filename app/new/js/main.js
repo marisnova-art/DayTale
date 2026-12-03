@@ -4,7 +4,7 @@ import { ic } from './icons.js';
 import * as S from './store.js';
 import { exampleText, quoteText, dayQuestion } from './prompts.js';
 import { FORMATS, ORDER, LABEL, ensure, missing, blank, sampleCard, renderCard, fitCard, cardText, isCap, capOn, firstLine, RATIO3, TFX, TMO, TMP, FX_SOFT, MO_SOFT, tfxOf, tmoOf, newSeed, placeObjects, dateChip, weekday, toneOf, pageBg, AR, RATIOS, arOf, dateOn, placeOn, infoPos, signOf, SIZE5, V5, dimLv, inkOn, dateLine, DATE_FMT, zoomOf, zoomCss, lines, starts } from './formats.js';
-import { FREE, KIND, find as findBg, drawCode, GSHAPE_PAL, AURORA_PAL, SLIT_PAL, FRACTAL_PAL, SWIRL_PAL, NEON_PAL, TUNNEL_PAL, ECLIPSE_PAL, MESH_PAL, PIXEL_PAL, RETRO_PAL, GBAND_PAL, CUBE_PAL, CCOMP_PAL, BMOD_PAL, WINT_PAL, SPEC_PAL, CITY_PAL, BLOB_PAL, LENS_PAL, FIELD_PAL, LIQUID_PAL, FLOAT_PAL, CLOUD_PAL, DOTW_PAL, SWARM_PAL, FOLD_PAL, CRAIN_PAL, ORB_PAL, VALLEY_PAL, GLYPH_PAL, PLASMA_PAL } from './bg.js';
+import { FREE, KIND, find as findBg, drawCode, PERF, GSHAPE_PAL, AURORA_PAL, SLIT_PAL, FRACTAL_PAL, SWIRL_PAL, NEON_PAL, TUNNEL_PAL, ECLIPSE_PAL, MESH_PAL, PIXEL_PAL, RETRO_PAL, GBAND_PAL, CUBE_PAL, CCOMP_PAL, BMOD_PAL, WINT_PAL, SPEC_PAL, CITY_PAL, BLOB_PAL, LENS_PAL, FIELD_PAL, LIQUID_PAL, FLOAT_PAL, CLOUD_PAL, DOTW_PAL, SWARM_PAL, FOLD_PAL, CRAIN_PAL, ORB_PAL, VALLEY_PAL, GLYPH_PAL, PLASMA_PAL } from './bg.js';
 import { buildPages, saveImages } from './export.js';
 import { saveCard, pill, pillOff } from './save.js';
 import * as A from './account.js';
@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '167.2', BUILD_TAG = '12-03 167-2차';
+const BUILD = '168', BUILD_TAG = '12-03 168차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3726,7 +3726,7 @@ function viewWrite({ fmt, id, like }) {
   { const wzi = $('.wzi'); let lt = 0;   // 156차: 정보 박스를 길게 누르면 화면 높이 숫자 (아이폰 아래 빈 곳 원인 찾기용 · 출시 전 삭제)
     wzi?.addEventListener('pointerdown', () => { clearTimeout(lt); lt = setTimeout(() => {
       const l2 = $('.wzi .l2'), r = $('.wr').getBoundingClientRect(), sb = getComputedStyle(root).getPropertyValue('--safe-b'), pr = document.createElement('i'); pr.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(pr); const env = pr.offsetHeight; pr.remove();
-      clearTimeout(st.popT); if (l2) { l2.textContent = `in ${innerHeight} · sc ${screen.height} · vv ${Math.round(vv?.height || 0)} · env ${env} · gap ${sgap} · wr ${Math.round(r.bottom)} · kb ${kbh} · ${STANDALONE ? 'app' : 'web'}${root.classList.contains('kb-open') ? ' · kbo' : ''}`; l2.classList.add('ntc'); st.popT = setTimeout(() => { l2.classList.remove('ntc'); paintInfo(); }, 8000); }
+      clearTimeout(st.popT); if (l2) { l2.textContent = `in ${innerHeight} · sc ${screen.height} · vv ${Math.round(vv?.height || 0)} · env ${env} · gap ${sgap} · wr ${Math.round(r.bottom)} · kb ${kbh} · ${STANDALONE ? 'app' : 'web'}${root.classList.contains('kb-open') ? ' · kbo' : ''}${PERF.code ? ` · ${PERF.code} ${PERF.ms.toFixed(1)}ms ${Math.round(PERF.fps)}fps ${PERF.w}×${PERF.h}` : ''}`; l2.classList.add('ntc'); st.popT = setTimeout(() => { l2.classList.remove('ntc'); paintInfo(); }, 8000); }
     }, 700); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => wzi?.addEventListener(ev, () => clearTimeout(lt))); }
   function paintStp() {
@@ -4535,7 +4535,7 @@ function viewSet(sub) {
     ${sgrp(srow('bell', '알림', S.pref('remind', false) ? '켜짐' : '', { go: '#/set/alarm' }), srow('globe', '언어', LANGS[S.pref('lang', 'ko')], { go: '#/set/lang' }))}
     ${sgrp(srow('spark', '서비스 소개', '', { go: '#/set/about' }), srow('help', '도움말', '', { a: 'help' }), srow('bell', '공지사항 · 이벤트', '', { go: '#/set/news' }), srow('clock', '업데이트 소식', UPDATES[0][0], { go: '#/set/updates' }))}
     ${sgrp(srow('doc', '이용약관', '', { a: 'terms' }), srow('shield', '개인정보 처리방침', '', { a: 'privacy' }), srow('lic', '라이선스', '', { a: 'lic' }))}
-    ${u ? sgrp(srow('logout', '로그아웃', '', { end: '', a: 'out' })) : ''}<p class="sver">dayzine 1.0.0 · 테스트 · ${BUILD_TAG}</p>`, { up: '#/', tab: true });
+    ${u ? sgrp(srow('logout', '로그아웃', '', { end: '', a: 'out' })) : ''}<p class="sver">dayzine 1.0.0 · 테스트 · ${BUILD_TAG}${PERF.code ? `<br>아트 ${PERF.code} ${PERF.ms.toFixed(1)}ms · ${Math.round(PERF.fps)}fps · ${PERF.w}×${PERF.h}` : ''}</p>`, { up: '#/', tab: true });
   $('[data-a=place]').onclick = e => { const on = !S.pref('autoPlace', false); S.setPref('autoPlace', on); e.currentTarget.querySelector('.tg').classList.toggle('on', on); };
   $('[data-a=terms]').onclick = () => { location.href = '../legal/terms.ko.html'; };
   $('[data-a=privacy]').onclick = () => { location.href = '../legal/privacy.ko.html'; };

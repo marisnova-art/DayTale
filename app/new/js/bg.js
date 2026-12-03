@@ -442,7 +442,7 @@ function swirlCpu(cv, P, pal, t) {
 function drawSwirl(cv, seed, t, grainAmt) {
   const W = cv.width, H = cv.height, P = (o => { if ('wf' in (apKV(cv.dataset.ap) || {})) o.wa = o.wf > 36 ? .14 : .17; return o; })(apP(swirlOf(seed), cv)), pal = swirlPal(seed, cv.dataset.pal), R = swGl();
   if (!R) return swirlCpu(cv, P, pal, t);
-  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 720 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 720까지만 계산해서 키워요 (부드러운 빛이라 차이 없음)
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 720까지만 계산해서 키워요 (부드러운 빛이라 차이 없음)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
   g.viewport(0, 0, w, h);
   g.uniform2f(u.uRes, w, h); g.uniform1f(u.uT, t); g.uniform1f(u.uS, P.s); g.uniform1f(u.uRings, P.rings); g.uniform1f(u.uDir, P.dir); g.uniform1f(u.uTw, P.tw);
@@ -531,7 +531,7 @@ function neonCpu(cv, P, pal, t) {
 function drawNeon(cv, seed, t, grainAmt) {
   const W = cv.width, H = cv.height, P = (o => { if ('nb' in (apKV(cv.dataset.ap) || {})) o.sz = o.nb <= 3 ? .12 : o.nb >= 6 ? .07 : .09; return o; })(apP(neonOf(seed), cv)), pal = neonPal(seed, cv.dataset.pal), R = neGl();
   if (!R) return neonCpu(cv, P, pal, t);
-  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), cs = NEON_PAL[pal][2];   // 움직일 땐 폭 540까지만 (흐린 빛이라 차이 없음)
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 420 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), cs = NEON_PAL[pal][2];   // 움직일 땐 폭 540까지만 (흐린 빛이라 차이 없음)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
   g.viewport(0, 0, w, h);
   g.uniform2f(u.uRes, w, h); g.uniform1f(u.uT, P.t0 + t); g.uniform1f(u.uS, P.s); g.uniform1f(u.uNb, P.nb); g.uniform1f(u.uSz, P.sz); g.uniform1f(u.uPk, P.pk); g.uniform1f(u.uNc, cs.length); g.uniform1f(u.uGrain, grainAmt * .5);
@@ -616,7 +616,7 @@ function tunnelCpu(cv, P, pal, t) {
 function drawTunnel(cv, seed, t, grainAmt) {
   const W = cv.width, H = cv.height, P = apP(tunnelOf(seed), cv), pal = tunnelPal(seed, cv.dataset.pal), R = tuGl();
   if (!R) return tunnelCpu(cv, P, pal, t);
-  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 720 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = TUNNEL_PAL[pal];   // 움직일 땐 폭 720까지만
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = TUNNEL_PAL[pal];   // 움직일 땐 폭 720까지만
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
   g.viewport(0, 0, w, h);
   g.uniform2f(u.uRes, w, h); g.uniform1f(u.uT, P.t0 + t); g.uniform1f(u.uS, P.s); g.uniform1f(u.uNf, P.nf); g.uniform1f(u.uDen, P.den); g.uniform1f(u.uVy, P.vy); g.uniform1f(u.uRot, P.rot); g.uniform1f(u.uGrain, grainAmt * .5);
@@ -1552,17 +1552,17 @@ function drawLens(cv, seed, t, grain) {
     if (out) segs.push(out);
     const c = col(n > 1 ? i / (n - 1) : 0), cs = `rgb(${c.join(',')})`;
     x.strokeStyle = cs; x.lineWidth = lw;
-    if (LT === 3 && !light) { x.shadowColor = cs; x.shadowBlur = 10 * s; }
-    x.globalAlpha = light ? .75 : .85; x.beginPath();
-    for (const sg of segs) { x.moveTo(sg[0], sg[1]); for (let k = 2; k < sg.length; k += 2) x.lineTo(sg[k], sg[k + 1]); }
-    x.stroke(); x.shadowBlur = 0;
+    x.beginPath(); for (const sg of segs) { x.moveTo(sg[0], sg[1]); for (let k = 2; k < sg.length; k += 2) x.lineTo(sg[k], sg[k + 1]); }
+    if (LT === 3 && !light) { x.globalAlpha = .16; x.lineWidth = lw * 6; x.stroke(); x.globalAlpha = .28; x.lineWidth = lw * 2.6; x.stroke(); x.lineWidth = lw; }   // 168차: shadowBlur 대신 옅은 굵은 선 (글로우)
+    x.globalAlpha = light ? .75 : .85; x.stroke();
     x.globalAlpha = light ? .4 : .42; x.beginPath();   // 원 안 직선은 옅게 (글 자리)
     for (let k = 0; k < chords.length; k += 4) { x.moveTo(chords[k], chords[k + 1]); x.lineTo(chords[k + 2], chords[k + 3]); }
     x.stroke();
   }
   x.setLineDash([]); x.globalAlpha = .9; x.strokeStyle = E[3]; x.lineWidth = 1.6 * s;
-  if (!light) { x.shadowColor = E[3]; x.shadowBlur = 10 * s; }
-  x.beginPath(); x.arc(CX, CY, R, 0, 6.283); x.stroke(); x.shadowBlur = 0; x.globalAlpha = 1;
+  x.beginPath(); x.arc(CX, CY, R, 0, 6.283);
+  if (!light) { x.globalAlpha = .15; x.lineWidth = 9 * s; x.stroke(); x.globalAlpha = .3; x.lineWidth = 4 * s; x.stroke(); x.globalAlpha = .9; x.lineWidth = 1.6 * s; }
+  x.stroke(); x.globalAlpha = 1;
   if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
 }
 // 컬러 필드 (123차): 크고 작은 직사각형(1~4칸)이 빈틈없이 맞물려 카드를 채우고, 블록마다 두 색이 다른 방향으로 그라데이션(가끔 스트라이프 · 방사형). 레퍼런스의 원리만 · 식과 코드는 새로 작성.
@@ -2300,7 +2300,16 @@ function grainOver(x, W, H, a) {   // 노이즈 칩: 약 · 중 · 강 (기본 �
 }
 // 161-2차 (12-03 앤드류): 아트 노이즈 칩 = 끔 · 약(템플릿 원래) · 중(2배) · 강(3배). 값이 없으면 원래대로 (예전 카드)
 const grK = cv => { const g = cv.dataset.gr; return g === '0' ? 0 : g === '2' ? 2 : g === '3' ? 3 : 1; };
-export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' ? .01 : .09 * grK(cv)) {   // 노이즈 끄면 맑게(.01은 색 줄 생김만 막는 정도)
+// 168차: 아트 모션 성능 측정 (정보 박스 길게 누르면 표시 · 출시 전 삭제)
+export const PERF = { code: '', ms: 0, fps: 0, w: 0, h: 0 };
+export function drawCode(cv, seed, shift = 0, t = 0, grainAmt) {
+  const a = performance.now(); drawCode0(cv, seed, shift, t, grainAmt);
+  if (t > 0) { const b = performance.now(), d = b - a, c = cv.dataset.code || '';
+    if (c !== PERF.code) { PERF.code = c; PERF.ms = d; PERF.fps = 0; }
+    else { PERF.ms += (d - PERF.ms) * .1; if (cv._pt && b - cv._pt < 1000) { const f = 1000 / (b - cv._pt); PERF.fps = PERF.fps ? PERF.fps + (f - PERF.fps) * .1 : f; } }
+    cv._pt = b; PERF.w = cv.width; PERF.h = cv.height; }   // fps = 같은 캔버스가 다시 그려지는 간격
+}
+function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' ? .01 : .09 * grK(cv)) {   // 노이즈 끄면 맑게(.01은 색 줄 생김만 막는 정도)
   const W = cv.width, H = cv.height; if (!W || !H) return;
   { const A = apKV(cv.dataset.ap); if (A && A.v) t *= A.v; }   // 162차: AI 꾸미기 속도
   if (cv.dataset.code === 'slit') return drawSlit(cv, seed, shift, t, .035 * grK(cv));
@@ -2337,12 +2346,12 @@ export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr ==
   const P = auroraOf(seed, cv.dataset.ap), full = W * 16 / 9, off = Math.max(0, full - H) * shift, AP = cv.dataset.pal != null && AURORA_PAL[+cv.dataset.pal] ? AURORA_PAL[+cv.dataset.pal] : AURORA_PAL[0];
   const R = gl();
   if (!R) return cpu(cv, P, off, full, t, AP);
-  const { cv: gc, g, u } = R;
-  if (gc.width !== W || gc.height !== H) { gc.width = W; gc.height = H; }
-  g.viewport(0, 0, W, H);
+  const { cv: gc, g, u } = R, ka = t > 0 ? Math.min(1, 540 / W) : 1, aw = Math.round(W * ka), ah = Math.round(H * ka);   // 168차: 움직일 땐 폭 540까지만
+  if (gc.width !== aw || gc.height !== ah) { gc.width = aw; gc.height = ah; }
+  g.viewport(0, 0, aw, ah);
   const arr = new Float32Array(MAXR * 8); P.R.forEach((r, i) => arr.set(r, i * 8));
-  g.uniform2f(u.uRes, W, H); g.uniform1f(u.uFull, full); g.uniform1f(u.uOff, off); g.uniform1f(u.uT, t); g.uniform1f(u.uBase, P.base); g.uniform1i(u.uN, P.n); g.uniform1fv(u.uR, arr); g.uniform1f(u.uGrain, grainAmt);
+  g.uniform2f(u.uRes, aw, ah); g.uniform1f(u.uFull, full * ka); g.uniform1f(u.uOff, off * ka); g.uniform1f(u.uT, t); g.uniform1f(u.uBase, P.base); g.uniform1i(u.uN, P.n); g.uniform1fv(u.uR, arr); g.uniform1f(u.uGrain, grainAmt);
   g.uniform1f(u.uHc, AP[1]); g.uniform1f(u.uHs, AP[2]); g.uniform3fv(u.uTop, AP[3] ? hx3(AP[3]) : [-1, 0, 0]); g.uniform3fv(u.uBot, AP[4] ? hx3(AP[4]) : [0, 0, 0]);
   g.drawArrays(g.TRIANGLES, 0, 3);
-  const c = cv.getContext('2d'); c.drawImage(gc, 0, 0);
+  const c = cv.getContext('2d'); c.drawImage(gc, 0, 0, W, H);
 }

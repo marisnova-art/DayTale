@@ -263,7 +263,7 @@ function fitText(el, c) {
   if (c) { const lt = glyphLetters(cardText(c)).join(''); el.querySelectorAll('canvas.bgc[data-code=glyph]').forEach(cv => { cv.dataset.lt = lt; }); }   // 글리프 콜라주: 글을 고치면 그림 속 내 글자도
   el.querySelectorAll('canvas.bgc').forEach(cv => {
     const w = cv.clientWidth; if (!w) return;
-    const k = Math.min(3, window.devicePixelRatio || 1), W = Math.round(w * k), H = Math.min(Math.round(cv.clientHeight * k) || Math.round(W * 1.25), Math.round(W * 16 / 9));
+    const k = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * k), H = Math.min(Math.round(cv.clientHeight * k) || Math.round(W * 1.25), Math.round(W * 16 / 9));
     const key = [cv.dataset.seed, cv.dataset.shift, H, cv.dataset.gr, cv.dataset.pal, cv.dataset.lt, cv.dataset.ap].join();
     if (cv.width === W && cv.dataset.done === key) return;
     cv.width = W; cv.height = H; drawCode(cv, +cv.dataset.seed, +cv.dataset.shift); cv.dataset.done = key;
