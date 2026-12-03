@@ -221,7 +221,7 @@ const PREVIEW = [
     ex: ['아침에 창문을 열었더니 공기가 차가웠다. 출근길에 따뜻한 라떼를 샀다. 퇴근길 하늘이 분홍색이었다.', '친구랑 오래 통화했다. 별일 없는 이야기에 많이 웃었다.', 'Slow Sunday. Coffee by the window and a long walk by the river.'],
     preview: true },
   // 포스터 (11-27 141차, 새 종류): 잡지 표지 — 앤드류의 잡지 틀 + 내 사진 · 영상(영화 룩 12) + 제목 두 단어 + 짧은 글
-  { id: 'mag', fmt: 'mag', name: '잡지 표지', kind: '포스터', pop: 41, added: '2026-11-27', motion: false, paid: true,
+  { id: 'mag', fmt: 'mag', name: '필름 바이브', kind: '포스터', pop: 41, added: '2026-11-27', motion: false, paid: true,
     desc: ['벽에 기댄 잡지 표지에 내 사진과 제목을 얹은 포스터.', '셔플마다 영화 룩 · 배치 · 제목 색,', '사진도 영상도 종이를 따라 휘어져요.'],
     tags: ['감성', '짧은글'], words: ['잡지', '표지', '포스터', '영화', '필름', '레트로', '90년대', '사진', '영상', '인물', '여행', '빈티지', '시네마'],
     ex: ['잎 사이로 들어온 빛이 얼굴에 내려앉았다. 오늘은 이 장면 하나면 충분했다.', '오래된 동네를 걸었다. 간판 불빛이 하나씩 켜졌다.', 'A slow afternoon, film grain and warm light.'],

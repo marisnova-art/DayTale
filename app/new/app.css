@@ -2626,3 +2626,6 @@ html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: colo
 
 /* 161-2차 (12-03 앤드류): 1/3 쓰기 칸은 '제목만 카드에'여도 내용이 보여요 (고치기 → 이전에서 비어 보이던 것) */
 .wr.stp.s1 .stage .cd.non .body, .wr.stp.s1 .stage .cd.non .pg + .pg { display: block; }
+
+/* 166차: 포스터(필름 바이브) 3단계 — 제목 · 내용 둘 다 카드에 (체크 없음) */
+.wr.stp.pos .whd i { display: none; }

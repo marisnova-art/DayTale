@@ -14,18 +14,18 @@ const SAMPLE_PH = 'tpl/mag/sample.webp';   // 기본 사진 (앤드류 11-27, �
 
 // 영화 룩 12 (11-27 시안). 모두 할레이션 · 필름 입자 · 비네팅
 export const LOOKS = [
-  { id: 'cred', name: '시네마 레드', sat: .85, con: .6, gain: [1.3, .55, .5], lift: [.03, .07, .05], sh: [-.06, .09, .05], hi: [.16, -.08, -.08], hal: 1, halc: [1, .18, .1], grain: .1, vig: .55 },
-  { id: 'teal', name: '틸 & 오렌지', sat: 1.15, con: .5, gain: [1.08, 1, .9], lift: [0, .02, .04], sh: [-.06, .03, .09], hi: [.11, .03, -.09], hal: .35, halc: [1, .55, .2], grain: .05, vig: .38 },
-  { id: 'bleach', name: '블리치 바이패스', sat: .32, con: .95, gain: [1.04, 1.03, 1], lift: [0, 0, .01], sh: [0, .01, .02], hi: [.02, .01, 0], hal: .2, halc: [1, .9, .8], grain: .08, vig: .45 },
-  { id: 'neon', name: '나이트 네온', sat: 1.4, con: .6, gain: [1.05, .9, 1.12], lift: [.01, .03, .06], sh: [-.05, .07, .11], hi: [.13, -.04, .11], hal: .75, halc: [1, .2, .7], grain: .07, vig: .55 },
-  { id: 'vint', name: '빈티지 필름', sat: .72, con: .25, gain: [1.05, .98, .84], lift: [.07, .05, .02], sh: [.01, .01, -.01], hi: [.05, .02, -.04], fade: .09, hal: .3, halc: [1, .5, .2], grain: .17, vig: .38 },
-  { id: 'noir', name: '흑백 느와르', bw: 1, sat: 0, con: 1.05, gain: [1, 1, 1], lift: [0, 0, 0], sh: [0, 0, 0], hi: [0, 0, 0], hal: .25, halc: [1, 1, 1], grain: .13, vig: .62 },
-  { id: 'vhs', name: '90년대 캠코더', mode: 1, sat: 1.18, con: .2, gain: [1.02, .97, 1.03], lift: [.03, .03, .05], sh: [0, .02, .04], hi: [.04, 0, -.02], fade: .05, hal: .25, halc: [1, .6, .6], grain: .11, vig: .22 },
-  { id: 'disp', name: '일회용 카메라', mode: 3, sat: 1.15, con: .45, gain: [1.07, 1, .9], lift: [.02, .01, 0], sh: [0, .02, 0], hi: [.05, .02, -.03], hal: .3, halc: [1, .6, .3], grain: .13, vig: .6 },
-  { id: 'pola', name: '폴라로이드', sat: .8, con: .18, gain: [1, 1, .95], lift: [.03, .08, .08], sh: [-.03, .04, .04], hi: [.04, .02, -.02], fade: .1, hal: .15, halc: [1, .8, .6], grain: .08, vig: .3 },
-  { id: 'warm70', name: '70년대 웜 필름', mode: 2, sat: .9, con: .3, gain: [1.12, 1, .74], lift: [.09, .05, 0], sh: [.02, 0, -.03], hi: [.06, .02, -.06], fade: .06, hal: .35, halc: [1, .5, .15], grain: .15, vig: .42 },
-  { id: 'y2k', name: 'Y2K 디지카', mode: 3, sat: 1.25, con: .35, gain: [.94, 1, 1.13], lift: [0, .01, .04], sh: [-.02, 0, .06], hi: [0, .02, .06], hal: 0, halc: [1, 1, 1], grain: .035, vig: .12 },
-  { id: 'xpro', name: '크로스 프로세스', mode: 4, sat: 1.3, con: .6, gain: [1.02, 1.06, .85], lift: [0, .02, .08], sh: [-.02, .05, .06], hi: [.06, .08, -.08], hal: .2, halc: [1, .9, .4], grain: .07, vig: .42 },
+  { id: 'cred', name: '스릴러', sat: .85, con: .6, gain: [1.3, .55, .5], lift: [.03, .07, .05], sh: [-.06, .09, .05], hi: [.16, -.08, -.08], hal: 1, halc: [1, .18, .1], grain: .1, vig: .55 },
+  { id: 'teal', name: '액션', sat: 1.15, con: .5, gain: [1.08, 1, .9], lift: [0, .02, .04], sh: [-.06, .03, .09], hi: [.11, .03, -.09], hal: .35, halc: [1, .55, .2], grain: .05, vig: .38 },
+  { id: 'bleach', name: '다큐', sat: .32, con: .95, gain: [1.04, 1.03, 1], lift: [0, 0, .01], sh: [0, .01, .02], hi: [.02, .01, 0], hal: .2, halc: [1, .9, .8], grain: .08, vig: .45 },
+  { id: 'neon', name: 'SF', sat: 1.4, con: .6, gain: [1.05, .9, 1.12], lift: [.01, .03, .06], sh: [-.05, .07, .11], hi: [.13, -.04, .11], hal: .75, halc: [1, .2, .7], grain: .07, vig: .55 },
+  { id: 'vint', name: '레트로', sat: .72, con: .25, gain: [1.05, .98, .84], lift: [.07, .05, .02], sh: [.01, .01, -.01], hi: [.05, .02, -.04], fade: .09, hal: .3, halc: [1, .5, .2], grain: .17, vig: .38 },
+  { id: 'noir', name: '느와르', bw: 1, sat: 0, con: 1.05, gain: [1, 1, 1], lift: [0, 0, 0], sh: [0, 0, 0], hi: [0, 0, 0], hal: .25, halc: [1, 1, 1], grain: .13, vig: .62 },
+  { id: 'vhs', name: '홈비디오', mode: 1, sat: 1.18, con: .2, gain: [1.02, .97, 1.03], lift: [.03, .03, .05], sh: [0, .02, .04], hi: [.04, 0, -.02], fade: .05, hal: .25, halc: [1, .6, .6], grain: .11, vig: .22 },
+  { id: 'disp', name: '청춘', mode: 3, sat: 1.15, con: .45, gain: [1.07, 1, .9], lift: [.02, .01, 0], sh: [0, .02, 0], hi: [.05, .02, -.03], hal: .3, halc: [1, .6, .3], grain: .13, vig: .6 },
+  { id: 'pola', name: '로맨스', sat: .8, con: .18, gain: [1, 1, .95], lift: [.03, .08, .08], sh: [-.03, .04, .04], hi: [.04, .02, -.02], fade: .1, hal: .15, halc: [1, .8, .6], grain: .08, vig: .3 },
+  { id: 'warm70', name: '로드무비', mode: 2, sat: .9, con: .3, gain: [1.12, 1, .74], lift: [.09, .05, 0], sh: [.02, 0, -.03], hi: [.06, .02, -.06], fade: .06, hal: .35, halc: [1, .5, .15], grain: .15, vig: .42 },
+  { id: 'y2k', name: '하이틴', mode: 3, sat: 1.25, con: .35, gain: [.94, 1, 1.13], lift: [0, .01, .04], sh: [-.02, 0, .06], hi: [0, .02, .06], hal: 0, halc: [1, 1, 1], grain: .035, vig: .12 },
+  { id: 'xpro', name: '판타지', mode: 4, sat: 1.3, con: .6, gain: [1.02, 1.06, .85], lift: [0, .02, .08], sh: [-.02, .05, .06], hi: [.06, .08, -.08], hal: .2, halc: [1, .9, .4], grain: .07, vig: .42 },
 ];
 // 예시 카드(룩을 안 고른 카드)는 씨앗으로: 예시 7 · 21 · 35 = 시네마 레드 · 틸 & 오렌지 · 나이트 네온 (A · B · C 배치)
 const EXL = { 7: 'cred', 21: 'teal', 35: 'neon' };
@@ -55,7 +55,8 @@ const LAYOUTS = {
 };
 const INKS = ['#d0452f', '#1f3fbf', '#141414', '#e8641b', '#0f7a55', '#ffffff'];   // 흰색은 제목이 사진에 겹치는 C에서만
 export const layoutOf = c => { if (LAYOUTS[c?.layout]) return c.layout; const x = rng(((c?.seed || 1) ^ 0x5bd10028) >>> 0)(); return x < .6 ? 'A' : x < .8 ? 'B' : 'C'; };
-export const inkOf = c => { const x = rng(((c?.seed || 1) ^ 0x27d40033) >>> 0)(), n = layoutOf(c) === 'C' ? INKS.length : INKS.length - 1; return INKS[Math.floor(x * n)]; };
+export const inkOf = c => { if (Number.isInteger(c?.tink) && INKS[c.tink] && (c.tink < INKS.length - 1 || layoutOf(c) === 'C')) return INKS[c.tink];   // 166차: AI · 직접 고른 제목 색
+  const x = rng(((c?.seed || 1) ^ 0x27d40033) >>> 0)(), n = layoutOf(c) === 'C' ? INKS.length : INKS.length - 1; return INKS[Math.floor(x * n)]; };
 // 처음 카드 = A 배치 · 빨간 제목 (레퍼런스처럼)
 const firstSeed = () => { for (;;) { const s = Math.floor(Math.random() * 1e9); if (layoutOf({ seed: s }) === 'A' && inkOf({ seed: s }) === INKS[0]) return s; } };
 
@@ -281,6 +282,7 @@ function fit(el, c0) {
   const Wd = el.clientWidth; if (!Wd) return;
   el.style.height = Wd * 1.25 + 'px';
   const s = Wd / W, c = el._c, L = LAYOUTS[layoutOf(c)], cv = el.querySelector('.mcv');
+  if (!cv) return;   // 166차: 1→2단계 넘어갈 때 아직 글 카드면 건너뛰어요
   // 캔버스 해상도: 보이는 크기 × 화면 배율 (최대 1080). 많이 다르면 다시
   const want = Math.min(W, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
   if (Math.abs(cv.width - want) / want > .15) { cv.width = want; cv.height = Math.round(want * 1.25); el._k = null; }
@@ -310,7 +312,7 @@ export async function lookThumb(c, id) {
 const SAMPLE = { html: '잎 사이로 들어온 빛이 얼굴에 내려앉았다. 오늘은 이 장면 하나면 충분했다.', title: 'Film Vibes', seed: 7, bg: { id: 'photo', src: SAMPLE_PH, w: 900, h: 900, x: 50, y: 50 }, showDate: false };
 
 export default {
-  id: 'mag', name: '잡지 표지', info: '내 사진 · 영상 + 영화 룩 · 제목 두 단어 · 짧은 글', paid: true, css: true,
+  id: 'mag', name: '필름 바이브', info: '내 사진 · 영상 + 영화 룩 · 제목 두 단어 · 짧은 글', paid: true, css: true,
   tools: { photo: 'tab', video: true, look: true, ratio: false, emo: false, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   fonts: [['extra.css', 'DT Black Han Sans']],
   sample: SAMPLE,
