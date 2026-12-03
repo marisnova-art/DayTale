@@ -1,0 +1,25 @@
+/* 템플릿 틀: 스파이럴 타이포 (170차) — 이 틀만의 모양. 공용(카드 틀 · 서명)은 app.css */
+.cd.cspr { aspect-ratio: 4 / 5; overflow: clip; background: var(--paper, #F3F1EC); color: var(--ink, #141414); display: flow-root; position: relative; font-family: 'Pretendard Variable', sans-serif; }
+.cd.cspr.r916 { aspect-ratio: 9 / 16; } .cd.cspr.r11 { aspect-ratio: 1; }
+/* 글 상자: 회오리가 대신 보여요 (쓰는 중 커서가 있을 때만 반듯한 글) */
+.cd.cspr .rb { outline: none; position: absolute; inset: 7cqw; margin: 0; font-size: 6cqw; font-weight: 500; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; visibility: hidden; z-index: 2; }
+.cd.cspr.edit .rb.body:focus { visibility: visible; background: var(--paper); }
+.cd.cspr .rb .ph { color: inherit; opacity: .45; }
+/* 회오리 상자: 회오리 가운데에 맞춘 정사각형 캔버스 (돌아도 잘린 데가 안 보이게 조금 크게) */
+.cd.cspr .spw { position: absolute; pointer-events: none; }
+.cd.cspr .spw.smp { opacity: .32; }
+.cd.cspr[data-tw="6"] .spw { transform: rotate(-11deg) scale(1, .56); }   /* 기울어진 원반 */
+.cd.cspr .spc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 날짜 줄 · 서명 */
+.cd.cspr .foot { position: absolute; left: 7cqw; right: 7cqw; bottom: 6.5cqw; display: flex; font-weight: 500; line-height: 1; letter-spacing: .02em; color: var(--ink); z-index: 1; }
+.cd.cspr[data-dp=top] .foot { bottom: auto; top: 6.5cqw; }
+.cd.cspr.hsg[data-dp=bottom] .foot { bottom: 13.3cqw; }
+.cd.cspr[data-dp=none] .foot { display: none; }
+.cd.cspr .sgn { bottom: 6.5cqw; font-weight: 500; line-height: 1; color: var(--ink); opacity: 1; letter-spacing: 0; }
+.cd.cspr .sgn[data-h=l] { left: 7cqw; } .cd.cspr .sgn[data-h=r] { right: 7cqw; }
+.cd.cspr.r916 .foot { bottom: 39.1cqw; } .cd.cspr.r916[data-dp=top] .foot { top: 23.1cqw; bottom: auto; }
+.cd.cspr.r916 .sgn { bottom: 39.1cqw; }
+.wr .cd.cspr { width: var(--cw); margin: 0 auto; border-radius: 14px; }
+/* 모션 (피드 가운데 카드 · 꾸미기): 회오리가 천천히 한 바퀴 돌며 숨 쉬듯 (돌면 글이 가운데로 빨려 드는 느낌) */
+:is(.fi, .tt, .rp).play:not(.intro) .cd.cspr .spc { animation: spr-turn var(--mpd, 24s) linear infinite; }
+@keyframes spr-turn { 0% { rotate: 0deg; scale: 1; } 50% { rotate: 180deg; scale: 1.035; } 100% { rotate: 360deg; scale: 1; } }
