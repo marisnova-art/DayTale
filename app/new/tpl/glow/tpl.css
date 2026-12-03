@@ -1,0 +1,5 @@
+/* 템플릿 틀: 컬러 글로우 (이펙트, 173차) — 캔버스 한 장. 영상 카드는 장면 캔버스(.bgv, 빛을 섞어 그려요) 위에 글 캔버스(.gtv) */
+.cd.cglw { overflow: clip; background: #000; display: block; position: relative; }
+.cd.cglw .gcv, .cd.cglw .gtv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.cglw .gvb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.cglw .gvb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }

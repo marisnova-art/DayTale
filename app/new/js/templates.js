@@ -251,6 +251,12 @@ const PREVIEW = [
     tags: ['감성', '짧은글'], words: ['잡지', '표지', '포스터', '영화', '필름', '레트로', '90년대', '사진', '영상', '인물', '여행', '빈티지', '시네마'],
     ex: ['잎 사이로 들어온 빛이 얼굴에 내려앉았다. 오늘은 이 장면 하나면 충분했다.', '오래된 동네를 걸었다. 간판 불빛이 하나씩 켜졌다.', 'A slow afternoon, film grain and warm light.'],
     preview: true },
+  // 이펙트 (12-04 173차, 새 종류): 컬러 글로우 — 내 사진 · 영상 + 두 가지 색의 번진 빛 (섞는 방식 5 · 색 조합 20). 이펙트 템플릿의 최소 기준
+  { id: 'glow', fmt: 'glow', name: '컬러 글로우', kind: '이펙트', pop: 48, added: '2026-12-04', motion: true, paid: true,
+    desc: ['내 사진 · 영상 위로 두 가지 색의 번진 빛', '셔플마다 색 조합 · 빛 자리, 섞는 방식 5가지', '빛이 사진 뒤와 위에서 천천히 도는 모션'],
+    tags: ['감성', '밤'], words: ['빛', '글로우', '네온', '번짐', '그라데이션', '사진', '영상', '이펙트', '반전', '몽환', '컬러', '금붕어'],
+    ex: ['기억은 생각보다 오래 남는다. 오늘의 물결도 그럴 거야.', '창밖 불빛이 천천히 번졌다. 오늘은 그 색이 좋았다.', 'Soft light, slow day. Everything glowed a little.'],
+    preview: true },
 ];
 
 // 테스트용 더미 (10-31 앤드류: 2개로는 전체 볼륨을 몰라요). 같은 두 템플릿을 그림 · 태그 · 날짜만 바꿔 채워요. 오픈 전에 false
@@ -330,7 +336,7 @@ export async function refresh() {
 // 종류 (11-06): 디자인 · 아트 … 관리자가 정하는 목록 (서버 표 dz_kinds: 이름 · 순서). 새 종류를 넣으면 칩 · 홈 줄 · 프로필 그래프가 저절로 따라와요.
 // 보이는 건 공개 템플릿이 1개 이상 있는 종류만. 목록에 없는 종류를 쓴 템플릿은 맨 뒤에 붙어요
 const KK = 'dz.kinds.v1';
-let KORDER = ['아트', '디자인', '포스터'];   // 11-27 앤드류: 아트 · 디자인 · 포스터
+let KORDER = ['아트', '디자인', '포스터', '이펙트'];   // 11-27 앤드류: 아트 · 디자인 · 포스터 · 12-04 이펙트
 try { const k = JSON.parse(localStorage.getItem(KK) || 'null'); if (Array.isArray(k) && k.length) KORDER = k; } catch {}
 export function kinds() {
   const used = [...new Set(TEMPLATES.map(t => t.kind).filter(Boolean))];

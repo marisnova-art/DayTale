@@ -123,6 +123,8 @@ const P = {
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   logout: '<path d="M15 4h4v16h-4M10 16l-4-4 4-4M6 12h10"/>',
   layers: '<path class="top" d="M12 3 21 8l-9 5-9-5 9-5z"/><path class="lo" d="m3 12 9 5 9-5"/><path class="lo" d="m3 16 9 5 9-5"/>',
+  efx: '<circle cx="12" cy="12" r="4.2"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5M3.5 12A8.5 8.5 0 0 1 12 3.5M12 20.5A8.5 8.5 0 0 1 3.5 12" opacity=".55"/>',   // 173차 이펙트 (번진 빛)
+  mix: '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/><path d="M12 7.4a5.5 5.5 0 0 1 0 9.2 5.5 5.5 0 0 1 0-9.2z" fill="currentColor" stroke="none"/>',   // 173차 섞는 방식
   undo2: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>',
 };
 

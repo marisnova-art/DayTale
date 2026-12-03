@@ -1,0 +1,228 @@
+// 템플릿 틀: 컬러 글로우 (이펙트, 12-04 173차). 첫 이펙트 템플릿 = 앞으로 이펙트 템플릿의 최소 기준 (앤드류 12-04)
+// 내 사진 · 영상이 가운데, 두 가지 색의 번진 빛이 사진 뒤와 위에서 천천히 돌아요. 제목 · 내용은 그 위 (딤 · 박스 없이 그림자만)
+// 섞는 방식 5 (은은 · 빛 · 반전 · 짙게 · 물들임) × 색 조합 20. 사진이 없으면 빛만 있는 카드. 비율 1:1 · 4:5 · 9:16
+// 값: c.filter = 'glw-<색>-<섞기>' (영상은 같은 이름의 필터로 장면마다 빛을 섞어요, video.js) · c.seed = 빛 자리 · 도는 방향
+// 그리기: 캔버스 하나 (.gcv) = 검정 + 빛 + 사진(섞기) + (은은: 빛을 한 번 더 소프트 라이트) + 글. 저장 이미지와 같아요
+// 빛: 작은 그림(48px)에 원뿔 그라데이션을 그리고 두 번 키워 번지게 한 뒤(블러 없이) 돌리기만 → 한 장면 그리기가 가벼워요
+import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
+import { addFilter, srcOf } from '../../js/filters.js';
+
+const U = f => new URL(f, import.meta.url).href;
+const SAMPLE_PH = 'tpl/glow/sample.webp';   // 기본 샘플 (앤드류 12-04: 레퍼런스 금붕어 유지 · 출시 전 출처 확인)
+const TURN = 24;   // 한 바퀴 (초)
+const GA = .72;    // 빛 밝기 상한 (검정 위 72%)
+
+// 색 조합 20 [이름, 색1, 색2]
+export const PAL = [['골드 · 핑크', '#ffd700', '#f6339a'], ['코랄 · 바이올렛', '#ff6b4a', '#7a3cff'], ['민트 · 블루', '#3ef0c2', '#2a5cff'], ['라임 · 틸', '#c6ff3a', '#0fa3a3'], ['오렌지 · 레드', '#ff9a1f', '#e8173a'],
+  ['라일락 · 스카이', '#c79bff', '#6fd0ff'], ['피치 · 라벤더', '#ffb38a', '#9d8cff'], ['시안 · 마젠타', '#22e4ff', '#ff2bd6'], ['선셋', '#ff5e3a', '#ffcc33'], ['오션', '#0077ff', '#00e0c6'],
+  ['체리 · 크림', '#d6143c', '#ffe7c2'], ['에메랄드 · 골드', '#0bb37a', '#f5c400'], ['인디고 · 핑크', '#3a2bd9', '#ff6fb0'], ['로즈 · 민트', '#ff7aa8', '#7ff0c8'], ['블러드 오렌지 · 네이비', '#ff4d1f', '#1a2a8c'],
+  ['레몬 · 스카이', '#fff23a', '#4fb6ff'], ['플럼 · 오렌지', '#7b1fa2', '#ff8f2a'], ['아쿠아 · 라임', '#19c3e6', '#b6ff3a'], ['버건디 · 피치', '#8c1236', '#ffad85'], ['코발트 · 라벤더', '#1f4bff', '#e2b6ff']];
+// 섞는 방식 5 [id, 이름, 사진을 얹는 방식, 위에 한 번 더 얹는 빛]
+export const MIX = [['soft', '은은', 'source-over', 'soft-light'], ['light', '빛', 'screen', ''], ['inv', '반전', 'difference', ''], ['deep', '짙게', 'multiply', ''], ['tint', '물들임', 'luminosity', '']];
+const LOOKS = PAL.map((p, i) => ({ id: 'p' + i, name: p[0] }));
+const MIXES = MIX.map((m, i) => ({ id: 'm' + i, name: m[1] }));
+
+const parse = c => { const m = /^glw-(\d+)-(\d+)$/.exec(c?.filter || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2])] : [(c?.seed | 0) % PAL.length, 0]; };
+const fid = (p, m) => `glw-${p}-${m}`;
+export const lookOf = c => LOOKS[parse(c)[0]];
+export const mixOf = c => MIXES[parse(c)[1]];
+const lookFid = (c, id) => fid(+String(id).replace(/\D/g, '') || 0, parse(c)[1]);
+const mixFid = (c, id) => fid(parse(c)[0], +String(id).replace(/\D/g, '') || 0);
+
+// 빛 자리 · 처음 각도 · 도는 방향 (seed). 예시 7 · 21 · 35도 보기 좋게
+function geo(c) {
+  if (c?.bg?.vd || c?.vid) return { cx: .44, cy: .3, a0: 0, dir: 1 };   // 영상 카드: 장면 필터는 카드를 몰라서 늘 같은 자리
+  const r = rng(((c?.seed || 1) ^ 0x6c0f1e55) >>> 0);
+  return { cx: .32 + r() * .26, cy: .24 + r() * .2, a0: r() * Math.PI * 2, dir: r() < .5 ? -1 : 1 };
+}
+
+// ── 빛 그림 (색 조합마다 한 번) ──────────────────────────────
+const TEX = new Map();
+function tex(pi) {
+  if (TEX.has(pi)) return TEX.get(pi);
+  const [, a, b] = PAL[pi], n = 48, s0 = document.createElement('canvas'); s0.width = s0.height = n;
+  const x = s0.getContext('2d'), h = n / 2, A = hex(a), B = hex(b), K = 96;
+  for (let i = 0; i < K; i++) {   // 원뿔 그라데이션 (조각 96개): 색1 → 색2(반 바퀴) → 색1
+    const t = i / K, w = .5 - .5 * Math.cos(t * Math.PI * 2), col = A.map((v, j) => Math.round(v + (B[j] - v) * w));
+    x.fillStyle = `rgb(${col})`; x.beginPath(); x.moveTo(h, h); x.arc(h, h, n, t * Math.PI * 2 - .01, (i + 1) / K * Math.PI * 2 + .01); x.closePath(); x.fill();
+  }
+  const up = (src, m) => { const c = document.createElement('canvas'); c.width = c.height = m; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, m, m); return c; };
+  const s1 = up(up(s0, 12), 384);   // 작게 줄였다 키우면 블러처럼 번져요 (가운데 꼭지점도 부드럽게)
+  TEX.set(pi, s1); return s1;
+}
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function glowAt(g, W, H, pi, gm, ang, alpha) {
+  const T = tex(pi), L = Math.hypot(W, H) * 2.6;
+  g.save(); g.globalAlpha = alpha; g.translate(W * gm.cx, H * gm.cy); g.rotate(ang); g.drawImage(T, -L / 2, -L / 2, L, L); g.restore();
+}
+
+// ── 사진 ──────────────────────────────────────────────────
+const IM = new Map();
+const load = src => { if (!IM.has(src)) { const o = { img: new Image(), ok: false, cut: false, p: null }; o.p = new Promise(r => { o.img.onload = () => { o.ok = true; o.cut = cutOf(o.img); r(o); }; o.img.onerror = () => r(o); }); o.img.src = src; IM.set(src, o); } return IM.get(src); };
+// 바탕이 투명한 그림(오려 낸 사진 · 샘플 금붕어)은 잘리지 않게 가운데 크게, 보통 사진은 카드를 꽉 채워요
+function cutOf(im) {
+  try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 200) n++; return n > 16; } catch { return false; }
+}
+const photoSrc = c => c?.bg?.id === 'photo' ? srcOf(c.bg) : '';
+// 사진을 카드 크기로 한 번 맞춰 둬요 (장면마다 1:1로 그리기만)
+function fitPhoto(o, W, H, b) {
+  const im = o.img, iw = im.naturalWidth, ih = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  if (o.cut) { const s = Math.min(W * 1.02 / iw, H * .72 / ih), w = iw * s, h = ih * s; x.drawImage(im, (W - w) / 2, (H - h) / 2 - H * .04, w, h); }
+  else { const s = Math.max(W / iw, H / ih) * Math.max(1, Math.min(2, +b?.z || 1)), w = iw * s, h = ih * s; x.drawImage(im, (W - w) * (b?.x ?? 50) / 100, (H - h) * (b?.y ?? 50) / 100, w, h); }
+  return c;
+}
+
+// ── 글 (제목 크게 · 내용 작게, 아래 왼쪽) ───────────────────────
+const FONT = '"Pretendard Variable", Pretendard, sans-serif';
+const mx = document.createElement('canvas').getContext('2d');
+const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return d.textContent.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); };
+function wrap(t, w) {
+  const out = [];
+  for (const para of t.split('\n')) {
+    let ln = '';
+    for (const wd of para.split(' ')) {
+      const tt = ln ? ln + ' ' + wd : wd;
+      if (mx.measureText(tt).width <= w) { ln = tt; continue; }
+      if (ln) out.push(ln);
+      if (mx.measureText(wd).width <= w) { ln = wd; continue; }
+      ln = ''; for (const ch of wd) { if (mx.measureText(ln + ch).width > w && ln) { out.push(ln); ln = ch; } else ln += ch; }
+    }
+    if (ln) out.push(ln);
+  }
+  return out;
+}
+const cut = (lines, n, w) => { if (lines.length <= n) return lines; const o = lines.slice(0, n); let l = o[n - 1]; while (l && mx.measureText(l + '…').width > w) l = l.slice(0, -1); o[n - 1] = l + '…'; return o; };
+// 글 층 (투명 바탕 + 그림자). 크기 · 글이 같으면 다시 안 만들어요
+function textLayer(W, H, title, body) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; if (!title && !body) return c;
+  const x = c.getContext('2d'), m = Math.min(W, H), pad = m * .08, tw = W - pad * 2;
+  let fs = m * .085, tl = [];
+  if (title) for (let k = 0; k < 8; k++) { mx.font = `600 ${fs}px ${FONT}`; tl = wrap(title, tw); if (tl.length <= 2 || fs < m * .055) break; fs *= .9; }
+  mx.font = `600 ${fs}px ${FONT}`; tl = cut(tl, 3, tw);
+  const bs = m * .036; mx.font = `500 ${bs}px ${FONT}`; const bl = body ? cut(wrap(body, tw), 4, tw) : [];
+  const th = tl.length * fs * 1.22, bh = bl.length * bs * 1.5, gap = tl.length && bl.length ? fs * .45 : 0;
+  let y = H - pad - bh - gap - th;
+  x.fillStyle = '#fff'; x.textBaseline = 'top'; x.shadowColor = 'rgba(0,0,0,.45)';
+  x.shadowBlur = fs * .5; x.font = `600 ${fs}px ${FONT}`; tl.forEach(l => { x.fillText(l, pad, y); y += fs * 1.22; });
+  y += gap; x.shadowBlur = bs * .8; x.font = `500 ${bs}px ${FONT}`; x.globalAlpha = .92; bl.forEach(l => { x.fillText(l, pad, y); y += bs * 1.5; });
+  return c;
+}
+
+// ── 한 장면 ────────────────────────────────────────────────
+// ph = 카드 크기로 맞춘 사진(또는 영상 장면) · 없으면 빛만
+function compose(g, W, H, c, ph, t) {
+  const [pi, mi] = parse(c), gm = geo(c), M = MIX[mi], ang = gm.a0 + gm.dir * t / TURN * Math.PI * 2;
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  glowAt(g, W, H, pi, gm, ang, GA);
+  if (ph) {
+    g.globalCompositeOperation = M[2]; g.drawImage(ph, 0, 0, W, H);
+    if (M[3]) { g.globalCompositeOperation = M[3]; glowAt(g, W, H, pi, gm, ang + .6, 1); }
+    g.globalCompositeOperation = 'source-over';
+  }
+}
+
+// 영상: 장면마다 같은 빛을 섞는 필터 (100가지 이름 = 색 20 × 섞기 5). 글은 위 캔버스(.gtv)
+const VO = document.createElement('canvas'), VC = VO.getContext('2d');
+PAL.forEach((_, p) => MIX.forEach((m, k) => addFilter(fid(p, k), { name: m[1], run: src => {
+  const W = src.width, H = src.height; if (VO.width !== W || VO.height !== H) { VO.width = W; VO.height = H; }
+  compose(VC, W, H, { vid: 1, filter: fid(p, k) }, src, performance.now() / 1000); return VO;
+} })));
+
+// ── 카드 ──────────────────────────────────────────────────
+const fontsOk = () => !document.fonts || document.fonts.check(`600 40px ${FONT}`, 'A가');
+const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null, document.fonts?.load(`600 40px ${FONT}`, '가A').catch(() => {}), document.fonts?.load(`500 40px ${FONT}`, '가A').catch(() => {})]);
+const ready = c => (!photoSrc(c) || load(photoSrc(c)).ok || load(photoSrc(c)).img.complete) && fontsOk();
+const titleOf = c => String(c?.title ?? '').replace(/\s+/g, ' ').trim();
+
+function glow(c) {
+  const el = document.createElement('div'), ar = arOf(c);
+  el.className = 'cd cglw'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`;
+  el.innerHTML = `<canvas class="gcv" width="720" height="${Math.round(720 * ar)}"></canvas>${c.bg?.vd ? '<div class="gvb"><canvas class="bgv"></canvas></div><canvas class="gtv"></canvas>' : ''}`;
+  if (ready(c)) paint(el); else need(c).then(() => { el._k = null; paint(el); });
+  if (!c.bg?.vd) watch(el);
+  return el;
+}
+const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.filter, c.seed, s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z, titleOf(c), c.html, fontsOk()]); };
+// 사진 · 글 층은 바뀔 때만 다시, 장면은 빛 각도만 바꿔 그려요
+function layers(el) {
+  const c = el._c, cv = el.querySelector('.gcv'), k = keyOf(el, cv);
+  if (el._lk === k) return el._L;
+  const s = photoSrc(c), o = s && load(s), W = cv.width, H = cv.height;
+  el._L = { ph: o?.ok && o.img.naturalWidth ? fitPhoto(o, W, H, c.bg) : null, tx: textLayer(W, H, titleOf(c), plain(htmlOf(c))) };
+  el._lk = k; return el._L;
+}
+function paint(el, t = 0) {
+  const cv = el.querySelector('.gcv'); if (!cv) return;
+  const L = layers(el), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now(), vid = !!el._c.bg?.vd;
+  compose(g, W, H, el._c, L.ph, t);
+  if (vid) { const tv = el.querySelector('.gtv'); if (tv) { if (tv.width !== W || tv.height !== H) { tv.width = W; tv.height = H; } const x = tv.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(L.tx, 0, 0); } }
+  else g.drawImage(L.tx, 0, 0);
+  el._ms = performance.now() - t0;
+}
+
+// 모션: 피드 가운데 카드 · 꾸미기 (.play) 인 카드만 (초당 30번). 멈추면 처음 장면으로
+const LIVE = new Set(); let raf = 0, lastT = 0;
+function tick(now) {
+  raf = 0; if (!LIVE.size) return;
+  if (now - lastT >= 32) {
+    lastT = now;
+    for (const el of LIVE) {
+      if (!el.isConnected) { LIVE.delete(el); continue; }
+      const on = !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
+      if (!on) { if (el._t0) { el._t0 = 0; paint(el); } continue; }
+      if (!el._t0) el._t0 = now;
+      paint(el, (now - el._t0) / 1000);
+    }
+  }
+  if (LIVE.size) raf = requestAnimationFrame(tick);
+}
+const watch = el => { LIVE.add(el); if (!raf) raf = requestAnimationFrame(tick); };
+
+function fit(el, c0) {
+  if (c0) el._c = c0;
+  const Wd = el.clientWidth; if (!Wd) return;
+  const ar = arOf(el._c); el.style.height = Wd * ar + 'px';
+  const cv = el.querySelector('.gcv'); if (!cv) return;
+  const want = Math.min(1080, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
+  if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) { cv.width = want; cv.height = Math.round(want * ar); }
+  if (ready(el._c)) paint(el, el._t0 ? (performance.now() - el._t0) / 1000 : 0);
+}
+
+// 칩 미리보기: 색 조합 = 빛만 · 섞는 방식 = 내 사진(없으면 샘플)에 지금 색으로 (작은 정사각형)
+const TH = new Map();
+export async function lookThumb(c, id) {
+  const p = +String(id).replace(/\D/g, '') || 0, kk = 'p' + p + '|' + (c?.seed || 1);
+  if (TH.has(kk)) return TH.get(kk);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; compose(cv.getContext('2d'), 96, 96, { seed: c?.seed, filter: fid(p, 0) }, null, 0);
+  const u = cv.toDataURL('image/jpeg', .8); TH.set(kk, u); return u;
+}
+export async function mixThumb(c, id) {
+  const m = +String(id).replace(/\D/g, '') || 0, [p] = parse(c), s = photoSrc(c) || SAMPLE_PH, kk = s + '|' + p + '|' + m + '|' + (c?.seed || 1);
+  if (TH.has(kk)) return TH.get(kk);
+  const o = await load(s).p, cv = document.createElement('canvas'); cv.width = cv.height = 96;
+  compose(cv.getContext('2d'), 96, 96, { seed: c?.seed, filter: fid(p, m) }, o.ok ? fitPhoto(o, 96, 96, c?.bg) : null, 0);
+  const u = cv.toDataURL('image/jpeg', .8); TH.set(kk, u); return u;
+}
+
+const SAMPLE = { html: '기억은 생각보다 오래 남는다. 오늘의 물결도 그럴 거야.', title: '오늘의 물결', seed: 7, filter: fid(0, 0), ratio: '45', bg: { id: 'photo', src: SAMPLE_PH, w: 612, h: 408, x: 50, y: 50 }, showDate: false };
+const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 612, h: 408, x: 50, y: 50 });
+
+export default {
+  id: 'glow', name: '컬러 글로우', info: '내 사진 · 영상 + 두 가지 색의 번진 빛 · 섞는 방식 5', paid: true, css: true,
+  tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: false, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
+  sample: SAMPLE,
+  datePos: 'none',
+  blank: () => ({ html: '', title: null, seed: Math.floor(Math.random() * 1e9), filter: fid(Math.floor(Math.random() * PAL.length), 0), bg: blankBg(), datePos: 'none', showDate: false, ratio: '45' }),
+  render: c => glow(c),
+  fit,
+  prep: need,
+  // 셔플: 색 조합 · 빛 자리 · 방향 (섞는 방식은 그대로). main.js가 seed를 바꾼 뒤 불러요
+  shuffle: c => { const [p, m] = parse(c); let n; do n = Math.floor(Math.random() * PAL.length); while (n === p); c.filter = fid(n, m); },
+  looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
+  mixes: MIXES, mixOf, mixThumb, mixFid,
+  samplePh: SAMPLE_PH,
+  noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; },
+  tone: c => PAL[parse(c)[0]][2],
+  perf: el => el._ms,
+};
