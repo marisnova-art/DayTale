@@ -2192,13 +2192,15 @@ function drawGlyph(cv, seed, t) {
   }
   x.restore();
 }
-export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' ? .01 : .09) {   // 노이즈 끄면 맑게(.01은 색 줄 생김만 막는 정도)
+// 161-2차 (12-03 앤드류): 아트 노이즈 칩 = 끔 · 약(템플릿 원래) · 중(2배) · 강(3배). 값이 없으면 원래대로 (예전 카드)
+const grK = cv => { const g = cv.dataset.gr; return g === '0' ? 0 : g === '2' ? 2 : g === '3' ? 3 : 1; };
+export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' ? .01 : .09 * grK(cv)) {   // 노이즈 끄면 맑게(.01은 색 줄 생김만 막는 정도)
   const W = cv.width, H = cv.height; if (!W || !H) return;
-  if (cv.dataset.code === 'slit') return drawSlit(cv, seed, shift, t, cv.dataset.gr === '0' ? 0 : .035);
-  if (cv.dataset.code === 'swirl') return drawSwirl(cv, seed, t, cv.dataset.gr === '0' ? 0 : .05);
-  if (cv.dataset.code === 'neon') return drawNeon(cv, seed, t, cv.dataset.gr === '0' ? 0 : .05);
+  if (cv.dataset.code === 'slit') return drawSlit(cv, seed, shift, t, .035 * grK(cv));
+  if (cv.dataset.code === 'swirl') return drawSwirl(cv, seed, t, .05 * grK(cv));
+  if (cv.dataset.code === 'neon') return drawNeon(cv, seed, t, .05 * grK(cv));
   if (cv.dataset.code === 'fractal') return drawFractal(cv, seed, t);
-  if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, cv.dataset.gr === '0' ? 0 : .025);
+  if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, .025 * grK(cv));
   if (cv.dataset.code === 'valley') return drawValley(cv, seed, t);
   if (cv.dataset.code === 'glyph') return drawGlyph(cv, seed, t);
   if (cv.dataset.code === 'orb') return drawOrb(cv, seed, t);
@@ -2206,24 +2208,24 @@ export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr ==
   if (cv.dataset.code === 'fold') return drawFold(cv, seed, t);
   if (cv.dataset.code === 'swarm') return drawSwarm(cv, seed, t);
   if (cv.dataset.code === 'dotw') return drawDotw(cv, seed, t);
-  if (cv.dataset.code === 'cloud') return drawCloud(cv, seed, t, cv.dataset.gr === '0' ? 0 : .12);
-  if (cv.dataset.code === 'float') return drawFloat(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'liquid') return drawLiquid(cv, seed, t, cv.dataset.gr === '0' ? 0 : .14);
-  if (cv.dataset.code === 'field') return drawField(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'lens') return drawLens(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'blob') return drawBlob(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'city') return drawCity(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'spec') return drawSpec(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'wint') return drawWint(cv, seed, t, cv.dataset.gr === '0' ? 0 : .1);
-  if (cv.dataset.code === 'bmod') return drawBmod(cv, seed, t, cv.dataset.gr === '0' ? 0 : .42);
-  if (cv.dataset.code === 'ccomp') return drawCcomp(cv, seed, t, cv.dataset.gr === '0' ? 0 : .25);
-  if (cv.dataset.code === 'cube') return drawCube(cv, seed, t, cv.dataset.gr === '0' ? 0 : .3);
-  if (cv.dataset.code === 'gband') return drawGband(cv, seed, t, cv.dataset.gr === '0' ? 0 : .35);
-  if (cv.dataset.code === 'retro') return drawRetro(cv, seed, t, cv.dataset.gr === '0' ? 0 : .03);
-  if (cv.dataset.code === 'pixel') return drawPixel(cv, seed, t, cv.dataset.gr === '0' ? 0 : .03);
-  if (cv.dataset.code === 'mesh') return drawMesh(cv, seed, t, cv.dataset.gr === '0' ? 0 : .04);
-  if (cv.dataset.code === 'eclipse') return drawEclipse(cv, seed, t, cv.dataset.gr === '0' ? 0 : .05);
-  if (cv.dataset.code === 'tunnel') return drawTunnel(cv, seed, t, cv.dataset.gr === '0' ? 0 : .05);
+  if (cv.dataset.code === 'cloud') return drawCloud(cv, seed, t, .12 * grK(cv));
+  if (cv.dataset.code === 'float') return drawFloat(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'liquid') return drawLiquid(cv, seed, t, .14 * grK(cv));
+  if (cv.dataset.code === 'field') return drawField(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'lens') return drawLens(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'blob') return drawBlob(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'city') return drawCity(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'spec') return drawSpec(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'wint') return drawWint(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'bmod') return drawBmod(cv, seed, t, .42 * grK(cv));
+  if (cv.dataset.code === 'ccomp') return drawCcomp(cv, seed, t, .25 * grK(cv));
+  if (cv.dataset.code === 'cube') return drawCube(cv, seed, t, .3 * grK(cv));
+  if (cv.dataset.code === 'gband') return drawGband(cv, seed, t, .35 * grK(cv));
+  if (cv.dataset.code === 'retro') return drawRetro(cv, seed, t, .03 * grK(cv));
+  if (cv.dataset.code === 'pixel') return drawPixel(cv, seed, t, .03 * grK(cv));
+  if (cv.dataset.code === 'mesh') return drawMesh(cv, seed, t, .04 * grK(cv));
+  if (cv.dataset.code === 'eclipse') return drawEclipse(cv, seed, t, .05 * grK(cv));
+  if (cv.dataset.code === 'tunnel') return drawTunnel(cv, seed, t, .05 * grK(cv));
   const P = auroraOf(seed), full = W * 16 / 9, off = Math.max(0, full - H) * shift;
   const R = gl();
   if (!R) return cpu(cv, P, off, full, t);
