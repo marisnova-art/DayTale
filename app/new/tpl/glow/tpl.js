@@ -8,7 +8,7 @@ import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
 import { addFilter, srcOf } from '../../js/filters.js';
 
 const U = f => new URL(f, import.meta.url).href;
-const SAMPLE_PH = 'tpl/glow/sample.webp';   // 기본 샘플 (앤드류 12-04: 레퍼런스 금붕어 유지 · 출시 전 출처 확인)
+const SAMPLE_PH = 'tpl/glow/sample.webp';   // 기본 샘플 (앤드류 12-04 173-2차: 앤드류가 보낸 사진 · 금붕어 대신)
 const TURN = 24;   // 한 바퀴 (초)
 const GA = .72;    // 빛 밝기 상한 (검정 위 72%)
 
@@ -22,7 +22,9 @@ export const MIX = [['soft', '은은', 'source-over', 'soft-light'], ['light', '
 const LOOKS = PAL.map((p, i) => ({ id: 'p' + i, name: p[0] }));
 const MIXES = MIX.map((m, i) => ({ id: 'm' + i, name: m[1] }));
 
-const parse = c => { const m = /^glw-(\d+)-(\d+)$/.exec(c?.filter || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2])] : [(c?.seed | 0) % PAL.length, 0]; };
+// 173-2차 (12-04 앤드류): 상세 예시 1 · 2 · 3 = 은은 · 짙게 · 반전, 색도 서로 다르게 (예시 seed 7 · 21 · 35)
+const EXF = { 7: [0, 0], 21: [8, 3], 35: [7, 2] }, EXT = { 7: '빛이 머문 자리', 21: '오후의 그림자', 35: '여름의 끝' };
+const parse = c => { if (c?.sample && EXF[c.seed]) return EXF[c.seed]; const m = /^glw-(\d+)-(\d+)$/.exec(c?.filter || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2])] : [(c?.seed | 0) % PAL.length, 0]; };
 const fid = (p, m) => `glw-${p}-${m}`;
 export const lookOf = c => LOOKS[parse(c)[0]];
 export const mixOf = c => MIXES[parse(c)[1]];
@@ -94,18 +96,23 @@ function wrap(t, w) {
 }
 const cut = (lines, n, w) => { if (lines.length <= n) return lines; const o = lines.slice(0, n); let l = o[n - 1]; while (l && mx.measureText(l + '…').width > w) l = l.slice(0, -1); o[n - 1] = l + '…'; return o; };
 // 글 층 (투명 바탕 + 그림자). 크기 · 글이 같으면 다시 안 만들어요
-function textLayer(W, H, title, body) {
+// 173-2차 서식: 크기(c.size) · 줄간격(c.lh) · 정렬(c.align.h) · 위아래(c.align.v) · 글자색(c.ink, 없으면 흰색)
+const SZK = { xs: .7, s: .85, m: 1, l: 1.18, xl: 1.36 }, LHK = { s: .88, m: 1, l: 1.18 }, VY = { t: 0, tm: .25, m: .5, bm: .75, b: 1 };
+const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .114 * b) / 255; };
+function textLayer(W, H, title, body, o = {}) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; if (!title && !body) return c;
-  const x = c.getContext('2d'), m = Math.min(W, H), pad = m * .08, tw = W - pad * 2;
-  let fs = m * .085, tl = [];
-  if (title) for (let k = 0; k < 8; k++) { mx.font = `600 ${fs}px ${FONT}`; tl = wrap(title, tw); if (tl.length <= 2 || fs < m * .055) break; fs *= .9; }
+  const x = c.getContext('2d'), m = Math.min(W, H), pad = m * .08, tw = W - pad * 2, k = SZK[o.size] || 1, lk = LHK[o.lh] || 1;
+  let fs = m * .085 * k, tl = [];
+  if (title) for (let i = 0; i < 8; i++) { mx.font = `600 ${fs}px ${FONT}`; tl = wrap(title, tw); if (tl.length <= 2 || fs < m * .055 * k) break; fs *= .9; }
   mx.font = `600 ${fs}px ${FONT}`; tl = cut(tl, 3, tw);
-  const bs = m * .036; mx.font = `500 ${bs}px ${FONT}`; const bl = body ? cut(wrap(body, tw), 4, tw) : [];
-  const th = tl.length * fs * 1.22, bh = bl.length * bs * 1.5, gap = tl.length && bl.length ? fs * .45 : 0;
-  let y = H - pad - bh - gap - th;
-  x.fillStyle = '#fff'; x.textBaseline = 'top'; x.shadowColor = 'rgba(0,0,0,.45)';
-  x.shadowBlur = fs * .5; x.font = `600 ${fs}px ${FONT}`; tl.forEach(l => { x.fillText(l, pad, y); y += fs * 1.22; });
-  y += gap; x.shadowBlur = bs * .8; x.font = `500 ${bs}px ${FONT}`; x.globalAlpha = .92; bl.forEach(l => { x.fillText(l, pad, y); y += bs * 1.5; });
+  const bs = m * .036 * Math.sqrt(k); mx.font = `500 ${bs}px ${FONT}`; const bl = body ? cut(wrap(body, tw), 4, tw) : [];
+  const tlh = fs * 1.22 * lk, blh = bs * 1.5 * lk, th = tl.length * tlh, bh = bl.length * blh, gap = tl.length && bl.length ? fs * .45 * lk : 0;
+  const al = o.h || 'l', tx = al === 'c' ? W / 2 : al === 'r' ? W - pad : pad;
+  let y = pad + (H - pad * 2 - th - bh - gap) * (VY[o.v] ?? 1);
+  const ink = /^#[0-9a-f]{6}$/i.test(o.ink || '') ? o.ink : '#ffffff', dark = lumOf(ink) < .45;
+  x.fillStyle = ink; x.textBaseline = 'top'; x.textAlign = al === 'c' ? 'center' : al === 'r' ? 'right' : 'left'; x.shadowColor = dark ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.45)';
+  x.shadowBlur = fs * .5; x.font = `600 ${fs}px ${FONT}`; tl.forEach(l => { x.fillText(l, tx, y); y += tlh; });
+  y += gap; x.shadowBlur = bs * .8; x.font = `500 ${bs}px ${FONT}`; x.globalAlpha = .92; bl.forEach(l => { x.fillText(l, tx, y); y += blh; });
   return c;
 }
 
@@ -117,7 +124,7 @@ function compose(g, W, H, c, ph, t) {
   glowAt(g, W, H, pi, gm, ang, GA);
   if (ph) {
     g.globalCompositeOperation = M[2]; g.drawImage(ph, 0, 0, W, H);
-    if (M[3]) { g.globalCompositeOperation = M[3]; glowAt(g, W, H, pi, gm, ang + .6, 1); }
+    if (M[3]) { g.globalCompositeOperation = M[3]; glowAt(g, W, H, pi, gm, ang + .6, 1); g.globalCompositeOperation = 'screen'; glowAt(g, W, H, pi, gm, ang + .6, .2); }   // 173-2차: 은은도 꽉 찬 사진에서 빛이 보이게
     g.globalCompositeOperation = 'source-over';
   }
 }
@@ -133,7 +140,7 @@ PAL.forEach((_, p) => MIX.forEach((m, k) => addFilter(fid(p, k), { name: m[1], r
 const fontsOk = () => !document.fonts || document.fonts.check(`600 40px ${FONT}`, 'A가');
 const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null, document.fonts?.load(`600 40px ${FONT}`, '가A').catch(() => {}), document.fonts?.load(`500 40px ${FONT}`, '가A').catch(() => {})]);
 const ready = c => (!photoSrc(c) || load(photoSrc(c)).ok || load(photoSrc(c)).img.complete) && fontsOk();
-const titleOf = c => String(c?.title ?? '').replace(/\s+/g, ' ').trim();
+const titleOf = c => String((c?.sample && EXT[c.seed]) || c?.title || '').replace(/\s+/g, ' ').trim();
 
 function glow(c) {
   const el = document.createElement('div'), ar = arOf(c);
@@ -143,13 +150,13 @@ function glow(c) {
   if (!c.bg?.vd) watch(el);
   return el;
 }
-const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.filter, c.seed, s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z, titleOf(c), c.html, fontsOk()]); };
+const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.filter, c.seed, s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z, titleOf(c), c.html, c.size, c.lh, c.align?.h, c.align?.v, c.ink, fontsOk()]); };
 // 사진 · 글 층은 바뀔 때만 다시, 장면은 빛 각도만 바꿔 그려요
 function layers(el) {
   const c = el._c, cv = el.querySelector('.gcv'), k = keyOf(el, cv);
   if (el._lk === k) return el._L;
   const s = photoSrc(c), o = s && load(s), W = cv.width, H = cv.height;
-  el._L = { ph: o?.ok && o.img.naturalWidth ? fitPhoto(o, W, H, c.bg) : null, tx: textLayer(W, H, titleOf(c), plain(htmlOf(c))) };
+  el._L = { ph: o?.ok && o.img.naturalWidth ? fitPhoto(o, W, H, c.bg) : null, tx: textLayer(W, H, titleOf(c), plain(htmlOf(c)), { size: c.size, lh: c.lh, h: c.align?.h, v: c.align?.v || 'b', ink: c.ink }) };
   el._lk = k; return el._L;
 }
 function paint(el, t = 0) {
@@ -205,15 +212,15 @@ export async function mixThumb(c, id) {
   const u = cv.toDataURL('image/jpeg', .8); TH.set(kk, u); return u;
 }
 
-const SAMPLE = { html: '기억은 생각보다 오래 남는다. 오늘의 물결도 그럴 거야.', title: '오늘의 물결', seed: 7, filter: fid(0, 0), ratio: '45', bg: { id: 'photo', src: SAMPLE_PH, w: 612, h: 408, x: 50, y: 50 }, showDate: false };
-const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 612, h: 408, x: 50, y: 50 });
+const SAMPLE = { html: '손 사이로 들어온 빛이 얼굴에 내려앉았다. 오늘은 이 장면 하나면 충분했다.', title: '빛이 머문 자리', seed: 7, ratio: '45', align: { h: 'l', v: 'b' }, bg: { id: 'photo', src: SAMPLE_PH, w: 896, h: 1195, x: 50, y: 50 }, showDate: false };
+const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 896, h: 1195, x: 50, y: 50 });
 
 export default {
   id: 'glow', name: '컬러 글로우', info: '내 사진 · 영상 + 두 가지 색의 번진 빛 · 섞는 방식 5', paid: true, css: true,
   tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: false, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   sample: SAMPLE,
   datePos: 'none',
-  blank: () => ({ html: '', title: null, seed: Math.floor(Math.random() * 1e9), filter: fid(Math.floor(Math.random() * PAL.length), 0), bg: blankBg(), datePos: 'none', showDate: false, ratio: '45' }),
+  blank: () => ({ html: '', title: null, seed: Math.floor(Math.random() * 1e9), filter: fid(Math.floor(Math.random() * PAL.length), 0), bg: blankBg(), align: { h: 'l', v: 'b' }, datePos: 'none', showDate: false, ratio: '45' }),
   render: c => glow(c),
   fit,
   prep: need,
