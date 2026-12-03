@@ -168,7 +168,7 @@ function text(c, { edit = false } = {}) {
   const capc = c.fmt !== 'text' && capOn(c);   // 148차: 아트 제목글 = 크게(카드 폭 70~80%) + 효과 · 모션
   if (capc) el.classList.add('capc');   // 새 카드마다 고른 질문 · 문장 (prompts.js)
   const tt = c.grp && c.tOn !== false ? (c.ttl || '').trim() : '';   // 154차: 기본 글쓰기 제목 (체크하면 카드에, 내용의 1.4배)
-  const non = c.grp && c.nOn === false && !!tt;   // 내용 체크를 끄면 카드엔 제목만 (제목이 없으면 내용 그대로)
+  const non = c.grp && c.nOn === false && (!!tt || c.tOn === false);   // 내용 체크를 끄면 카드엔 제목만 (제목이 없으면 내용 그대로) · 173-5차: 둘 다 끄면 글 없음
   // 157차 (앤드류): 효과 · 모션은 아트와 기본 글쓰기가 같은 방식. 제목과 내용이 같은 효과 · 모션 (제목 먼저, 내용 0.3초 뒤) + 재생 방식 data-mp
   const mov = capc || !!c.grp, fa = mov ? ` data-fx="${capc ? tfxOf(c) : c.tfx || ''}" data-mo="${capc ? tmoOf(c) : c.tmo || ''}"` : '';
   el.classList.toggle('mvx', mov); if (mov && c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;

@@ -84,7 +84,7 @@ const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;'
 const SZK = { xs: .7, s: .85, m: 1, l: 1.18, xl: 1.36 }, LHK = { s: .88, m: 1, l: 1.18 };
 const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .114 * b) / 255; };
 function textHtml(c) {
-  const tt = c.tOn !== false ? titleOf(c) : '', bd = c.nOn !== false || !tt ? plain(htmlOf(c)) : '', a = c.align || {}, k = SZK[c.size] || 1, lk = LHK[c.lh] || 1;
+  const tt = c.tOn !== false ? titleOf(c) : '', bd = c.nOn !== false || (!tt && c.tOn !== false) ? plain(htmlOf(c)) : '', a = c.align || {}, k = SZK[c.size] || 1, lk = LHK[c.lh] || 1;
   const ink = /^#[0-9a-f]{6}$/i.test(c.ink || '') ? c.ink : '#ffffff', fa = ` data-fx="${c.tfx || ''}" data-mo="${c.tmo || ''}"`;
   const st = `${a.x != null ? `--dx:${+a.x || 0};--dy:${+a.y || 0};` : ''}--gk:${k};--glk:${lk};color:${ink};text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']}${c.bold ? ';font-weight:700' : ''};--tg:${PAL[parse(c)[0]][2]}`;
   return `<section class="pg" data-i="0"><div class="tx${lumOf(ink) < .45 ? ' dk' : ''}" data-v="${a.v || 'b'}" style="${st}">${tt ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}<div class="body"${fa}>${esc(bd).replace(/\n/g, '<br>')}</div></div></section>`;
@@ -94,7 +94,7 @@ function syncText(el) {
   const c = el._c, h = textHtml(c); if (h === el._th) return; el._th = h;
   const pg = el.querySelector('.pg'), t = document.createElement('div'); t.innerHTML = h;
   if (pg) pg.replaceWith(t.firstElementChild); else el.appendChild(t.firstElementChild);
-  el.classList.toggle('hast', !!el.querySelector('.ttl')); if (c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
+  el.classList.toggle('hast', !!el.querySelector('.ttl')); el.classList.toggle('non', c.nOn === false && (!!titleOf(c) && c.tOn !== false || c.tOn === false));   // 173-5차: 꺼 둔 내용은 3/3 · 고치기에서도 숨겨요 (편집기가 글 칸을 다시 채워도) if (c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
   if (c.bg?.vd) VSP = spdOf(c)[2];
 }
 // 제목이 길면 두 줄 안에 들어오게 줄여요 (최소 65%)

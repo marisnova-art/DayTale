@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '173-4', BUILD_TAG = '12-04 173-4차';
+const BUILD = '173-5', BUILD_TAG = '12-04 173-5차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3629,7 +3629,7 @@ function viewWrite({ fmt, id, like }) {
         if (dsg) P.push(tplM?.name);
         P.push(tt && '제목', nn && '내용', `${(cardText(card) + (card.ttl || '')).replace(/\s/g, '').length}${MAXC ? '/' + MAXC : ''}자`, ...chk);
         if (st.panel === 'emo') path = '이모티콘'; else if (st.panel === 'date') path = '날짜'; else if (st.chk) path = st.chk === 'p' ? '장소' : '서명';
-        else path = '글쓰기' + (document.activeElement === wti ? ' › 제목' : document.activeElement?.matches?.('.wr .body') ? ' › 내용' : '') + (card.nOn === false && tt ? ' · 제목만 카드에' : card.tOn === false && cardText(card).trim() ? ' · 내용만 카드에' : '');
+        else path = '글쓰기' + (document.activeElement === wti ? ' › 제목' : document.activeElement?.matches?.('.wr .body') ? ' › 내용' : '') + (card.nOn === false && card.tOn === false ? ' · 카드에 글 없음' : card.nOn === false && tt ? ' · 제목만 카드에' : card.tOn === false && cardText(card).trim() ? ' · 내용만 카드에' : '');
       }
     } else {
       const bk = bgKind(pb), BN = { sol: '단색', gra: '그라데이션', hue: '선택 컬러', img: '사진', vid: '영상' };
@@ -3684,7 +3684,7 @@ function viewWrite({ fmt, id, like }) {
     if (!silent) caretEnd(st.pg);
     paintChk(); paintInfo();
   }
-  // 154차 (12-02 앤드류): 제목 박스 · 내용 박스 체크 = 카드에 들어갈 글 (제목만 · 내용만 · 둘 다). 둘 다 끌 수는 없어요 (살짝 흔들림)
+  // 154차 (12-02 앤드류): 제목 박스 · 내용 박스 체크 = 카드에 들어갈 글 (제목만 · 내용만 · 둘 다). 173-5차: 포토 · 영상 · 아트 · 이펙트는 둘 다 꺼도 돼요 (글 없는 카드), 일반 글쓰기는 하나는 꼭
   const wtt = $('.wtt'), wti = $('.wzti'), wnh = $('.wnh');
   function paintTtl() {
     if (!stp) return;
@@ -3696,7 +3696,7 @@ function viewWrite({ fmt, id, like }) {
     if (dsg || (posS && !efS)) return;   // 173-3차 이펙트: 제목 · 내용 켜고 끄기 있어요 / 158차: 디자인은 제목 칸이 없어요 (내용만). 166차 포스터: 제목 · 내용 둘 다 카드에 (끄기 없음)
     flush();
     const t = card.tOn !== false, n = card.nOn !== false;
-    if (k === 't' ? t && !n : n && !t) { const b = k === 't' ? $('.whd', wtt) : wnh; b.classList.remove('shk'); void b.offsetWidth; b.classList.add('shk'); return pop('하나는 꼭 켜져 있어요'); }
+    if (!artS && !efS && ps().bg?.id !== 'photo' && (k === 't' ? t && !n : n && !t)) { const b = k === 't' ? $('.whd', wtt) : wnh; b.classList.remove('shk'); void b.offsetWidth; b.classList.add('shk'); return pop('하나는 꼭 켜져 있어요'); }   // 173-5차 앤드류: 일반 글쓰기만 글이 꼭 있어야 해요 (포토 · 영상 · 아트 · 이펙트는 둘 다 꺼도 돼요)
     if (k === 't') card.tOn = !t; else card.nOn = !n;
     push(); draw(); paintInfo();
   }
@@ -4067,7 +4067,7 @@ function viewWrite({ fmt, id, like }) {
         const tx = q => ($(q, wza)?.innerText || '').replace(/​/g, '').trim();
         const b = tx('.wzar.b'), h = tx('.wzar.h').replace(/\s*\n+\s*/g, ' ').slice(0, 40); if (!b && !h) return;
         aiClose();
-        if (h) { flush(); card.ttl = h; card.tOn = true; wti.value = h; }
+        if (h) { flush(); card.ttl = h; wti.value = h; }   // 173-5차: AI 글을 넣어도 제목 · 내용 체크는 그대로
         if (b) aiPut({ body: b, head: '' }); else { push(); draw(); }
         paintInfo(); pop('넣었어요', null, 'AI 글쓰기');
       }

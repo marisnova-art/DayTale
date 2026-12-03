@@ -185,8 +185,8 @@ async function run(deps: Deps, key: string, text: string, len: Len, cors: Record
   // 173-4차 (12-04 앤드류: "AI가 작동돼야 해요, 무료로"): 무료 한도는 모델마다 따로라서 줄을 늘려요.
   // flash(하루 20번, 빨라요) → flash lite 두 개(하루 500번씩) → Gemma 4(하루 1만 번대, 느려요) → 마지막 예비 = Cloudflare Workers AI Llama (구글 밖, 무료 하루 양 안에서만)
   // 3.8 flash는 무료 키에서 45초 넘게 걸려서 빼요 (11-20 시험). 서버 설정 GEMINI_MODELS가 있으면 그 순서를 따라요
-  const list = (deps.env('GEMINI_MODELS') || 'gemini-3-flash-preview,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemma-4-31b-it').split(',').map(x => x.trim()).filter(Boolean);
-  const models = list.map(m => ({ m, ms: m.startsWith('gemma') ? 30000 : 6000 }));
+  const list = (deps.env('GEMINI_MODELS') || 'gemini-3-flash-preview,gemini-3.6-flash,gemini-3.1-flash-lite,gemma-4-31b-it').split(',').map(x => x.trim()).filter(Boolean);
+  const models = list.map(m => ({ m, ms: m.startsWith('gemma') ? 8000 : 6000 }));
   let last = 0;
   for (const { m, ms } of models) {
     try {

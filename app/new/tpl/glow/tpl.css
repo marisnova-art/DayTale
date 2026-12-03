@@ -11,3 +11,5 @@
 .cd.cglw .body { min-height: 0; font-size: calc(3.6cqw * var(--gk, 1)); line-height: calc(1.5 * var(--glk, 1)); font-weight: 500; opacity: .92; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .cd.cglw .body:empty { display: none; }
 .cd.cglw:not(.hast) .body { font-size: calc(5cqw * var(--gk, 1)); -webkit-line-clamp: 6; }
+.cd.cglw.non .body { display: none; }   /* 173-5차: 꺼 둔 내용 (편집기가 글 칸을 다시 채워도 숨김) */
+.wr.stp.s1 .stage .cd.cglw.non .body { display: -webkit-box; }
