@@ -88,10 +88,22 @@ const PAL = ['#3fd35a', '#ff4d6d', '#ff6ad5', '#8a5cff', '#e8d84a', '#ff8a3d', '
 // (그린 뒤 카드의 캔버스로 옮겨 그려요). WebGL이 없는 기기는 같은 계산을 작게 해서 키워 그려요.
 // 9:16 원본에서 카드(4:5)만큼 잘라 보여 주고, shift(0~1)로 장마다 아래로 옮겨가요. t = 초(0이면 멈춘 그림)
 const MAXR = 9;
+// 162차 (12-03 앤드류): AI 꾸미기 조절값 'k:v,k:v' (aiart.js). apP = 그림 값 P의 같은 이름 칸을 바꿔요 (P는 캐시라 복사본). v = 속도 배수 (drawCode)
+const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0']);
+export const apKV = s => { if (!s || !String(s).includes(':')) return null; const o = {}; String(s).split(',').forEach(x => { const [k, v] = x.split(':'); if (k && Number.isFinite(+v)) o[k] = AP_INT.has(k) ? Math.round(+v) : +v; }); return Object.keys(o).length ? o : null; };
+const apP = (P, cv) => { const A = apKV(cv.dataset.ap); if (!A) return P; const o = Object.assign({}, P); for (const k in A) if (k !== 'v' && k in P) o[k] = A[k]; return o; };
+// 오로라 커튼 색 (162차, 처음엔 무지개 프리즘만): [이름, 색 가운데(색상환 0~1), 퍼짐, 위 바탕, 아래 바탕, 칩 미리보기 3]
+export const AURORA_PAL = [
+  ['프리즘', .5, 1, '', '', ['#3fd35a', '#8a5cff', '#ff6ad5']], ['그린 오로라', .36, .22, '#0E1A2A', '#04140C', ['#30F090', '#20C0A0', '#90F060']],
+  ['바이올렛', .78, .2, '#1A0E2E', '#0A0618', ['#9A60FF', '#C070F0', '#6A50E0']], ['아이스 블루', .56, .18, '#0C1626', '#040A14', ['#60C8FF', '#3A90F0', '#A0E8FF']],
+  ['선셋', .02, .24, '#2A1020', '#120608', ['#FF6A4A', '#FF9A40', '#FF5A8A']], ['마젠타 · 시안', .7, .45, '#160A22', '#06101A', ['#FF40C0', '#40D0FF', '#9A60FF']],
+  ['골드', .11, .12, '#1E1408', '#0A0804', ['#FFC840', '#FFA030', '#FFE080']], ['핑크', .92, .15, '#241020', '#10060E', ['#FF70B0', '#FF90D0', '#E050A0']],
+  ['민트 · 라임', .4, .2, '#0A1A18', '#06120A', ['#60F0C0', '#A0F060', '#40D0A0']], ['블루 · 레드', .83, .35, '#140818', '#080A18', ['#4060FF', '#C040E0', '#FF4060']]];
 const paramCache = new Map();
-function auroraOf(seed) {
-  if (paramCache.has(seed)) return paramCache.get(seed);
-  const r = rng(seed), n = 6 + Math.floor(r() * 4), R = [];
+function auroraOf(seed, ap) {
+  const A = apKV(ap), key = A ? seed + '|' + ap : seed;
+  if (paramCache.has(key)) return paramCache.get(key);
+  const r = rng(seed), n0 = 6 + Math.floor(r() * 4), n = A && A.n ? Math.max(1, Math.min(MAXR, A.n)) : n0, R = [];
   for (let i = 0; i < n; i++) R.push([
     (i + .5) / n + (r() - .5) * .5 / n,   // 가로 자리 (고르게 펼치고 조금씩 어긋나게)
     .05 + r() * .06,                       // 굵기
@@ -102,10 +114,13 @@ function auroraOf(seed) {
     (.18 + r() * .3) * (r() < .5 ? -1 : 1),   // 일렁이는 속도
     .55 + r() * .45,                       // 밝기
   ]);
+  if (A) R.forEach(q => { if (A.wk) q[1] *= A.wk; if (A.ak) q[2] *= A.ak; });
   const p = { n, R, base: r() };
-  paramCache.set(seed, p); return p;
+  if (paramCache.size > 60) paramCache.delete(paramCache.keys().next().value);
+  paramCache.set(key, p); return p;
 }
 const GLSL = `precision highp float;
+uniform float uHc, uHs; uniform vec3 uTop, uBot;
 uniform vec2 uRes; uniform float uFull, uOff, uT, uBase, uGrain; uniform int uN; uniform float uR[${MAXR * 8}];
 vec3 hue(float h) { return clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); }
 // 정밀도가 낮은 휴대폰 칩에서도 고르게: sin 없이 좌표를 섞는 해시 (Dave Hoskins hash12)
@@ -113,7 +128,7 @@ float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 3
 void main() {
   vec2 f = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   float x = f.x / uRes.x, y = (f.y + uOff) / uFull;
-  vec3 top = mix(vec3(.16, .10, .26), vec3(.12, .14, .30), uBase), bot = mix(vec3(.02, .13, .09), vec3(.03, .07, .16), uBase);
+  vec3 top = uTop.x < 0. ? mix(vec3(.16, .10, .26), vec3(.12, .14, .30), uBase) : uTop, bot = uTop.x < 0. ? mix(vec3(.02, .13, .09), vec3(.03, .07, .16), uBase) : uBot;
   vec3 c = vec3(0.);
   for (int i = 0; i < ${MAXR}; i++) {
     if (i >= uN) break;
@@ -122,7 +137,7 @@ void main() {
     float d = (x - cx) / w;
     float glow = exp(-d * d * 1.6), core = exp(-d * d * 14.);
     float along = .55 + .45 * sin(y * 2.4 + ph * 3. - uT * .22 * sign(sp));   // 줄기를 따라 밝아졌다 흐려졌다
-    vec3 pr = hue(h0 + d * .18 + y * .35 - uT * .025);                     // 프리즘: 가장자리로 갈수록 색이 갈라지고, 색이 줄기를 따라 흘러요
+    vec3 pr = hue(uHc + (h0 + d * .18 + y * .35 - uT * .025 - .5) * uHs);   // 162차: 색 칩 = 색상환 가운데 · 퍼짐 (프리즘 = .5 · 1 → 예전과 같아요)                     // 프리즘: 가장자리로 갈수록 색이 갈라지고, 색이 줄기를 따라 흘러요
     c += (pr * glow * .85 + vec3(1.) * core * .55) * along * br;
   }
   vec3 col = mix(top, bot, smoothstep(.15, 1., y)) + (1. - exp(-c * 1.15));
@@ -146,23 +161,24 @@ function gl() {
     g.attachShader(pr, sh(g.FRAGMENT_SHADER, GLSL)); g.linkProgram(pr); g.useProgram(pr);
     const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
     const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
-    const u = {}; ['uRes', 'uFull', 'uOff', 'uT', 'uBase', 'uN', 'uR', 'uGrain'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
+    const u = {}; ['uRes', 'uFull', 'uOff', 'uT', 'uBase', 'uN', 'uR', 'uGrain', 'uHc', 'uHs', 'uTop', 'uBot'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
     G = { cv, g, u };
   } catch (e) { console.warn('aurora gl', e); G = false; }
   return G;
 }
 // WebGL이 없을 때: 같은 계산을 작게(폭 96) 해서 두 번에 나눠 키워요
 const hueJS = h => [0, 4, 2].map(o => Math.min(1, Math.max(0, Math.abs(((h * 6 + o) % 6 + 6) % 6 - 3) - 1)));
-function cpu(cv, P, off, full, t) {
+function cpu(cv, P, off, full, t, AP0) {
+  const AP = AP0 || AURORA_PAL[0], Tp = AP[3] ? hx3(AP[3]) : null, Bt = AP[4] ? hx3(AP[4]) : null;
   const W = cv.width, H = cv.height, w = 96, h = Math.max(1, Math.round(w * H / W)), k = w / W;
   const sm = document.createElement('canvas'); sm.width = w; sm.height = h;
   const sc = sm.getContext('2d'), im = sc.createImageData(w, h), px = im.data;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = i / w, y = (j / k + off) / full, top = [.16, .10, .26], bot = [.02, .13, .09], m = Math.min(1, Math.max(0, (y - .15) / .85)), mm = m * m * (3 - 2 * m);
+    const x = i / w, y = (j / k + off) / full, top = Tp || [.16, .10, .26], bot = Bt || [.02, .13, .09], m = Math.min(1, Math.max(0, (y - .15) / .85)), mm = m * m * (3 - 2 * m);
     const c = [0, 0, 0];
     for (const [x0, wd, amp, fr, ph, h0, sp, br] of P.R) {
       const cx = x0 + amp * Math.sin(y * fr * 6.283 + ph + t * sp) + .015 * Math.sin(y * 9 + ph * 2 + t * sp * 1.7), d = (x - cx) / wd;
-      const glow = Math.exp(-d * d * 1.6), core = Math.exp(-d * d * 14), along = .55 + .45 * Math.sin(y * 2.4 + ph * 3 - t * .22 * Math.sign(sp)), pr = hueJS(h0 + d * .18 + y * .35 - t * .025);
+      const glow = Math.exp(-d * d * 1.6), core = Math.exp(-d * d * 14), along = .55 + .45 * Math.sin(y * 2.4 + ph * 3 - t * .22 * Math.sign(sp)), pr = hueJS(AP[1] + (h0 + d * .18 + y * .35 - t * .025 - .5) * AP[2]);
       for (let q = 0; q < 3; q++) c[q] += (pr[q] * glow * .85 + core * .55) * along * br;
     }
     const o = (j * w + i) * 4;
@@ -419,7 +435,7 @@ function swirlCpu(cv, P, pal, t) {
   g.restore();
 }
 function drawSwirl(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = swirlOf(seed), pal = swirlPal(seed, cv.dataset.pal), R = swGl();
+  const W = cv.width, H = cv.height, P = (o => { if ('wf' in (apKV(cv.dataset.ap) || {})) o.wa = o.wf > 36 ? .14 : .17; return o; })(apP(swirlOf(seed), cv)), pal = swirlPal(seed, cv.dataset.pal), R = swGl();
   if (!R) return swirlCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 720 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 720까지만 계산해서 키워요 (부드러운 빛이라 차이 없음)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -508,7 +524,7 @@ function neonCpu(cv, P, pal, t) {
   g.restore();
 }
 function drawNeon(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = neonOf(seed), pal = neonPal(seed, cv.dataset.pal), R = neGl();
+  const W = cv.width, H = cv.height, P = (o => { if ('nb' in (apKV(cv.dataset.ap) || {})) o.sz = o.nb <= 3 ? .12 : o.nb >= 6 ? .07 : .09; return o; })(apP(neonOf(seed), cv)), pal = neonPal(seed, cv.dataset.pal), R = neGl();
   if (!R) return neonCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), cs = NEON_PAL[pal][2];   // 움직일 땐 폭 540까지만 (흐린 빛이라 차이 없음)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -928,7 +944,7 @@ function plasmaCpu(cv, P, pal, t) {
   x.putImageData(im, 0, 0); const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sc, 0, 0, W, H);
 }
 function drawPlasma(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = plasmaOf(seed), pal = plasmaPal(seed, cv.dataset.pal), R = plGl();
+  const W = cv.width, H = cv.height, P = apP(plasmaOf(seed), cv), pal = plasmaPal(seed, cv.dataset.pal), R = plGl();
   if (!R) return plasmaCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 360 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = PLASMA_PAL[pal];   // 매끈해서 움직일 땐 폭 360까지만
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -1329,7 +1345,7 @@ function specOf(seed) {
 }
 let specCv = null;
 function drawSpec(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = specOf(seed), E = SPEC_PAL[specPal(seed, cv.dataset.pal)], light = specLight(seed, cv.dataset.pal), C = E[1].map(hx3), rainbow = !!E[2];
+  const W = cv.width, H = cv.height, P = apP(specOf(seed), cv), E = SPEC_PAL[specPal(seed, cv.dataset.pal)], light = specLight(seed, cv.dataset.pal), C = E[1].map(hx3), rainbow = !!E[2];
   const rw = Math.min(W, 180), rh = Math.max(1, Math.round(H * rw / W));
   if (!specCv) specCv = document.createElement('canvas'); if (specCv.width !== rw || specCv.height !== rh) { specCv.width = rw; specCv.height = rh; }
   const g = specCv.getContext('2d'), im = g.createImageData(rw, rh), D = im.data;
@@ -1445,7 +1461,7 @@ const blobN = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = 
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 let blobCv = null;
 function drawBlob(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = blobOf(seed), E = BLOB_PAL[blobPal(seed, cv.dataset.pal)], light = blobLight(seed, cv.dataset.pal), C = E[1].map(hx3), rainbow = !!E[2], n = C.length;
+  const W = cv.width, H = cv.height, P = apP(blobOf(seed), cv), E = BLOB_PAL[blobPal(seed, cv.dataset.pal)], light = blobLight(seed, cv.dataset.pal), C = E[1].map(hx3), rainbow = !!E[2], n = C.length;
   const rw = Math.min(W, t > 0 ? 200 : 360), rh = Math.max(1, Math.round(H * rw / W));   // 저장 그림은 더 촘촘히
   if (!blobCv) blobCv = document.createElement('canvas'); if (blobCv.width !== rw || blobCv.height !== rh) { blobCv.width = rw; blobCv.height = rh; }
   const g = blobCv.getContext('2d'), im = g.createImageData(rw, rh), D = im.data;
@@ -1490,7 +1506,7 @@ function lensOf(seed) {
 }
 const LENS_ST = [[4, .03, 1.5], [14, .022, 2], [6, .05, 11], [9, .06, 1.5], [7, .035, 2], [3.5, .1, 1]];   // [물결 높이, 촘촘함, 노이즈] (520px 기준)
 function drawLens(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = lensOf(seed), E = LENS_PAL[lensPal(seed, cv.dataset.pal)], light = !!E[4], x = cv.getContext('2d'), s = W / 520, st = P.st, LT = P.lt;
+  const W = cv.width, H = cv.height, P = apP(lensOf(seed), cv), E = LENS_PAL[lensPal(seed, cv.dataset.pal)], light = !!E[4], x = cv.getContext('2d'), s = W / 520, st = P.st, LT = P.lt;
   const CX = W / 2, CY = H / 2 - (H / W > 1.6 ? .04 * H : 0), R = P.R * W / 2 * (t > 0 ? 1 + .04 * Math.sin(t / 10 * 6.283) : 1), br = t > 0 ? 1 + .3 * Math.sin(t / 6 * 6.283) : 1;
   const SP = LENS_ST[st], A = SP[0] * br * s, f = SP[1] / s, NA = SP[2] * s, n = Math.round(P.n * H / W / 1.25);
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.shadowBlur = 0; x.setLineDash([]);
@@ -1545,10 +1561,10 @@ export const FIELD_PAL = [   // [이름, 색 5, 밝은 바탕?]
 export const fieldPal = (seed, pal) => pal != null && FIELD_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % FIELD_PAL.length;
 export const fieldLight = (seed, pal) => !!FIELD_PAL[fieldPal(seed, pal)][2];
 const fieldCache = new Map();
-function fieldOf(seed, asp) {   // 블록 배치는 격자 단위라 카드 비율마다 한 번만
-  const key = seed + ':' + asp.toFixed(2);
+function fieldOf(seed, asp, ap) {   // 블록 배치는 격자 단위라 카드 비율마다 한 번만
+  const A = apKV(ap), key = seed + ':' + asp.toFixed(2) + (A ? '|' + ap : '');
   if (fieldCache.has(key)) return fieldCache.get(key);
-  const r = rng(seed ^ 0x3f1e), N = 5 + Math.floor(r() * 4), mix = r() < .5 ? 0 : .15 + r() * .15, M = Math.ceil(asp * N), occ = Array.from({ length: M }, () => Array(N).fill(0)), B = [];
+  const r = rng(seed ^ 0x3f1e), N0 = 5 + Math.floor(r() * 4), mix0 = r() < .5 ? 0 : .15 + r() * .15, N = A && A.N ? A.N : N0, mix = A && A.mix != null ? A.mix : mix0, M = Math.ceil(asp * N), occ = Array.from({ length: M }, () => Array(N).fill(0)), B = [];
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
     if (occ[j][i]) continue;
     let w = 1 + Math.floor(r() ** 1.4 * 4), h = 1 + Math.floor(r() ** 1.4 * 4);
@@ -1563,7 +1579,7 @@ function fieldOf(seed, asp) {   // 블록 배치는 격자 단위라 카드 비�
   fieldCache.set(key, p); return p;
 }
 function drawField(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = fieldOf(seed, H / W), E = FIELD_PAL[fieldPal(seed, cv.dataset.pal)], light = !!E[2], x = cv.getContext('2d'), u = W / P.N;
+  const W = cv.width, H = cv.height, P = fieldOf(seed, H / W, cv.dataset.ap), E = FIELD_PAL[fieldPal(seed, cv.dataset.pal)], light = !!E[2], x = cv.getContext('2d'), u = W / P.N;
   const C = E[1].map(h => { const c = hx3(h), L = .3 * c[0] + .59 * c[1] + .11 * c[2], k = light ? Math.min(1, .28 / Math.max(.01, 1 - L)) : Math.min(1, .5 / Math.max(.01, L)); return 'rgb(' + c.map(v => Math.round((light ? 1 - (1 - v) * k : v * k) * 255)).join(',') + ')'; });   // 채도는 그대로, 밝기만
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   const T = t > 0 ? t / 10 * 6.283 : 0;
@@ -1672,10 +1688,10 @@ function floatGeo() {
 }
 const FLOAT_KINDS = ['cube', 'tetra', 'octa', 'icosa', 'dodeca', 'cone'];
 const floatCache = new Map();
-function floatOf(seed, asp) {
-  const key = seed + ':' + asp.toFixed(2);
+function floatOf(seed, asp, ap) {
+  const A = apKV(ap), key = seed + ':' + asp.toFixed(2) + (A ? '|' + ap : '');
   if (floatCache.has(key)) return floatCache.get(key);
-  const r = rng(seed ^ 0x2f10), lay = Math.floor(r() * 4), n0 = 16 + Math.floor(r() * 12), smooth = .15 + r() * .3, n = lay === 0 ? n0 : lay === 3 ? n0 + 10 : n0 + 20, ys = Math.min(1.5, asp * .95), O = [];
+  const r = rng(seed ^ 0x2f10), lay0 = Math.floor(r() * 4), n00 = 16 + Math.floor(r() * 12), smooth = .15 + r() * .3, lay = A && A.lay != null ? A.lay : lay0, n0 = A && A.n0 ? A.n0 : n00, n = lay === 0 ? n0 : lay === 3 ? n0 + 10 : n0 + 20, ys = Math.min(1.5, asp * .95), O = [];
   for (let i = 0; i < n; i++) {
     const kind = r() < smooth ? (r() < .5 ? 'sphere' : 'torus') : FLOAT_KINDS[Math.floor(r() * 6)]; let p, size;
     if (lay === 0) { size = .16 + r() ** 1.5 * .34; for (let k = 0; k < 30; k++) { p = [(r() * 2 - 1) * 1.35, (r() * 2 - 1) * 1.35 * ys, (r() * 2 - 1) * 1.1]; if (O.every(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) > (q.size + size) * .95)) break; } }
@@ -1689,7 +1705,7 @@ function floatOf(seed, asp) {
   floatCache.set(key, p); return p;
 }
 function drawFloat(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = floatOf(seed, H / W), E = FLOAT_PAL[floatPal(seed, cv.dataset.pal)], light = !!E[3], x = cv.getContext('2d'), G = floatGeo(), { sub, dot, cross, norm } = fv;
+  const W = cv.width, H = cv.height, P = floatOf(seed, H / W, cv.dataset.ap), E = FLOAT_PAL[floatPal(seed, cv.dataset.pal)], light = !!E[3], x = cv.getContext('2d'), G = floatGeo(), { sub, dot, cross, norm } = fv;
   const cap = c => { const L = .3 * c[0] + .59 * c[1] + .11 * c[2], k = light ? Math.min(1, .3 / Math.max(.01, 1 - L)) : Math.min(1, .78 / Math.max(.01, L)); return c.map(v => light ? 1 - (1 - v) * k : v * k); };
   const C = E[2].map(h => cap(hx3(h))), BG = hx3(E[1]), rgb = c => `rgb(${Math.round(Math.max(0, Math.min(1, c[0])) * 255)},${Math.round(Math.max(0, Math.min(1, c[1])) * 255)},${Math.round(Math.max(0, Math.min(1, c[2])) * 255)})`, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = E[1]; x.fillRect(0, 0, W, H);
@@ -1739,10 +1755,11 @@ export const cloudPal = (seed, pal) => pal != null && CLOUD_PAL[+pal] ? +pal : (
 export const cloudLight = (seed, pal) => !!CLOUD_PAL[cloudPal(seed, pal)][2];
 const CL_FW = 320, CL_M = 40, cloudCache = new Map();
 const clF = (x, y, s, oct, gain) => { let v = 0, a = .5, sum = 0; for (let k = 0; k < oct; k++) { v += a * lqN(x, y, s + k * 7); sum += a; x = x * 2.03 + 1.7; y = y * 2.03 + 3.1; a *= gain; } return v / sum; };
-function cloudOf(seed, asp) {
-  const key = seed + ':' + asp.toFixed(2);
+function cloudOf(seed, asp, ap) {
+  const AO = apKV(ap), key = seed + ':' + asp.toFixed(2) + (AO ? '|' + ap : '');
   if (cloudCache.has(key)) return cloudCache.get(key);
   const r = rng(seed ^ 0x6c0d), P = { sc: 2.2 + r() * 2.6, gain: .5 + r() * .12, con: 1.5 + r() * .8, warp: .3 + r() * .6, s: Math.floor(r() * 1e5) };
+  if (AO) { if (AO.sc != null) P.sc = AO.sc; if (AO.warp != null) P.warp = AO.warp; }   // 162차
   const fw = CL_FW + CL_M * 2, fh = Math.round(CL_FW * asp) + CL_M * 2, A = new Float32Array(fw * fh), B = new Float32Array(fw * fh);
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) {
     const nx = (i - CL_M) / CL_FW * P.sc, ny = (j - CL_M) / CL_FW * P.sc;
@@ -1755,7 +1772,7 @@ function cloudOf(seed, asp) {
 }
 let clOut = null;
 function drawCloud(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = cloudOf(seed, H / W), E = CLOUD_PAL[cloudPal(seed, cv.dataset.pal)], light = !!E[2];
+  const W = cv.width, H = cv.height, P = apP(cloudOf(seed, H / W, cv.dataset.ap), cv), E = CLOUD_PAL[cloudPal(seed, cv.dataset.pal)], light = !!E[2];
   const cap = c => { const L = .3 * c[0] + .59 * c[1] + .11 * c[2], k = light ? Math.min(1, .34 / Math.max(.01, 1 - L)) : Math.min(1, .6 / Math.max(.01, L)); return c.map(v => light ? 1 - (1 - v) * k : v * k); };   // 너무 밝은(밝은 바탕은 너무 진한) 색만 눌러요
   const C = E[1].map(h => cap(hx3(h))), LUT = new Uint8ClampedArray(256 * 3);
   for (let i = 0; i < 256; i++) { const v = i / 255 * 3, k = Math.min(2, Math.floor(v)), f = v - k, e = f * f * (3 - 2 * f); for (let z = 0; z < 3; z++) LUT[i * 3 + z] = (C[k][z] + (C[k + 1][z] - C[k][z]) * e) * 255; }
@@ -2196,6 +2213,7 @@ function drawGlyph(cv, seed, t) {
 const grK = cv => { const g = cv.dataset.gr; return g === '0' ? 0 : g === '2' ? 2 : g === '3' ? 3 : 1; };
 export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' ? .01 : .09 * grK(cv)) {   // 노이즈 끄면 맑게(.01은 색 줄 생김만 막는 정도)
   const W = cv.width, H = cv.height; if (!W || !H) return;
+  { const A = apKV(cv.dataset.ap); if (A && A.v) t *= A.v; }   // 162차: AI 꾸미기 속도
   if (cv.dataset.code === 'slit') return drawSlit(cv, seed, shift, t, .035 * grK(cv));
   if (cv.dataset.code === 'swirl') return drawSwirl(cv, seed, t, .05 * grK(cv));
   if (cv.dataset.code === 'neon') return drawNeon(cv, seed, t, .05 * grK(cv));
@@ -2226,14 +2244,15 @@ export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr ==
   if (cv.dataset.code === 'mesh') return drawMesh(cv, seed, t, .04 * grK(cv));
   if (cv.dataset.code === 'eclipse') return drawEclipse(cv, seed, t, .05 * grK(cv));
   if (cv.dataset.code === 'tunnel') return drawTunnel(cv, seed, t, .05 * grK(cv));
-  const P = auroraOf(seed), full = W * 16 / 9, off = Math.max(0, full - H) * shift;
+  const P = auroraOf(seed, cv.dataset.ap), full = W * 16 / 9, off = Math.max(0, full - H) * shift, AP = cv.dataset.pal != null && AURORA_PAL[+cv.dataset.pal] ? AURORA_PAL[+cv.dataset.pal] : AURORA_PAL[0];
   const R = gl();
-  if (!R) return cpu(cv, P, off, full, t);
+  if (!R) return cpu(cv, P, off, full, t, AP);
   const { cv: gc, g, u } = R;
   if (gc.width !== W || gc.height !== H) { gc.width = W; gc.height = H; }
   g.viewport(0, 0, W, H);
   const arr = new Float32Array(MAXR * 8); P.R.forEach((r, i) => arr.set(r, i * 8));
   g.uniform2f(u.uRes, W, H); g.uniform1f(u.uFull, full); g.uniform1f(u.uOff, off); g.uniform1f(u.uT, t); g.uniform1f(u.uBase, P.base); g.uniform1i(u.uN, P.n); g.uniform1fv(u.uR, arr); g.uniform1f(u.uGrain, grainAmt);
+  g.uniform1f(u.uHc, AP[1]); g.uniform1f(u.uHs, AP[2]); g.uniform3fv(u.uTop, AP[3] ? hx3(AP[3]) : [-1, 0, 0]); g.uniform3fv(u.uBot, AP[4] ? hx3(AP[4]) : [0, 0, 0]);
   g.drawArrays(g.TRIANGLES, 0, 3);
   const c = cv.getContext('2d'); c.drawImage(gc, 0, 0);
 }

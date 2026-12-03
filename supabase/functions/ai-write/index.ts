@@ -207,7 +207,7 @@ export function designPrompt(D: Dz) {
     D.scene ? `사용자가 고른 장면 (글보다 먼저, 이 장면이 한눈에 보이게): ${D.scene.name} — ${D.scene.hint}` : '장면을 고르지 않았어요 → 글의 분위기에서 장면 하나를 떠올려 그 장면으로',
     `바꿀 것: ${want.join(', ')} (나머지는 지금 값 그대로 두려면 null)`,
     want.includes('color') ? `색 팔레트 (번호: 이름): ${D.pal.map((n, i) => `${i}: ${n}`).join(' / ')}` : '',
-    (want.includes('layout') || want.includes('motion')) ? `조절값 (범위 안의 숫자): ${D.params.map(p => `${p.k} = ${p.name} [${p.min}~${p.max}] ${p.desc}`).join(' / ')}. 구도(layout)는 s를 뺀 값, 모션(motion)은 s(속도)` : '',
+    (want.includes('layout') || want.includes('motion')) ? `조절값 (범위 안의 숫자): ${D.params.map(p => `${p.k} = ${p.name} [${p.min}~${p.max}] ${p.desc}`).join(' / ')}. 속도 키(s 또는 v)는 모션(motion), 나머지는 구도(layout). 정수 칸은 정수로` : '',
     want.includes('motion') ? `글 모션 id: ${D.motions.map(m => `${m.id}(${m.name})`).join(', ')}` : '',
     want.includes('effect') ? `글 효과 id: ${D.effects.map(m => `${m.id || '""'}(${m.name})`).join(', ')}` : '',
     want.includes('layout') ? '글 정렬 align: h = l|c|r, v = t|m|b' : '',
