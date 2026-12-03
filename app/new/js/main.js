@@ -2025,7 +2025,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '161.2', BUILD_TAG = '12-03 161-2차';
+const BUILD = '161.3', BUILD_TAG = '12-03 161-3차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3739,8 +3739,8 @@ function viewWrite({ fmt, id, like }) {
     } else if (t === 'aid') {   // 161-1차 (12-03 앤드류): 둘째 줄 = [색][모션][구도][효과] 글자 칩(켜고 끄기) + 만들기/다시 · 원래대로
       const keep2 = $('.wzg', row2)?.scrollLeft || 0;
       row2.className = 'st2 wzr aidr';
-      row2.innerHTML = `<div class="wzg">${items.map(k => `<button class="c atg${aiP[k] ? ' on' : ''}" data-i="${k}" aria-pressed="${!!aiP[k]}">${ITEM_L[k]}</button>`).join('')}<span class="sep"></span>`
-        + `<button class="c go${AD.busy ? ' wk' : ''}" data-i="Ago">${ic('ai')}${AD.busy ? '만드는 중' : AD.done ? '다시' : '만들기'}</button>${AD.snap ? '<button class="c" data-i="Aback">원래대로</button>' : ''}</div>`;
+      row2.innerHTML = `<div class="wzg"><button class="c go${AD.busy ? ' wk' : ''}" data-i="Ago">${ic('ai')}${AD.busy ? '만드는 중' : AD.done ? '다시' : '만들기'}</button>${AD.snap ? '<button class="c" data-i="Aback">원래대로</button>' : ''}<span class="sep"></span>`
+        + `${items.map(k => `<button class="c atg${aiP[k] ? ' on' : ''}" data-i="${k}" aria-pressed="${!!aiP[k]}">${ITEM_L[k]}</button>`).join('')}</div>`;   // 161-3차: 만들기 · 원래대로가 앞
       const g2 = $('.wzg', row2); if (g2) g2.scrollLeft = keep2;
     } else {
       row2.className = 'st2 g6 wzr';
@@ -3773,7 +3773,7 @@ function viewWrite({ fmt, id, like }) {
     } else if (t === 'bg' && artS && it === 'apal') {   // 161차 아트: 템플릿 색 (자동 = 셔플마다 색도)
       h = G('sw', C('qA', '자동', pb.pal == null, { cls: 'c wzau' }) + LIQ().map((c, i) => C('q' + i, '', pb.pal === i, { cls: 'sw', st: `background:radial-gradient(circle at 30% 30%, ${c[2][0]} 0 30%, transparent 31%), radial-gradient(circle at 72% 68%, ${c[2][1]} 0 34%, transparent 35%), ${c[1]}`, al: c[0] })).join(''));
     } else if (t === 'aid') {   // 161차 AI 꾸미기: 만들기 · 다시 · 원래대로 + 템플릿 낱말 · 감성
-      h = G('lst nm aid', tplW.map(w => C('W' + w, esc(w), aiW().includes(w))).join('') + '<span class="sep"></span>' + AI_MOOD.map(m => C('N' + m, m, AD.mood === m)).join(''));
+      h = G('lst nm aid', aiM.scenes ? aiM.scenes.map(([n]) => C('S' + n, esc(n), AD.scene === n)).join('') : tplW.map(w => C('W' + w, esc(w), aiW().includes(w))).join(''));   // 161-3차: 장면 칩 하나 고르기 (안 고르면 내 글에 맞춤)
     } else if (t === 'bg' && dsg) {   // 158차 디자인: 색 조합 칩 (자동 = 셔플마다 조합도 바뀌어요) · 직접 색
       if (it === 'cmb') h = G('sw', C('pA', '자동', card.pal == null, { cls: 'c wzau' }) + COMBOS.map((c, i) => C('p' + i, '', card.pal === i, { cls: 'sw cmb', st: `background:${c[1]};--a:${c[3]};--b:${c[5][0]}`, al: c[0] })).join(''));
       if (it === 'hue') h = `<div class="wzhue"><div class="hbar" data-w="pal"><i ${isHex(card.pal) && card.palPos != null ? '' : 'hidden'} style="left:${(card.palPos ?? .5) * 100}%"></i></div></div>`;
@@ -3805,14 +3805,15 @@ function viewWrite({ fmt, id, like }) {
   // 161차 AI 꾸미기: 바꿀 것(색 · 모션 · 구도 · 효과) · 템플릿 낱말 · 감성 → 서버가 조절값을 골라 주고, 그리기는 코드
   const LIQ = () => aiM ? aiM.pal.map((n, i) => LIQUID_PAL[i]) : [];
   const aiP = Object.assign({ aC: true, aM: true, aL: true, aF: true }, S.pref('aiPart', {}));
-  const AD = { busy: false, done: false, snap: null, mood: '', prev: [] };
+  const AD = { busy: false, done: false, snap: null, scene: '', prev: [] };
   async function aiDesign() {
     if (AD.busy || !aiM) return;
     const C = window.APP_CONFIG || {};
     if (!C.SUPABASE_URL || !navigator.onLine) return pop(aiErr('net'));
     AD.busy = true; paintStp();
     const pb = ps().bg || {}, text = [card.ttl || '', cardText(card)].map(x => x.trim()).filter(Boolean).join('\n');
-    const body = { v: 3, lang: aiLang(), text, mood: AD.mood, tpl: aiTpl() || { name: tplM?.name || '', kind: '아트', desc: '', tags: [], words: aiW() },
+    const sc = (aiM.scenes || []).find(s => s[0] === AD.scene);
+    const body = { v: 3, lang: aiLang(), text, scene: sc ? { name: sc[0], hint: sc[1] } : null, tpl: aiTpl() || { name: tplM?.name || '', kind: '아트', desc: '', tags: [], words: aiW() },
       parts: Object.keys(aiP).filter(k => aiP[k]).map(k => ({ aC: 'color', aM: 'motion', aL: 'layout', aF: 'effect' })[k]),
       pal: aiM.pal, params: aiM.params.map(([k, n, a, b, d]) => ({ k, name: n, min: a, max: b, desc: d })),
       motions: TMO.filter(o => o[0]).map(([id, n]) => ({ id, name: n })), effects: TFX.map(([id, n]) => ({ id, name: n || '기본' })), prev: AD.prev.slice(-3),
@@ -3886,7 +3887,7 @@ function viewWrite({ fmt, id, like }) {
         if (v === 'Ago') return aiDesign();
         if (v === 'Aback') { if (AD.snap) { card = clone(AD.snap); AD.snap = null; AD.done = false; push(); draw(); paintStp(); paintInfo(); pop('처음 모습으로', null, 'AI 꾸미기'); } return; }
         if (v[0] === 'W') { aiWT(v.slice(1)); return paintStp(); }
-        if (v[0] === 'N') { AD.mood = AD.mood === v.slice(1) ? '' : v.slice(1); return paintStp(); }
+        if (v[0] === 'S') { AD.scene = AD.scene === v.slice(1) ? '' : v.slice(1); paintStp(); return pop(AD.scene ? AD.scene + ' · 만들기를 눌러요' : '내 글에 맞춤', null, 'AI 꾸미기'); }
         return;
       }
       if (it === 'cmb' && v === 'pA') { delete card.pal; delete card.palPos; did2(); return pop('자동 · 셔플마다 바뀌어요', null, '색 조합'); }

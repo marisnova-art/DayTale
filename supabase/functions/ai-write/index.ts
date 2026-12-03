@@ -182,12 +182,13 @@ async function run(deps: Deps, key: string, text: string, len: Len, cors: Record
   return json({ error: last === 429 ? 'busy' : 'upstream', status: last }, last === 429 ? 429 : 502, cors);
 }
 // ── 161차 (12-03 앤드류): AI 꾸미기. 사용자 글 · 감성 · 템플릿 낱말 → 색 번호 · 조절값 · 모션 · 효과 · 정렬 (JSON). 범위는 앱이 보내고, 앱이 한 번 더 잘라요
-type Dz = { lang: string; text: string; mood: string; tpl: { name: string; desc: string; words: string[] }; parts: string[]; pal: string[]; params: { k: string; name: string; min: number; max: number; desc: string }[]; motions: { id: string; name: string }[]; effects: { id: string; name: string }[]; prev: string[]; cur: Record<string, unknown> };
+type Dz = { lang: string; text: string; mood: string; scene: { name: string; hint: string } | null; tpl: { name: string; desc: string; words: string[] }; parts: string[]; pal: string[]; params: { k: string; name: string; min: number; max: number; desc: string }[]; motions: { id: string; name: string }[]; effects: { id: string; name: string }[]; prev: string[]; cur: Record<string, unknown> };
 function designIn(b: any, one: (v: unknown, n: number) => string): Dz {
   const arr = (v: unknown, n: number) => (Array.isArray(v) ? v : []).slice(0, n);
   const num = (v: unknown) => Number.isFinite(+(v as number)) ? +(v as number) : 0;
   return {
     lang: LANG[b?.lang] ? b.lang : 'ko', text: one(b?.text, 600), mood: one(b?.mood, 20),
+    scene: b?.scene && one(b.scene.name, 20) ? { name: one(b.scene.name, 20), hint: one(b.scene.hint, 120) } : null,
     tpl: { name: one(b?.tpl?.name, 30), desc: one(b?.tpl?.desc, 200), words: arr(b?.tpl?.words, 8).map((x: unknown) => one(x, 20)).filter(Boolean) },
     parts: arr(b?.parts, 4).map((x: unknown) => one(x, 10)).filter((x: string) => ['color', 'motion', 'layout', 'effect'].includes(x)),
     pal: arr(b?.pal, 24).map((x: unknown) => one(x, 20)),
@@ -203,6 +204,7 @@ export function designPrompt(D: Dz) {
     `너는 일기 카드 앱의 아트 디렉터야. 아래 글을 읽고, '${D.tpl.name}' 아트 카드가 그 글의 분위기를 가장 잘 담도록 값을 골라 줘.`,
     D.tpl.desc ? `템플릿 느낌: ${D.tpl.desc}` : '', D.tpl.words.length ? `템플릿 낱말: ${D.tpl.words.join(', ')}` : '',
     `사용자 글: ${D.text || '(비어 있음 → 템플릿 낱말과 감성으로)'}`, D.mood ? `사용자가 고른 감성(가장 먼저 반영): ${D.mood}` : '',
+    D.scene ? `사용자가 고른 장면 (글보다 먼저, 이 장면이 한눈에 보이게): ${D.scene.name} — ${D.scene.hint}` : '장면을 고르지 않았어요 → 글의 분위기에서 장면 하나를 떠올려 그 장면으로',
     `바꿀 것: ${want.join(', ')} (나머지는 지금 값 그대로 두려면 null)`,
     want.includes('color') ? `색 팔레트 (번호: 이름): ${D.pal.map((n, i) => `${i}: ${n}`).join(' / ')}` : '',
     (want.includes('layout') || want.includes('motion')) ? `조절값 (범위 안의 숫자): ${D.params.map(p => `${p.k} = ${p.name} [${p.min}~${p.max}] ${p.desc}`).join(' / ')}. 구도(layout)는 s를 뺀 값, 모션(motion)은 s(속도)` : '',
@@ -212,6 +214,8 @@ export function designPrompt(D: Dz) {
     `지금 값: ${JSON.stringify(D.cur).slice(0, 200)}`,
     D.prev.length ? `앞서 고른 것과 확실히 다르게: ${D.prev.join(' | ')}` : '',
     '고요한 글은 느리고 잔잔하게, 설레거나 경쾌한 글은 밝고 빠르게. 글자가 잘 읽히게 (어두운 바탕엔 밝은 글, 너무 화려한 조합은 피하기).',
+    '조절값은 범위 가운데에 몰지 말고 양 끝까지 과감하게 써요. 지금 값과 비교해 각 값이 범위의 30% 이상 달라지게 (장면이 그 끝을 원하면 끝까지).',
+    `이번 변주: ${['흐름을 가장 크게', '방울 수를 가장 다르게', '속도를 가장 다르게', '무늬 크기감을 가장 다르게', '방울 크기를 가장 다르게'][Math.floor(Math.random() * 5)]}`,
     `JSON 하나만, 다른 말 없이: {"pal": 번호|null, "params": {"키": 숫자}|null, "tmo": "id"|null, "tfx": "id"|null, "align": {"h":"","v":""}|null, "why": "${LANG[D.lang]}로 12자 이내 한 줄 이유"}`,
   ].filter(Boolean).join('\n');
 }
