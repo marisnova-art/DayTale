@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '168', BUILD_TAG = '12-03 168차';
+const BUILD = '169', BUILD_TAG = '12-03 169차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2190,6 +2190,7 @@ function viewWrite({ fmt, id, like }) {
   // 날짜 · 장소 · 서명은 각각 켜고 끄고, 켠 것들이 한 줄로 붙어 같이 움직여요 (grp, 기본 위치 아래 왼쪽 · 기본 모두 꺼짐)
   // 158차 (12-03 앤드류): 디자인 템플릿도 같은 3단계 (1 내용만 · 2 비율 · 서식 · 컬러 · 셔플 · 3 완료). 틀은 기본과 같고 칩만 디자인에 맞게
   const dsg = !rich && !cap && f.tools.bg === 'combo';
+  const CMB = f.combos || COMBOS;   // 169차: 틀만의 색 조합 (워드 스컬프처 20)
   const stp = card.fmt === 'text' && !card.tpl || dsg || artS || posS, s1t = dsg || posS;   // s1t: 1단계는 기본 글 카드 모양으로 (디자인 · 포스터)
   if (stp && !card.grp) {
     const pOn = placeOn(card), sOn = !!signOf(card);
@@ -3272,7 +3273,7 @@ function viewWrite({ fmt, id, like }) {
     const keep = $('.swp', row2)?.scrollLeft, own = isHex(card.pal);
     row2.className = 'st2 g6 bgr cbr';
     row2.innerHTML = `<button class="k hue ${own ? 'sel' : ''}" data-x="hue" aria-label="직접 색"><i></i></button>
-      <div class="swp">${COMBOS.map((c, i) => `<button class="k sw ${card.pal === i ? 'sel' : ''}" data-p="${i}" aria-label="${c[0]}" style="background:${c[1]}"></button>`).join('')}<span class="end"></span></div>`;
+      <div class="swp">${CMB.map((c, i) => `<button class="k sw ${card.pal === i ? 'sel' : ''}" data-p="${i}" aria-label="${c[0]}" style="background:${c[1]}"></button>`).join('')}<span class="end"></span></div>`;
     const sw = $('.swp', row2), sel = $('.sel', sw);
     if (keep != null) sw.scrollLeft = keep; else if (sel) sw.scrollLeft = Math.max(0, sel.offsetLeft - sw.offsetLeft);
     $$('button', row2).forEach(x => x.addEventListener('pointerdown', e => e.preventDefault()));
@@ -3280,7 +3281,7 @@ function viewWrite({ fmt, id, like }) {
     $$('[data-p]', row2).forEach(t => t.onclick = () => {
       flush(); const i = +t.dataset.p, off = card.pal === i;
       card.pal = off ? undefined : i; card.palPos = undefined;
-      push(); draw(); paintComboRow(); pop(off ? '셔플마다 바뀌어요' : COMBOS[i][0], null, '배경색');
+      push(); draw(); paintComboRow(); pop(off ? '셔플마다 바뀌어요' : CMB[i][0], null, '배경색');
     });
   }
   // 배경 줄(글): 내 사진 · 딤 · 컬러칩(색 막대) · 색 칸(최근 직접 고른 색이 맨 앞, 옆으로 밀어요)
@@ -3623,7 +3624,7 @@ function viewWrite({ fmt, id, like }) {
     } else {
       const bk = bgKind(pb), BN = { sol: '단색', gra: '그라데이션', hue: '선택 컬러', img: '사진', vid: '영상' };
       if (posS) P.push('4:5', tplM?.name, f.lookOf(card)?.name, f.layoutName[f.layoutOf(card)], bk === 'vid' ? '영상' : pb.src && !/tpl\/mag\/sample\./.test(pb.src) || pb.ph ? '내 사진' : '예시 사진');   // 166차 포스터
-      else if (dsg) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, SZ_L[card.size || 'm'], card.pal == null ? '색 자동' : isHex(card.pal) ? '직접 색' : COMBOS[card.pal]?.[0], card.tmp && TMP.find(o => o[0] === card.tmp)?.[1]);   // 158차 디자인
+      else if (dsg) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, SZ_L[card.size || 'm'], card.pal == null ? '색 자동' : isHex(card.pal) ? '직접 색' : CMB[card.pal]?.[0], card.tmp && TMP.find(o => o[0] === card.tmp)?.[1]);   // 158차 디자인
       else if (artS) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, fontOf(card.font).name, SZ_L[card.size || 'm'], pb.pal == null ? '색 자동' : LIQ()[pb.pal]?.[0]);   // 161차 아트
       else P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], fontOf(card.font).name, SZ_L[card.size || 'm'], BN[bk]);
       if (!dsg && !artS && !posS && (bk === 'img' || bk === 'vid') && card.filter && card.filter !== 'none') P.push(filterOf(card.filter).name);
@@ -3791,7 +3792,7 @@ function viewWrite({ fmt, id, like }) {
     } else if (t === 'aid') {   // 161차 AI 꾸미기: 만들기 · 다시 · 원래대로 + 템플릿 낱말 · 감성
       h = G('lst nm aid', aiM.scenes ? aiM.scenes.map(([n]) => C('S' + n, esc(n), AD.scene === n)).join('') : tplW.map(w => C('W' + w, esc(w), aiW().includes(w))).join(''));   // 161-3차: 장면 칩 하나 고르기 (안 고르면 내 글에 맞춤)
     } else if (t === 'bg' && dsg) {   // 158차 디자인: 색 조합 칩 (자동 = 셔플마다 조합도 바뀌어요) · 직접 색
-      if (it === 'cmb') h = G('sw', C('pA', '자동', card.pal == null, { cls: 'c wzau' }) + COMBOS.map((c, i) => C('p' + i, '', card.pal === i, { cls: 'sw cmb', st: `background:${c[1]};--a:${c[3]};--b:${c[5][0]}`, al: c[0] })).join(''));
+      if (it === 'cmb') h = G('sw', C('pA', '자동', card.pal == null, { cls: 'c wzau' }) + CMB.map((c, i) => C('p' + i, '', card.pal === i, { cls: 'sw cmb', st: `background:${c[1]};--a:${c[3]};--b:${c[5]?.[0] || c[2]}`, al: c[0] })).join(''));
       if (it === 'hue') h = `<div class="wzhue"><div class="hbar" data-w="pal"><i ${isHex(card.pal) && card.palPos != null ? '' : 'hidden'} style="left:${(card.palPos ?? .5) * 100}%"></i></div></div>`;
     } else if (t === 'bg') {
       if (it === 'sol') h = G('sw', [...S.pref('hexes', []).map(x => C('h' + x, '', pb.id === 'hex' && pb.hex === x, { cls: 'sw', st: `background:${x}` })), ...FREE.filter(b => b.kind === 's').map(b => C('b' + b.id, '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name }))].join(''));
@@ -3918,7 +3919,7 @@ function viewWrite({ fmt, id, like }) {
         return;
       }
       if (it === 'cmb' && v === 'pA') { delete card.pal; delete card.palPos; did2(); return pop('자동 · 셔플마다 바뀌어요', null, '색 조합'); }
-      if (it === 'cmb' && v[0] === 'p') { card.pal = +v.slice(1); delete card.palPos; did2(); return pop(COMBOS[card.pal][0], null, '색 조합'); }
+      if (it === 'cmb' && v[0] === 'p') { card.pal = +v.slice(1); delete card.palPos; did2(); return pop(CMB[card.pal][0], null, '색 조합'); }
       if (it === 'tmo' && v === 'P') { const i = TMP.findIndex(o => o[0] === (card.tmp || '')), n = TMP[(i + 1) % TMP.length]; card.tmp = n[0]; if (!card.tmp) delete card.tmp; did2(); return pop(n[1], null, '재생'); }
       if (it === 'tmo') { card.tmo = v.slice(1); card.tmoP = 1; did2(); return pop(TMO.find(o => o[0] === card.tmo)[1], null, '모션'); }
       if (it === 'ink' && v === 'auto') { card.ink = null; delete card.inkPos; return did2(); }
