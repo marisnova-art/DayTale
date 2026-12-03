@@ -55,7 +55,7 @@ function vset(c, { edit = false } = {}) {
     <div class="vbot">
       <div class="vrow"><span>DAY</span><div class="vseg">${Array.from({ length: 12 }, (_, i) => `<b class="${i < fill ? 'f' : ''}" style="animation-delay:${(i * .25).toFixed(2)}s"></b>`).join('')}</div><span>${two(hh)}:${two(mm)}</span></div>
       <div class="vrow"><span>TEXT</span><div class="vdash${dash ? ' d2' : ''}">${Array.from({ length: 16 }, (_, i) => `<b class="${i < len ? '' : 'o'}"></b>`).join('')}</div><span>${len * 8}</span></div>
-      <div class="vrow"><span>${place0 ? 'PLACE' : 'DATE'}</span><div class="vtg">${place0 ? `<span class="on">${place0}</span>` : `<span class="${on ? 'on' : ''}">ON</span><span class="${on ? '' : 'on'}">OFF</span>`}</div><span>${esc(grpSign(c).toUpperCase())}</span></div>
+      <div class="vrow"><span>${place0 ? 'PLACE' : 'DATE'}</span><div class="vtg">${place0 ? `<span class="on">${place0}</span>` : `<span class="${on ? 'on' : ''}">ON</span><span class="${on ? '' : 'on'}">OFF</span>`}</div><span>${esc(String(grpSign(c) || '').toUpperCase())}</span></div>
       <div class="vft"><span class="vpl">▶ PLAY</span><span><i class="vrec"></i>${two(hh)}:${two(mm)}:<em class="vsec"><em class="vsc">${Array.from({ length: 60 }, (_, i) => `<i>${two((at.getSeconds() + i) % 60)}</i>`).join('')}</em></em></span></div>
     </div>${sg ? `<div class="sgn" data-h="${sg}">${esc(c.signTxt)}</div>` : ''}<div class="vscan"></div>`;
   shape(el, arOf(c));

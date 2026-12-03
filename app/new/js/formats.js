@@ -40,7 +40,7 @@ export const placeOn = c => c.grp ? !!c.plOn && !!(c.place || '').trim() : dateO
 export const dhOf = c => ({ l: 'left', c: 'center', r: 'right' }[c.dh] || 'left');   // 날짜 줄 좌 · 중 · 우
 export const infoPos = c => c.datePos === 'top' || c.datePos === 'bottom' ? c.datePos : FORMATS[c.fmt]?.datePos || 'top';
 export const signOf = c => !(c.signTxt || '').trim() || c.grp ? '' : c.sg || '';   // 159차 (12-03 앤드류): 단계 쓰기(기본 · 디자인)는 서명이 날짜 · 장소 줄에 같이 (grpSign)   // 158차: 디자인 단계 쓰기(grp)는 서명 켜면 그 틀의 서명 자리에 (기본 글은 날짜 줄에 붙어서 여기선 빈칸)
-export const grpSign = c => c.grp && c.sgOn && (c.signTxt || '').trim() ? c.signTxt.trim() : '';   // 153차: 서명도 날짜 · 장소 줄에 (한 덩어리로 같이 움직여요)
+export const grpSign = c => c && c.grp && c.sgOn && (c.signTxt || '').trim() ? c.signTxt.trim() : '';   // 160-1: 늘 문자열 (예전 카드에서 undefined → vset 홈 멈춤)   // 153차: 서명도 날짜 · 장소 줄에 (한 덩어리로 같이 움직여요)
 // 글자 크기 5단계 · 줄 간격 3단계 · 위아래 5자리
 export const SIZE5 = ['xs', 's', 'm', 'l', 'xl'];
 export const LH = { s: .86, m: 1, l: 1.16 };
