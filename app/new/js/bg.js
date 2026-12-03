@@ -89,7 +89,7 @@ const PAL = ['#3fd35a', '#ff4d6d', '#ff6ad5', '#8a5cff', '#e8d84a', '#ff8a3d', '
 // 9:16 원본에서 카드(4:5)만큼 잘라 보여 주고, shift(0~1)로 장마다 아래로 옮겨가요. t = 초(0이면 멈춘 그림)
 const MAXR = 9;
 // 162차 (12-03 앤드류): AI 꾸미기 조절값 'k:v,k:v' (aiart.js). apP = 그림 값 P의 같은 이름 칸을 바꿔요 (P는 캐시라 복사본). v = 속도 배수 (drawCode)
-const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb']);
+const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb', 'sh', 'inv']);
 export const apKV = s => { if (!s || !String(s).includes(':')) return null; const o = {}; String(s).split(',').forEach(x => { const [k, v] = x.split(':'); if (k && Number.isFinite(+v)) o[k] = AP_INT.has(k) ? Math.round(+v) : +v; }); return Object.keys(o).length ? o : null; };
 const apP = (P, cv) => { const A = apKV(cv.dataset.ap); if (!A) return P; const o = Object.assign({}, P); for (const k in A) if (k !== 'v' && k in P) o[k] = A[k]; return o; };
 // 오로라 커튼 색 (162차, 처음엔 무지개 프리즘만): [이름, 색 가운데(색상환 0~1), 퍼짐, 위 바탕, 아래 바탕, 칩 미리보기 3]
@@ -267,16 +267,17 @@ export const SLIT_PAL = [
     Z(.885, 1, ['#0A1A2C', '#040C16', '#0E2034', '#02060C', '#081424'], '#24486E', .3),
   ]],
 ];
-export const slitPal = seed => ((seed >>> 0) || 1) % SLIT_PAL.length;
+export const slitPal = (seed, pal) => pal != null && pal !== '' && SLIT_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % SLIT_PAL.length;   // 165차: 칩으로 고르면 그 색
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const cl = c => c.map(v => Math.round(Math.max(0, Math.min(255, v))));
 const lumOf = c => (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) / 255;
 const bandCache = new Map();
 // 띠 목록 (0~1, 원본 9:16 세로 기준): [위, 높이, 색, 가로 음영]. v2 (11-20 89차, 앤드류 레퍼런스에 가깝게): 구간 구조 그대로, 선명한 띠, 가는 밝은 선
-function slitBands(seed) {
-  if (bandCache.has(seed)) return bandCache.get(seed);
-  const r = rng(seed ^ 0x2c1b3c6d), zones = SLIT_PAL[slitPal(seed)][1], out = [];
+function slitBands(seed, pal, ap) {
+  const pi = slitPal(seed, pal), A = apKV(ap), th = A && A.th ? A.th : 1, key = seed + '|' + pi + '|' + th;
+  if (bandCache.has(key)) return bandCache.get(key);
+  const r = rng(seed ^ 0x2c1b3c6d), zones = SLIT_PAL[pi][1], out = [];
   // 4:5 카드(원본 9:16의 가운데 70%)에 구조가 다 보이게 .1~.9로 모으고, 위아래 남는 곳은 첫 · 끝 구간 색. 경계는 셔플마다 조금씩
   const edges = zones.map(z => z[0]).concat(1).map((e, i, a) => .1 + .8 * (i === 0 || i === a.length - 1 ? e : e + (r() - .5) * .022));
   edges[0] = 0; edges[edges.length - 1] = 1;
@@ -286,6 +287,7 @@ function slitBands(seed) {
     while (y < e - 1e-4) {
       const k = r(), thin = acc && r() < ar;
       let h = thin ? .0012 + r() * .0025 : k < .55 ? .0015 + r() * .005 : k < .88 ? .006 + r() * .014 : .018 + r() * .03;
+      if (!thin) h *= th;   // 165차: AI 띠 굵기
       h = Math.min(h, e - y);
       const t = (y - s0) / Math.max(1e-6, e - s0), x = Math.min(.9999, Math.max(0, t + (r() - .5) * .35)) * (P.length - 1), i = Math.floor(x);
       let c = P.length > 1 ? mx(P[i], P[Math.min(P.length - 1, i + 1)], x - i) : P[0];
@@ -295,21 +297,21 @@ function slitBands(seed) {
     }
   });
   if (bandCache.size > 40) bandCache.delete(bandCache.keys().next().value);
-  bandCache.set(seed, out); return out;
+  bandCache.set(key, out); return out;
 }
 // 원본 세로 a~b(0~1) 사이의 평균 밝기 → 글자색 고르기에 써요 (그리기 전에도 알 수 있게 띠 목록으로 계산)
-export function slitLum(seed, a, b) {
+export function slitLum(seed, a, b, pal, ap) {
   let s = 0, n = 0;
-  for (const [y, h, c] of slitBands(seed)) { const o = Math.min(b, y + h) - Math.max(a, y); if (o > 0) { s += o * lumOf(c); n += o; } }
+  for (const [y, h, c] of slitBands(seed, pal, ap)) { const o = Math.min(b, y + h) - Math.max(a, y); if (o > 0) { s += o * lumOf(c); n += o; } }
   return n ? s / n : .5;
 }
 const slitImgs = new Map();
-function slitImg(seed, W, gr) {
-  const key = seed + '|' + W + '|' + gr;
+function slitImg(seed, W, gr, pal, ap) {
+  const key = seed + '|' + W + '|' + gr + '|' + slitPal(seed, pal) + '|' + (ap || '');
   if (slitImgs.has(key)) { const v = slitImgs.get(key); slitImgs.delete(key); slitImgs.set(key, v); return v; }
   const H = Math.round(W * 16 / 9), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  for (const [y, h, c, sh] of slitBands(seed)) {   // 띠 안은 거의 한 색 (가로로 아주 옅은 음영만), 경계는 선명하게
+  for (const [y, h, c, sh] of slitBands(seed, pal, ap)) {   // 띠 안은 거의 한 색 (가로로 아주 옅은 음영만), 경계는 선명하게
     const gr2 = g.createLinearGradient(0, 0, W, 0);
     gr2.addColorStop(0, `rgb(${cl(c.map(v => v * (1 - sh)))})`); gr2.addColorStop(1, `rgb(${cl(c.map(v => v * (1 + sh)))})`);
     g.fillStyle = gr2; g.fillRect(0, Math.floor(y * H), W, Math.ceil(h * H) + 1);
@@ -325,18 +327,20 @@ function slitImg(seed, W, gr) {
 }
 // 띠마다 흐르는 빛 (11-20 88차, 앤드류 "더 강하게"): 띠의 60%에 밝은 자리가 하나씩, 띠마다 다른 속도 · 방향으로 옆으로 흘러요
 const sweepCache = new Map();
-function slitSweeps(seed) {
-  if (sweepCache.has(seed)) return sweepCache.get(seed);
+function slitSweeps(seed, pal, ap) {
+  const key = seed + '|' + slitPal(seed, pal) + '|' + (ap || '');
+  if (sweepCache.has(key)) return sweepCache.get(key);
   const r = rng(seed ^ 0x7a3d91), out = [];
-  for (const [y, h] of slitBands(seed)) {
+  for (const [y, h] of slitBands(seed, pal, ap)) {
     if (r() > .6) continue;
     out.push([y, h, (.035 + r() * .09) * (r() < .5 ? -1 : 1), r() * 1.6, .18 + r() * .3, (.16 + r() * .26) * .6]);   // 89차 뒤 앤드류 '조금 과해요' → 속도 70% · 밝기 60%   // 위, 높이, 속도(폭/초), 시작, 빛 폭, 세기
   }
   if (sweepCache.size > 40) sweepCache.delete(sweepCache.keys().next().value);
-  sweepCache.set(seed, out); return out;
+  sweepCache.set(key, out); return out;
 }
 function drawSlit(cv, seed, shift, t, grainAmt) {
-  const W = cv.width, H = cv.height, src = slitImg(seed, W, grainAmt), full = src.height, g = cv.getContext('2d');
+  const pal = cv.dataset.pal, ap = cv.dataset.ap, A = apKV(ap), swk = A && A.sw ? A.sw : 1;
+  const W = cv.width, H = cv.height, src = slitImg(seed, W, grainAmt, pal, ap), full = src.height, g = cv.getContext('2d');
   const off = Math.max(0, full - H) * shift;
   const e = t > 0 ? (x => x * x * (3 - 2 * x))(Math.min(1, t / 2.5)) : 0;   // 처음 2.5초에 천천히 시작 (t=0이면 정확히 멈춘 그림)
   const vis = Math.min(full, H), sh = vis * (1 - .08 * e);   // 8% 당겨 두고 그 안에서 위아래로 흘러요
@@ -346,7 +350,7 @@ function drawSlit(cv, seed, shift, t, grainAmt) {
   if (!e) return;
   const k = H / sh;
   g.save(); g.globalCompositeOperation = 'screen';
-  for (const [y, h, sp, ph, w, a] of slitSweeps(seed)) {
+  for (const [y, h, sp, ph, w, a0] of slitSweeps(seed, pal, ap)) { const a = Math.min(.5, a0 * swk);
     const y0 = (y * full - sy) * k, hh = h * full * k; if (y0 > H || y0 + hh < 0) continue;
     const cx = (((ph + sp * t) % 1.6 + 1.6) % 1.6 - .3) * W, ww = w * W;
     const gr = g.createLinearGradient(cx - ww, 0, cx + ww, 0);
@@ -979,8 +983,18 @@ function frDensity(P, G, N, IT, seed) {
   return cnt;
 }
 const fractalCache = new Map();
-function fractalOf(seed) {
-  if (fractalCache.has(seed)) return fractalCache.get(seed);
+const frShape = new Map();
+function fractalOf(seed, pal, ap) {   // 165차: 무늬(씨앗 · AI sh)와 색(칩 · AI)을 따로 기억해요
+  const A = apKV(ap), sd = A && A.sh ? seed + A.sh * 7919 : seed, key = seed + '|' + (pal ?? '') + '|' + (ap || '');
+  if (fractalCache.has(key)) return fractalCache.get(key);
+  let S = frShape.get(sd);
+  if (!S) { S = frBase(sd); if (frShape.size > 12) frShape.delete(frShape.keys().next().value); frShape.set(sd, S); }
+  const pi = pal != null && pal !== '' && FRACTAL_PAL[+pal] ? +pal : S.pal, inv = A && A.inv != null ? (pi < 8 && A.inv >= 1) : (pal != null && pal !== '' ? false : S.inv);
+  const o = { P: S.P, pal: pi, inv, n: A && A.n ? A.n : S.n, tile: null, bg: null, sd };
+  if (fractalCache.size > 8) fractalCache.delete(fractalCache.keys().next().value);
+  fractalCache.set(key, o); return o;
+}
+function frBase(seed) {
   const r = rng(seed ^ 0x3f7a), pal = ((seed >>> 0) || 1) % FRACTAL_PAL.length;
   let P;
   for (let i = 0; i < 10; i++) {   // 휑하거나 꽉 찬 무늬는 다시
@@ -988,11 +1002,9 @@ function fractalOf(seed) {
     const D = frDensity(P, 100, 4000, 22, seed + i); let nz = 0; for (const v of D) if (v > 0) nz++;
     const cv = nz / 1e4; if (cv > .18 && cv < .8) break;
   }
-  const o = { P, pal, inv: pal < 8 && r() < .22, n: [1, 1.5, 1.5, 2, 2, 3][Math.floor(r() * 6)], tile: null, bg: null };
-  if (fractalCache.size > 8) fractalCache.delete(fractalCache.keys().next().value);
-  fractalCache.set(seed, o); return o;
+  return { P, pal, inv: pal < 8 && r() < .22, n: [1, 1.5, 1.5, 2, 2, 3][Math.floor(r() * 6)] };
 }
-export const fractalLight = seed => { const o = fractalOf(seed), C = FRACTAL_PAL[o.pal], [r, g, b] = hx3(o.inv ? C[5] : C[1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
+export const fractalLight = (seed, pal, ap) => { const o = fractalOf(seed, pal, ap), C = FRACTAL_PAL[o.pal], [r, g, b] = hx3(o.inv ? C[5] : C[1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
 // 타일은 한 번만 계산해서 기억해요 (밝기 순위 → 다섯 색, 고운 결도 같이 구워요)
 // 레트로 픽셀 (11-26 109차, 앤드류 레퍼런스(진동판 마디선 점 격자)의 원리만 · 식과 코드는 새로 작성). 네모 픽셀 격자 위에서 두 진동 모양의 합이
 // 0에 가까운 자리(모래가 모이는 마디선)만 켜고, 밝기는 4단계로 끊어 레트로하게. 색은 가운데 → 바깥으로 세 색(무지개 묶음은 색상환).
@@ -2137,7 +2149,7 @@ function fractalTile(o, seed) {
   x.putImageData(im, 0, 0); o.tile = cv; o.bg = C[0].map(Math.round); return cv;
 }
 function drawFractal(cv, seed, t) {
-  const W = cv.width, H = cv.height, o = fractalOf(seed), T = fractalTile(o, seed), ts = W / o.n, x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, o = fractalOf(seed, cv.dataset.pal, cv.dataset.ap), T = fractalTile(o, o.sd), ts = W / o.n, x = cv.getContext('2d');
   const ox = ((t * .006 * ts) % ts + ts) % ts, oy = ((t * .004 * ts) % ts + ts) % ts;   // 아주 천천히 비스듬히 흘러요
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   for (let yy = -oy; yy < H; yy += ts) for (let xx = -ox; xx < W; xx += ts) x.drawImage(T, xx, yy, ts + .5, ts + .5);

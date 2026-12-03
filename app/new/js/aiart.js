@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL } from './bg.js';
+import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -252,6 +252,23 @@ export const AIART = {
     scenes: [
       ['포스터', '대비 강한 색, 크게'], ['스티커 북', '밝은 파스텔, 많이'], ['미니멀', '차분한 색, 적게, 아주 느리게'], ['밤의 기호', '어두운 색, 보통'],
       ['팝', '원색, 크게, 빠르게'], ['지도 기호', '모노톤, 작게 많이'], ['고요', '적게, 가장 느리게'], ['축제', '화려한 색, 많이'],
+    ],
+  },
+  // ── 165차: 슬릿스캔 · 프랙탈 (색 칩 새로) ──
+  slit: {
+    kv: true, pal: nm(SLIT_PAL),
+    params: [['th', '띠 굵기', .5, 2.2, '낮으면 가는 줄이 촘촘하게, 높으면 굵은 띠'], ['sw', '흐르는 빛 세기', .3, 1.8, '낮으면 은은하게, 높으면 빛이 또렷하게 지나가요'], V],
+    scenes: [
+      ['노을 바다', '노을색, 굵은 띠, 느리게'], ['붉은 저녁', '붉은 저녁색, 빛 또렷하게'], ['황금 들판', '황금빛, 굵은 띠'], ['새벽 호수', '새벽색, 가는 줄, 아주 느리게'],
+      ['밤 바다', '밤 바다색, 은은하게'], ['필름', '가는 줄 촘촘하게, 보통'], ['네온 도시', '빛 최대, 빠르게'], ['고요', '굵은 띠, 은은하게, 가장 느리게'],
+    ],
+  },
+  fractal: {
+    kv: true, pal: nm(FRACTAL_PAL),
+    params: [['sh', '무늬 번호 (0~9)', 0, 9, '실이 그리는 무늬 모양이 통째로 바뀌어요', 1], ['n', '반복 수', 1, 3, '낮으면 무늬 하나를 크게, 높으면 잘게 여러 번'], ['inv', '색 뒤집기 (0 · 1)', 0, 1, '1이면 밝은 자리와 어두운 자리가 바뀌어요', 1], V],
+    scenes: [
+      ['심해', '심해색, 크게, 느리게'], ['숲', '숲색, 보통'], ['노을', '노을색, 잘게'], ['자두', '자두색, 색 뒤집기'],
+      ['금빛 자수', '금빛, 잘게 여러 번'], ['밤하늘', '밤하늘색, 크게'], ['종이', '종이색, 보통, 아주 느리게'], ['먹', '먹색, 크게, 가장 느리게'],
     ],
   },
 };

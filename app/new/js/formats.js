@@ -100,8 +100,8 @@ function bgLayer(c, page, pages) {
   let tink = (b.img || b.code || b.photo || cb?.dim === 'light') ? ink : b.ink;
   if (ex >= .4 && tink !== '#fff') tink = '#fff';   // 파스텔 · 밝은 색도 딤 강이면 흰 글
   const more = ex ? `<div class="dimL" style="background:rgba(0,0,0,${ex})"></div>` : '';   // 딤은 늘 어둡게 덮어요 (앤드류 10-28)
-  if (b.code === 'slit' && cb?.dim !== 'light') { const sl = slitLayer(c, page, shift, cb.seed || 1, ex); return { html: base + sl.html + more, ink: sl.ink, bink: sl.bink }; }
-  if (b.code === 'fractal' && cb?.dim !== 'light') { const lt = fractalLight(cb.seed || 1) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 프랙탈 패턴 (107차)
+  if (b.code === 'slit' && cb?.dim !== 'light') { const sl = slitLayer(c, page, shift, cb.seed || 1, ex, cb); return { html: base + sl.html + more, ink: sl.ink, bink: sl.bink }; }
+  if (b.code === 'fractal' && cb?.dim !== 'light') { const lt = fractalLight(cb.seed || 1, cb.pal, cb.ap) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 프랙탈 패턴 (107차)
   if (b.code === 'plasma' && cb?.dim !== 'light') { const lt = plasmaLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 플라즈마 (106차): 글 둘레는 셰이더가 글자색에 맞춰 옅게
   if (b.code === 'glyph' && cb?.dim !== 'light') { const lt = glyphLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'l' : 'd'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 글리프 콜라주 (143차): 글 뒤를 가리지 않고 글자에 옅은 그림자만
   if (b.code === 'valley' && cb?.dim !== 'light') { const lt = valleyLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'l' : 'd'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 앱스트랙트 밸리 (132차): 글 뒤를 가리지 않고 글자에 옅은 그림자만
@@ -142,11 +142,11 @@ function bgLayer(c, page, pages) {
 // 슬릿스캔 (11-20): 글 뒤 띠가 밝으면 짙은 글 + 옅은 흰 막, 어두우면 흰 글 + 옅은 딤. 글이 놓인 쪽(위 · 가운데 · 아래)만 덮고, 가장자리는 비네트.
 // 아래 날짜 줄 · 서명은 아래 띠 밝기로 따로 (bink). 딤 강(.4)이면 모두 흰 글
 const SLIT_V = { t: [.06, .42], tm: [.16, .54], m: [.3, .7], bm: [.46, .84], b: [.58, .94] };
-function slitLayer(c, page, shift, seed, ex) {
+function slitLayer(c, page, shift, seed, ex, cb) {
   const ar = arOf(c), full = 16 / 9, v = pageAlign(c, page).v || 'm', [a0, a1] = SLIT_V[v] || SLIT_V.m;
   const toFull = y => (Math.max(0, full - ar) * shift + Math.min(ar, full) * y) / full;   // 카드 세로 자리 → 9:16 원본 자리
-  const dark = slitLum(seed, toFull(a0), toFull(a1)) > .62 && ex < .4;
-  const bDark = (v === 'b' || v === 'bm') ? dark : slitLum(seed, toFull(.86), toFull(.95)) > .62 && ex < .4;
+  const dark = slitLum(seed, toFull(a0), toFull(a1), cb?.pal, cb?.ap) > .62 && ex < .4;
+  const bDark = (v === 'b' || v === 'bm') ? dark : slitLum(seed, toFull(.86), toFull(.95), cb?.pal, cb?.ap) > .62 && ex < .4;
   const col = dark ? '255,255,255' : '10,8,14', k = dark ? .3 : .38;
   const veil = v === 'm' ? `radial-gradient(ellipse 90% 55% at 50% 50%, rgba(${col},${k}) 0%, rgba(${col},${k * .45}) 55%, rgba(${col},0) 100%)`
     : `linear-gradient(${v === 't' || v === 'tm' ? '180deg' : '0deg'}, rgba(${col},${k}) ${v.length > 1 ? 8 : 0}%, rgba(${col},${k * .42}) 46%, rgba(${col},0) 74%)`;
