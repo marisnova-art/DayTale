@@ -336,7 +336,7 @@ export async function refresh() {
 // 종류 (11-06): 디자인 · 아트 … 관리자가 정하는 목록 (서버 표 dz_kinds: 이름 · 순서). 새 종류를 넣으면 칩 · 홈 줄 · 프로필 그래프가 저절로 따라와요.
 // 보이는 건 공개 템플릿이 1개 이상 있는 종류만. 목록에 없는 종류를 쓴 템플릿은 맨 뒤에 붙어요
 const KK = 'dz.kinds.v1';
-let KORDER = ['아트', '디자인', '포스터', '이펙트'];   // 11-27 앤드류: 아트 · 디자인 · 포스터 · 12-04 이펙트
+let KORDER = ['디자인', '아트', '이펙트', '포스터'];   // 12-04 앤드류: 디자인 · 아트 · 이펙트 · 포스터 (템플릿홈 · 관리자 같은 순서)
 try { const k = JSON.parse(localStorage.getItem(KK) || 'null'); if (Array.isArray(k) && k.length) KORDER = k; } catch {}
 export function kinds() {
   const used = [...new Set(TEMPLATES.map(t => t.kind).filter(Boolean))];

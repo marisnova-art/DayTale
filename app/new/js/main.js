@@ -1886,7 +1886,7 @@ function viewTpl() {
       if (m) { const v = parseInt(m[1], 16); if (((v >> 16) * .299 + ((v >> 8) & 255) * .587 + (v & 255) * .114) / 255 > .62) q.classList.add('lt'); }
     } else q.classList.add('smp');
     // 81차: 포토·영상쓰기 칸 = 가장 최근 사진 · 영상 카드의 장면 (영상이면 커버 장면, 없으면 예시 사진)
-    const pc = S.cards().find(c => { const b = pbg(c); return b?.id === 'photo' && b.ph; });
+    const pc = S.cards().find(c => { const b = pbg(c); return (!c.fmt || c.fmt === 'text') && b?.id === 'photo' && b.ph; });   // 173-3차: 템플릿 카드(이펙트 · 포스터)는 빼요
     if (pc) { const b = pbg(pc); P.ensure(b.ph).then(() => { const u = P.url(b.ph), el = $('[data-k=photo] .phs', q); if (u && el) el.style.background = `url(${u}) ${b.x ?? 50}% ${b.y ?? 50}%/cover`; }).catch(() => {}); }
     q.classList.toggle('two', $$('.wt', q).length === 2);   // 2개면 가운데, 3개 이상이면 왼쪽부터 (세 번째가 걸쳐 보여요)
     snapOne($('.trow', q));
@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '173-2', BUILD_TAG = '12-04 173-2차';
+const BUILD = '173-3', BUILD_TAG = '12-04 173-3차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2241,7 +2241,7 @@ function viewWrite({ fmt, id, like }) {
   const TIC = { vid: 'video', aid: 'ai', plo: 'lay', look: 'filter' }, TAB_L = { efx: '이펙트', plo: '배치', look: '룩', aid: 'AI 꾸미기', shuf: '셔플', ratio: '비율', fmt: '서식', font: '글꼴', bg: '컬러', img: '사진', vid: '영상', emo: '이모티콘', quote: '인용', ai: 'AI 글쓰기', undo: '되돌리기', redo: '다시 하기', clear: '모두 지우기' };
   if (efS) TAB_L.img = '사진 · 영상';   // 173-2차
   const tbHtml = L => L.map(([k, m]) => k ? `<button class="k t ${m} ${k === 'ratio' ? 'rt' : ''}" data-t="${k}" aria-label="${stp ? TAB_L[k] || k : k}">${k === 'ratio' ? '' : ic(TIC[k] || k)}</button>` : `<span class="${m}"></span>`).join('');
-  app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}${dsg ? ' dsg' : ''}${posS ? ' pos' : ''}">
+  app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}${dsg ? ' dsg' : ''}${posS ? ' pos' : ''}${efS ? ' efs' : ''}">
     ${stp ? `<header class="top wzt"><button class="cb" data-a="back" aria-label="닫기">${ic('close')}</button><div class="wzn"><button class="wzp" data-a="prev">이전</button><button class="wzp w" data-a="ok">다음</button></div></header>
     <div class="wzi"><b class="l1"></b><span class="l2 stt"></span></div>`
     : `<header class="top"><button class="cb" data-a="back" aria-label="뒤로">${ic('back')}</button><div class="nm stt"></div><button class="cb w" data-a="ok" aria-label="완료">${ic('check')}</button></header>`}
@@ -3430,6 +3430,7 @@ function viewWrite({ fmt, id, like }) {
     const end = e => {
       if (!d) return; const x = d; d = null;
       if (!x.on) {
+        if (!rich) return;   // 173-3차 이펙트: 누르기만 하면 아무것도
         if (cap && e.type === 'pointerup') return caretEnd();
         if (x.mouse && e.type === 'pointerup') { const r = document.caretRangeFromPoint?.(e.clientX, e.clientY); x.b.focus(); if (r && x.b.contains(r.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
         return;
@@ -3441,7 +3442,7 @@ function viewWrite({ fmt, id, like }) {
     };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   }
-  if (rich) { textDrag(); photoPan(); photoPinch(); }
+  if (rich) { textDrag(); photoPan(); photoPinch(); } else if (efS) textDrag();   // 173-3차 이펙트: 글 끌어서 옮기기
   // 사진 칸 높이 (긴 장도 사진은 한 장 크기)
   function tileH(pg) { return $('.bgi.ph', pg)?.offsetHeight || pg.offsetHeight; }
   // 두 손가락으로 벌리면 사진 · 영상이 커져요 (꽉 채운 크기 ~ 2배). 줄이면 꽉 채운 크기까지. PC는 트랙패드 핀치(ctrl + 휠)
@@ -3591,7 +3592,7 @@ function viewWrite({ fmt, id, like }) {
     if (st.step === 1) requestAnimationFrame(() => caretEnd(st.pg));
   }
   const STABS = ['ratio', 'fmt', 'font', 'bg', 'img', 'vid', 'aid', 'plo', 'look', 'efx'];
-  const ITEM_L = { mph: '사진', mvd: '영상', look: f.lookLabel || '룩', mix: '섞는 방식', aX: '섞는 방식', noph: '지우기', aK: '제목 색', apal: '색', aC: posS ? f.lookLabel || '룩' : '색', aL: posS ? '배치' : '구도', aM: '모션', aF: '효과', cmb: '색 조합', al: '정렬', cover: '커버', tfx: '효과', tmo: '모션', size: '크기', lh: '줄간격', h: '좌우', v: '위아래', bold: '굵게', ink: '글자색', lay: '배치', sol: '단색', gra: '그라데이션', hue: '선택 컬러', dim: '딤', grain: '노이즈', filter: '필터', tl: '타임라인' };
+  const ITEM_L = { spd: '속도', mph: '사진', mvd: '영상', look: f.lookLabel || '룩', mix: '섞는 방식', aX: '섞는 방식', noph: '지우기', aK: '제목 색', apal: '색', aC: posS ? f.lookLabel || '룩' : '색', aL: posS ? '배치' : '구도', aM: '모션', aF: '효과', cmb: '색 조합', al: '정렬', cover: '커버', tfx: '효과', tmo: '모션', size: '크기', lh: '줄간격', h: '좌우', v: '위아래', bold: '굵게', ink: '글자색', lay: '배치', sol: '단색', gra: '그라데이션', hue: '선택 컬러', dim: '딤', grain: '노이즈', filter: '필터', tl: '타임라인' };
   const bgKind = pb => pb?.id === 'photo' ? (pb.vd ? 'vid' : 'img') : pb?.id === 'hex' ? (pb.pos != null ? 'hue' : 'sol') : findBg(pb?.id || '').kind === 's' ? 'sol' : 'gra';
   function defItem(k) {
     if (k === 'fmt') return 'size';
@@ -3688,7 +3689,7 @@ function viewWrite({ fmt, id, like }) {
     wtt.classList.toggle('off', card.tOn === false); $('.area').classList.toggle('off', card.nOn === false);
   }
   function ttlChk(k) {
-    if (dsg || posS) return;   // 158차: 디자인은 제목 칸이 없어요 (내용만). 166차 포스터: 제목 · 내용 둘 다 카드에 (끄기 없음)
+    if (dsg || (posS && !efS)) return;   // 173-3차 이펙트: 제목 · 내용 켜고 끄기 있어요 / 158차: 디자인은 제목 칸이 없어요 (내용만). 166차 포스터: 제목 · 내용 둘 다 카드에 (끄기 없음)
     flush();
     const t = card.tOn !== false, n = card.nOn !== false;
     if (k === 't' ? t && !n : n && !t) { const b = k === 't' ? $('.whd', wtt) : wnh; b.classList.remove('shk'); void b.offsetWidth; b.classList.add('shk'); return pop('하나는 꼭 켜져 있어요'); }
@@ -3741,10 +3742,10 @@ function viewWrite({ fmt, id, like }) {
     const t = st.tab, it = st.item, pb = ps().bg || {}, has = pb.id === 'photo' && !!srcOf(pb), vid = has && !!pb.vd;
     const K = (k, inner, o = {}) => `<button class="k${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}" data-i="${k}" aria-label="${o.l || ITEM_L[k] || k}"${o.st ? ` style="${o.st}"` : ''}>${inner}</button>`;
     const items = {
-      fmt: efS ? ['size', 'lh', 'al', 'v', 'ink'] : dsg ? ['size', 'lh', ...(f.tools.al === false ? [] : ['al']), 'lay', 'tmo'] : ['size', 'lh', 'al', 'bold', 'ink', 'lay', 'tfx', 'tmo'],   // 157차: 서식 8칸 = 크기 · 줄간격 · 정렬 · 굵게 · 글자색 · 배치 · 효과 · 모션 / 158차 디자인: 크기 · 줄간격 · 정렬(쓰는 틀만) · 배치 · 모션(재생 방식)
+      fmt: efS ? ['size', 'lh', 'al', 'bold', 'ink', 'tfx', 'tmo'] : dsg ? ['size', 'lh', ...(f.tools.al === false ? [] : ['al']), 'lay', 'tmo'] : ['size', 'lh', 'al', 'bold', 'ink', 'lay', 'tfx', 'tmo'],   // 157차: 서식 8칸 = 크기 · 줄간격 · 정렬 · 굵게 · 글자색 · 배치 · 효과 · 모션 / 158차 디자인: 크기 · 줄간격 · 정렬(쓰는 틀만) · 배치 · 모션(재생 방식)
       bg: dsg ? ['cmb', 'hue'] : artS ? ['apal', 'dim', 'grain'] : ['sol', 'gra', 'hue', 'dim', 'grain'],
       aid: efS ? ['aC', 'aX'] : posS ? ['aC', 'aL', 'aK'] : ['aC', 'aM', 'aL', 'aF'],
-      efx: ['look', 'mix'],   // 173차 이펙트: 색 조합 · 섞는 방식   // 166차 포스터: 룩 · 배치 · 제목 색 / 161차: AI 꾸미기가 바꿀 것 (켜고 끄기)
+      efx: efS ? ['look', 'mix', 'spd'] : ['look', 'mix'],   // 173-3차: 빛 도는 속도   // 173차 이펙트: 색 조합 · 섞는 방식   // 166차 포스터: 룩 · 배치 · 제목 색 / 161차: AI 꾸미기가 바꿀 것 (켜고 끄기)
       img: efS ? ['mph', 'mvd'] : posS ? ['pick', 'look'] : ['pick', 'filter', 'dim', 'grain'],
       vid: efS ? ['vpick', 'tl', 'cover', 'noph'] : posS ? ['vpick', 'tl', 'cover', 'look'] : ['vpick', 'tl', 'cover', 'filter', 'dim', 'grain'],   // 166-1차 포스터: 룩은 사진 · 영상 탭 안
     }[t] || [];
@@ -3753,7 +3754,7 @@ function viewWrite({ fmt, id, like }) {
       : k === 'ink' ? ic('col') : k === 'lay' ? ic(POSN.find(p => p[0] === infoPos(card) && p[1] === (card.dh || 'l'))?.[2] || 'pbl')
       : k === 'aC' ? ic('col') : k === 'aM' ? ic('tmo') : k === 'aL' ? ic('layers') : k === 'aF' ? ic('tfx')
       : k === 'sol' || k === 'cmb' || k === 'apal' ? '<i></i>' : k === 'gra' ? '<i></i>' : k === 'hue' ? '<i></i>' : k === 'dim' ? ic('d' + (pb.dim ? dimLv(pb.dim) : 1)) : k === 'grain' ? ic(grainLv(pb) ? 'gr' + grainLv(pb) : 'nograin')
-      : k === 'tfx' ? ic('tfx') : k === 'tmo' ? ic('tmo') : k === 'pick' ? ic('album') : k === 'vpick' ? ic('video') : k === 'filter' || k === 'look' ? ic(efS && k === 'look' ? 'efx' : 'filter') : k === 'mix' || k === 'aX' ? ic('mix') : k === 'mph' ? ic('album') : k === 'mvd' ? ic('video') : k === 'noph' ? ic('trash') : k === 'tl' ? ic('clock') : k === 'cover' ? ic('cover') : '';
+      : k === 'tfx' ? ic('tfx') : k === 'tmo' ? ic('tmo') : k === 'spd' ? ic('spd') : k === 'pick' ? ic('album') : k === 'vpick' ? ic('video') : k === 'filter' || k === 'look' ? ic(efS && k === 'look' ? 'efx' : 'filter') : k === 'mix' || k === 'aX' ? ic('mix') : k === 'mph' ? ic('album') : k === 'mvd' ? ic('video') : k === 'noph' ? ic('trash') : k === 'tl' ? ic('clock') : k === 'cover' ? ic('cover') : '';
     const row2c = { sol: 'bset s', gra: 'bset g', hue: 'hue', cmb: 'bset s', apal: 'bset s' };
     const dis = k => (k === 'noph' && !has) || (k === 'filter' || k === 'dim' || k === 'grain') && (t === 'img' || t === 'vid') && !(t === 'vid' ? vid : has && !pb.vd) || ((k === 'tl' || k === 'cover') && !vid);
     if (t === 'ratio' || t === 'font' || t === 'plo') {
@@ -3774,13 +3775,14 @@ function viewWrite({ fmt, id, like }) {
     let h = '';
     if (t === 'plo') h = G('c3 rto', [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].map(([k, tp, ph]) => C('L' + k, `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i><span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
     if (it === 'look') h = G('sw ft', f.looks.map(o => C('k' + o.id, `<span>${o.name}</span>`, f.lookOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));
+    if (it === 'spd') h = G('c4', f.speeds.map(o => C('g' + o.id, o.name, f.spdOf(card) === o.id)).join(''));   // 173-3차 정지 · 느리게 · 보통 · 빠르게
     if (it === 'mix') h = G('sw ft', f.mixes.map(o => C('x' + o.id, `<span>${o.name}</span>`, f.mixOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));   // 173차 섞는 방식 5
     if (efS && t === 'img') {   // 173-1 · 173-2차 (12-04 앤드류): 사진 · 영상 한 탭. 3줄 = 사진: 불러오기 · 지우기 / 영상: 재생 · 타임라인 · 커버 · 지우기 (이펙트는 1뎁스 이펙트 탭에서)
       const isV = it === 'mvd', u = has && (isV ? vid : !vid) ? P.url(pb.ph) || srcOf(pb) : '';
-      const del = `<button class="c${has ? '' : ' off'}" data-v="noph"><i style="aspect-ratio:4/5;display:grid;place-items:center;box-shadow:none">${ic('trash')}</i><span>지우기</span></button>`;
+      const del = `<button class="c${has ? '' : ' off'}" data-v="noph">지우기</button>`;   // 173-3차: 아이콘 없이 글자 한 줄
       if (isV && vid) h = `<div class="wztl"><button class="k" data-v="play" aria-label="재생 정지">${st.vpause ? PLAY : PAUSE}</button><div class="tlc" aria-label="구간"><div class="trk"></div><div class="sh2 l"></div><div class="sh2 r"></div><div class="wn"><div class="fl"></div><b></b></div></div>`
         + `${pb.cvt != null ? `<button class="k cv" data-v="vcov" aria-label="커버" style="background-image:url(${P.url(pb.ph)});background-size:cover"></button>` : `<button class="k" data-v="vcov" aria-label="커버">${ic('cover')}</button>`}<button class="k" data-v="noph" aria-label="지우기">${ic('trash')}</button></div>`;
-      else h = G('c3 rto', `<button class="c" data-v="${isV ? 'vpick' : 'pick'}"><i style="aspect-ratio:4/5;${u ? `background:url(${u}) center/cover;` : 'display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px currentColor;'}">${u ? '' : ic(isV ? 'video' : 'album')}</i><span>${u ? '바꾸기' : '불러오기'}</span></button>` + del);
+      else h = G('c2', `<button class="c" data-v="${isV ? 'vpick' : 'pick'}">${u ? '바꾸기' : '불러오기'}</button>` + del);
     }
     if (t === 'ratio') h = G('c3 rto', RATIO3.map(r => `<button class="c${(card.ratio || '45') === r ? ' on' : ''}" data-r="${r}"><i style="aspect-ratio:${{ '45': '4/5', '916': '9/16', '11': '1/1' }[r] || '4/5'}"></i><span>${RATIOS.find(x => x[0] === r)[1]}</span></button>`).join(''));
     if (t === 'font') {
@@ -3922,6 +3924,7 @@ function viewWrite({ fmt, id, like }) {
       if (t === 'font') { const o = fontOf(v); card.font = o.id; did2(); return pop(o.name, null, '글꼴'); }
       if (t === 'plo' && v[0] === 'L') { card.layout = v.slice(1); if (card.tink === 5 && card.layout !== 'C') delete card.tink; did2(); return pop(f.layoutName[card.layout], null, '배치'); }   // 166차 포스터
       if (it === 'look' && v[0] === 'k') { const o = f.looks.find(l => l.id === v.slice(1)); card.filter = f.lookFid ? f.lookFid(card, o.id) : 'mag-' + o.id; did2(); return pop(o.name, null, ITEM_L.look); }
+      if (it === 'spd' && v[0] === 'g') { card.gsp = +v.slice(1); did2(); return pop(f.speeds[card.gsp].name, null, '속도'); }
       if (it === 'mix' && v[0] === 'x') { const o = f.mixes.find(l => l.id === v.slice(1)); card.filter = f.mixFid(card, o.id); did2(); return pop(o.name, null, '섞는 방식'); }
       if (it === 'size' && v[0] === 'L') { card.lh = v.slice(1); did2(); return pop(LH_L[card.lh], null, '줄간격'); }
       if (it === 'size') { card.size = v; did2(); return pop(SZ_L[v], null, '크기'); }

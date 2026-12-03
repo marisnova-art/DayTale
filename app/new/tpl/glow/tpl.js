@@ -9,7 +9,10 @@ import { addFilter, srcOf } from '../../js/filters.js';
 
 const U = f => new URL(f, import.meta.url).href;
 const SAMPLE_PH = 'tpl/glow/sample.webp';   // 기본 샘플 (앤드류 12-04 173-2차: 앤드류가 보낸 사진 · 금붕어 대신)
-const TURN = 24;   // 한 바퀴 (초)
+// 173-3차 (12-04 앤드류): 빛 도는 속도 = 정지 · 느리게 · 보통 · 빠르게 (한 바퀴 초). 기본 보통
+export const SPD = [['stop', '정지', 0], ['slow', '느리게', 24], ['mid', '보통', 12], ['fast', '빠르게', 6]];
+const spdOf = c => SPD[c?.gsp ?? 2] || SPD[2];
+let VSP = 12;   // 영상 장면 필터는 카드를 몰라서, 그려진 영상 카드의 속도를 따라가요
 const GA = .72;    // 빛 밝기 상한 (검정 위 72%)
 
 // 색 조합 20 [이름, 색1, 색2]
@@ -75,51 +78,36 @@ function fitPhoto(o, W, H, b) {
   return c;
 }
 
-// ── 글 (제목 크게 · 내용 작게, 아래 왼쪽) ───────────────────────
-const FONT = '"Pretendard Variable", Pretendard, sans-serif';
-const mx = document.createElement('canvas').getContext('2d');
+// ── 글 (173-3차 앤드류: 다른 템플릿처럼 글자 층 = 끌어서 옮기기 · 효과 · 모션 · 제목/내용 켜고 끄기) ──
 const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return d.textContent.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); };
-function wrap(t, w) {
-  const out = [];
-  for (const para of t.split('\n')) {
-    let ln = '';
-    for (const wd of para.split(' ')) {
-      const tt = ln ? ln + ' ' + wd : wd;
-      if (mx.measureText(tt).width <= w) { ln = tt; continue; }
-      if (ln) out.push(ln);
-      if (mx.measureText(wd).width <= w) { ln = wd; continue; }
-      ln = ''; for (const ch of wd) { if (mx.measureText(ln + ch).width > w && ln) { out.push(ln); ln = ch; } else ln += ch; }
-    }
-    if (ln) out.push(ln);
-  }
-  return out;
-}
-const cut = (lines, n, w) => { if (lines.length <= n) return lines; const o = lines.slice(0, n); let l = o[n - 1]; while (l && mx.measureText(l + '…').width > w) l = l.slice(0, -1); o[n - 1] = l + '…'; return o; };
-// 글 층 (투명 바탕 + 그림자). 크기 · 글이 같으면 다시 안 만들어요
-// 173-2차 서식: 크기(c.size) · 줄간격(c.lh) · 정렬(c.align.h) · 위아래(c.align.v) · 글자색(c.ink, 없으면 흰색)
-const SZK = { xs: .7, s: .85, m: 1, l: 1.18, xl: 1.36 }, LHK = { s: .88, m: 1, l: 1.18 }, VY = { t: 0, tm: .25, m: .5, bm: .75, b: 1 };
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const SZK = { xs: .7, s: .85, m: 1, l: 1.18, xl: 1.36 }, LHK = { s: .88, m: 1, l: 1.18 };
 const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .114 * b) / 255; };
-function textLayer(W, H, title, body, o = {}) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; if (!title && !body) return c;
-  const x = c.getContext('2d'), m = Math.min(W, H), pad = m * .08, tw = W - pad * 2, k = SZK[o.size] || 1, lk = LHK[o.lh] || 1;
-  let fs = m * .085 * k, tl = [];
-  if (title) for (let i = 0; i < 8; i++) { mx.font = `600 ${fs}px ${FONT}`; tl = wrap(title, tw); if (tl.length <= 2 || fs < m * .055 * k) break; fs *= .9; }
-  mx.font = `600 ${fs}px ${FONT}`; tl = cut(tl, 3, tw);
-  const bs = m * .036 * Math.sqrt(k); mx.font = `500 ${bs}px ${FONT}`; const bl = body ? cut(wrap(body, tw), 4, tw) : [];
-  const tlh = fs * 1.22 * lk, blh = bs * 1.5 * lk, th = tl.length * tlh, bh = bl.length * blh, gap = tl.length && bl.length ? fs * .45 * lk : 0;
-  const al = o.h || 'l', tx = al === 'c' ? W / 2 : al === 'r' ? W - pad : pad;
-  let y = pad + (H - pad * 2 - th - bh - gap) * (VY[o.v] ?? 1);
-  const ink = /^#[0-9a-f]{6}$/i.test(o.ink || '') ? o.ink : '#ffffff', dark = lumOf(ink) < .45;
-  x.fillStyle = ink; x.textBaseline = 'top'; x.textAlign = al === 'c' ? 'center' : al === 'r' ? 'right' : 'left'; x.shadowColor = dark ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.45)';
-  x.shadowBlur = fs * .5; x.font = `600 ${fs}px ${FONT}`; tl.forEach(l => { x.fillText(l, tx, y); y += tlh; });
-  y += gap; x.shadowBlur = bs * .8; x.font = `500 ${bs}px ${FONT}`; x.globalAlpha = .92; bl.forEach(l => { x.fillText(l, tx, y); y += blh; });
-  return c;
+function textHtml(c) {
+  const tt = c.tOn !== false ? titleOf(c) : '', bd = c.nOn !== false || !tt ? plain(htmlOf(c)) : '', a = c.align || {}, k = SZK[c.size] || 1, lk = LHK[c.lh] || 1;
+  const ink = /^#[0-9a-f]{6}$/i.test(c.ink || '') ? c.ink : '#ffffff', fa = ` data-fx="${c.tfx || ''}" data-mo="${c.tmo || ''}"`;
+  const st = `${a.x != null ? `--dx:${+a.x || 0};--dy:${+a.y || 0};` : ''}--gk:${k};--glk:${lk};color:${ink};text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']}${c.bold ? ';font-weight:700' : ''};--tg:${PAL[parse(c)[0]][2]}`;
+  return `<section class="pg" data-i="0"><div class="tx${lumOf(ink) < .45 ? ' dk' : ''}" data-v="${a.v || 'b'}" style="${st}">${tt ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}<div class="body"${fa}>${esc(bd).replace(/\n/g, '<br>')}</div></div></section>`;
+}
+// 글이 바뀌면 글자 층만 다시 (빛 캔버스는 그대로)
+function syncText(el) {
+  const c = el._c, h = textHtml(c); if (h === el._th) return; el._th = h;
+  const pg = el.querySelector('.pg'), t = document.createElement('div'); t.innerHTML = h;
+  if (pg) pg.replaceWith(t.firstElementChild); else el.appendChild(t.firstElementChild);
+  el.classList.toggle('hast', !!el.querySelector('.ttl')); if (c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
+  if (c.bg?.vd) VSP = spdOf(c)[2];
+}
+// 제목이 길면 두 줄 안에 들어오게 줄여요 (최소 65%)
+function fitTitle(el) {
+  const t = el.querySelector('.ttl'); if (!t) return; t.style.fontSize = '';
+  const lh = parseFloat(getComputedStyle(t).lineHeight) || 1; let f = parseFloat(getComputedStyle(t).fontSize), f0 = f;
+  for (let i = 0; i < 6 && t.offsetHeight > lh * 2.2 && f > f0 * .65; i++) { f *= .9; t.style.fontSize = f + 'px'; }
 }
 
 // ── 한 장면 ────────────────────────────────────────────────
 // ph = 카드 크기로 맞춘 사진(또는 영상 장면) · 없으면 빛만
 function compose(g, W, H, c, ph, t) {
-  const [pi, mi] = parse(c), gm = geo(c), M = MIX[mi], ang = gm.a0 + gm.dir * t / TURN * Math.PI * 2;
+  const [pi, mi] = parse(c), gm = geo(c), M = MIX[mi], turn = c.vid ? VSP : spdOf(c)[2], ang = gm.a0 + (turn ? gm.dir * t / turn * Math.PI * 2 : 0);
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   glowAt(g, W, H, pi, gm, ang, GA);
   if (ph) {
@@ -129,7 +117,7 @@ function compose(g, W, H, c, ph, t) {
   }
 }
 
-// 영상: 장면마다 같은 빛을 섞는 필터 (100가지 이름 = 색 20 × 섞기 5). 글은 위 캔버스(.gtv)
+// 영상: 장면마다 같은 빛을 섞는 필터 (100가지 이름 = 색 20 × 섞기 5). 글은 위 글자 층
 const VO = document.createElement('canvas'), VC = VO.getContext('2d');
 PAL.forEach((_, p) => MIX.forEach((m, k) => addFilter(fid(p, k), { name: m[1], run: src => {
   const W = src.width, H = src.height; if (VO.width !== W || VO.height !== H) { VO.width = W; VO.height = H; }
@@ -137,34 +125,33 @@ PAL.forEach((_, p) => MIX.forEach((m, k) => addFilter(fid(p, k), { name: m[1], r
 } })));
 
 // ── 카드 ──────────────────────────────────────────────────
-const fontsOk = () => !document.fonts || document.fonts.check(`600 40px ${FONT}`, 'A가');
-const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null, document.fonts?.load(`600 40px ${FONT}`, '가A').catch(() => {}), document.fonts?.load(`500 40px ${FONT}`, '가A').catch(() => {})]);
-const ready = c => (!photoSrc(c) || load(photoSrc(c)).ok || load(photoSrc(c)).img.complete) && fontsOk();
+const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null]);
+const ready = c => !photoSrc(c) || load(photoSrc(c)).ok || load(photoSrc(c)).img.complete;
 const titleOf = c => String((c?.sample && EXT[c.seed]) || c?.title || '').replace(/\s+/g, ' ').trim();
 
 function glow(c) {
   const el = document.createElement('div'), ar = arOf(c);
-  el.className = 'cd cglw'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`;
-  el.innerHTML = `<canvas class="gcv" width="720" height="${Math.round(720 * ar)}"></canvas>${c.bg?.vd ? '<div class="gvb"><canvas class="bgv"></canvas></div><canvas class="gtv"></canvas>' : ''}`;
+  el.className = 'cd cglw mvx'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`; if (c.tmp) el.dataset.mp = c.tmp;
+  if (c.bg?.vd) VSP = spdOf(c)[2];
+  el.innerHTML = `<canvas class="gcv" width="720" height="${Math.round(720 * ar)}"></canvas>${c.bg?.vd ? '<div class="gvb"><canvas class="bgv"></canvas></div>' : ''}`;
+  syncText(el);
   if (ready(c)) paint(el); else need(c).then(() => { el._k = null; paint(el); });
   if (!c.bg?.vd) watch(el);
   return el;
 }
-const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.filter, c.seed, s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z, titleOf(c), c.html, c.size, c.lh, c.align?.h, c.align?.v, c.ink, fontsOk()]); };
+const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.filter, c.seed, s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z]); };
 // 사진 · 글 층은 바뀔 때만 다시, 장면은 빛 각도만 바꿔 그려요
 function layers(el) {
   const c = el._c, cv = el.querySelector('.gcv'), k = keyOf(el, cv);
   if (el._lk === k) return el._L;
   const s = photoSrc(c), o = s && load(s), W = cv.width, H = cv.height;
-  el._L = { ph: o?.ok && o.img.naturalWidth ? fitPhoto(o, W, H, c.bg) : null, tx: textLayer(W, H, titleOf(c), plain(htmlOf(c)), { size: c.size, lh: c.lh, h: c.align?.h, v: c.align?.v || 'b', ink: c.ink }) };
+  el._L = { ph: o?.ok && o.img.naturalWidth ? fitPhoto(o, W, H, c.bg) : null };
   el._lk = k; return el._L;
 }
 function paint(el, t = 0) {
   const cv = el.querySelector('.gcv'); if (!cv) return;
-  const L = layers(el), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now(), vid = !!el._c.bg?.vd;
-  compose(g, W, H, el._c, L.ph, t);
-  if (vid) { const tv = el.querySelector('.gtv'); if (tv) { if (tv.width !== W || tv.height !== H) { tv.width = W; tv.height = H; } const x = tv.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(L.tx, 0, 0); } }
-  else g.drawImage(L.tx, 0, 0);
+  const vid = !!el._c.bg?.vd, L = vid ? null : layers(el), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now();
+  if (!vid) compose(g, W, H, el._c, L.ph, t);
   el._ms = performance.now() - t0;
 }
 
@@ -179,6 +166,8 @@ function tick(now) {
       const on = !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
       if (!on) { if (el._t0) { el._t0 = 0; paint(el); } continue; }
       if (!el._t0) el._t0 = now;
+      if (!spdOf(el._c)[2] && el._t1) continue;   // 정지: 처음 장면 그대로
+      el._t1 = 1;
       paint(el, (now - el._t0) / 1000);
     }
   }
@@ -188,8 +177,9 @@ const watch = el => { LIVE.add(el); if (!raf) raf = requestAnimationFrame(tick);
 
 function fit(el, c0) {
   if (c0) el._c = c0;
+  syncText(el);
   const Wd = el.clientWidth; if (!Wd) return;
-  const ar = arOf(el._c); el.style.height = Wd * ar + 'px';
+  const ar = arOf(el._c); el.style.height = Wd * ar + 'px'; fitTitle(el);
   const cv = el.querySelector('.gcv'); if (!cv) return;
   const want = Math.min(1080, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
   if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) { cv.width = want; cv.height = Math.round(want * ar); }
@@ -228,6 +218,7 @@ export default {
   shuffle: c => { const [p, m] = parse(c); let n; do n = Math.floor(Math.random() * PAL.length); while (n === p); c.filter = fid(n, m); },
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
+  speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
   samplePh: SAMPLE_PH,
   noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; },
   tone: c => PAL[parse(c)[0]][2],
