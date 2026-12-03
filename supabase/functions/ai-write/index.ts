@@ -1,6 +1,6 @@
 // AI 글쓰기 (11-20, 11-27; v6 146차 = AI 시트 v:2): 키워드 · 주제 + 제목 문장 / 2줄 문장 / 5줄 문장 → 오늘 하루 일기처럼 쓴 글.
 // 앱 → 이 함수 → Gemini API. 키는 서버 설정(Secrets)의 GEMINI_API_KEY 에만 있어요 (앱 · 코드 · 대화에 없음).
-// 모델: GEMINI_MODELS 순서대로 (아래 handle 참고). 한도가 차거나 늦으면 다음 모델로. 모두 같은 키.
+// 모델: GEMINI_MODELS 순서대로 (아래 run 참고). 한도가 차거나 늦으면 다음 모델로. 모두 같은 키. 다 막히면 Cloudflare Llama (CF_ACCOUNT_ID · CF_AI_TOKEN)
 // 나중에 Claude 등으로 바꿀 때는 이 파일의 call() 한 곳만 바꿔요.
 // ⚠️ 무료 키는 구글이 입력 글을 서비스 개선에 쓸 수 있어요 → 시험용. 출시 전에 유료 키 또는 Claude로 (런치 체크리스트)
 // 하루 횟수 제한 · 유료 사용자만은 결제를 붙일 때 서버 표와 같이 넣어요 (지금은 시험 중이라 모두 열림)
@@ -125,6 +125,20 @@ async function call(deps: Deps, model: string, key: string, text: string, len: L
   return out ? { ok: true as const, text: out } : { ok: false as const, status: 502 };
 }
 
+// Cloudflare Workers AI (Llama). 글 내용은 남기지 않고 모델 · 상태만 기록
+async function callCf(deps: Deps, acc: string, tok: string, model: string, text: string, len: Len, asJson: boolean) {
+  const r = await deps.fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(acc)}/ai/run/${model}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` },
+    body: JSON.stringify({ messages: [{ role: 'user', content: text + (asJson ? '\n(JSON 하나만 출력)' : '') }], max_tokens: asJson ? 600 : len === 't' ? 256 : 1024, temperature: asJson ? .9 : 1 }),
+    signal: AbortSignal.timeout(25000),
+  });
+  console.log('ai-write', model, r.status);
+  if (!r.ok) return { ok: false as const, status: r.status };
+  const j = await r.json().catch(() => null);
+  const res = j?.result?.response, out = (typeof res === 'string' ? res : res != null ? JSON.stringify(res) : '').trim();
+  return out ? { ok: true as const, text: out } : { ok: false as const, status: 502 };
+}
+
 // 글 다듬기: 제목 · 따옴표 · 마크다운 · 이모지 빼고, 줄은 최대 빈 줄 하나
 export function tidy(s: string, design: boolean, len: Len = '2') {
   let t = s.replace(/\r/g, '').replace(/^#+\s.*\n+/, '').replace(/\*\*|__|`/g, '').replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
@@ -168,8 +182,11 @@ async function run(deps: Deps, key: string, text: string, len: Len, cors: Record
   // 11-20 시험: 무료 키에서 3.8 · 3.7 flash는 45초 넘게 답이 안 와요. 3.6 flash 2초 · 3 flash 1초 → 3.6이 1순위 (지금 되는 것 중 가장 좋은 것).
   // 순서: 3.6 flash → 3 flash → 3.1 flash lite → Gemma 4 31B (느려요, 생각 단계 때문에 15~40초). 서버 설정 GEMINI_MODELS로 바꿀 수 있어요 (쉼표로)
   // 149차 (11-27): 3.6 flash가 계속 10초 넘게 답이 없어서(매번 12초) 3 flash를 1순위로, 기다림 6초
-  const list = (deps.env('GEMINI_MODELS') || 'gemini-3-flash-preview,gemini-3.6-flash,gemini-3.1-flash-lite,gemma-4-31b-it').split(',').map(x => x.trim()).filter(Boolean);
-  const models = list.map(m => ({ m, ms: m.startsWith('gemma') ? 40000 : 6000 }));
+  // 173-4차 (12-04 앤드류: "AI가 작동돼야 해요, 무료로"): 무료 한도는 모델마다 따로라서 줄을 늘려요.
+  // flash(하루 20번, 빨라요) → flash lite 두 개(하루 500번씩) → Gemma 4(하루 1만 번대, 느려요) → 마지막 예비 = Cloudflare Workers AI Llama (구글 밖, 무료 하루 양 안에서만)
+  // 3.8 flash는 무료 키에서 45초 넘게 걸려서 빼요 (11-20 시험). 서버 설정 GEMINI_MODELS가 있으면 그 순서를 따라요
+  const list = (deps.env('GEMINI_MODELS') || 'gemini-3-flash-preview,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemma-4-31b-it').split(',').map(x => x.trim()).filter(Boolean);
+  const models = list.map(m => ({ m, ms: m.startsWith('gemma') ? 30000 : 6000 }));
   let last = 0;
   for (const { m, ms } of models) {
     try {
@@ -178,6 +195,16 @@ async function run(deps: Deps, key: string, text: string, len: Len, cors: Record
       last = r.status;
       if (r.status === 401 || r.status === 403) break;   // 키 문제는 다음 모델도 같아요
     } catch (e) { console.log('ai-write', m, 'error', String((e as Error)?.name || e)); last = 502; }
+  }
+  // 마지막 예비: Cloudflare Workers AI (서버 설정 CF_ACCOUNT_ID · CF_AI_TOKEN 이 있을 때만). 무료 플랜은 하루 양을 넘으면 요금 대신 거절해요
+  const acc = deps.env('CF_ACCOUNT_ID'), tok = deps.env('CF_AI_TOKEN');
+  if (acc && tok) {
+    const cm = deps.env('CF_AI_MODEL') || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    try {
+      const r = await callCf(deps, acc, tok, cm, text, len, asJson);
+      if (r.ok) { const out = done(r.text); if (out) return json({ ...out, model: cm }, 200, cors); last = 502; }
+      else last = r.status;
+    } catch (e) { console.log('ai-write', cm, 'error', String((e as Error)?.name || e)); last = 502; }
   }
   return json({ error: last === 429 ? 'busy' : 'upstream', status: last }, last === 429 ? 429 : 502, cors);
 }

@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '173-3', BUILD_TAG = '12-04 173-3차';
+const BUILD = '173-4', BUILD_TAG = '12-04 173-4차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3345,6 +3345,7 @@ function viewWrite({ fmt, id, like }) {
   }
   // 스타일 보기에서 카드를 끌면 사진이 따라 움직여요 (보일 부분 고르기). 남는 쪽(가로 · 세로)으로만 움직이고,
   // 가로로 남는 사진은 끝까지 간 뒤 더 밀면 옆 장으로 넘어가요
+  let efT = 0; const efFit = () => { if (efT) return; efT = requestAnimationFrame(() => { efT = 0; if (el) fitCard(el, vc()); }); };   // 173-4차 이펙트: 사진을 옮기는 동안 빛 캔버스를 다시 그려요
   function photoPan() {
     let d = null;
     stage.addEventListener('pointerdown', e => {
@@ -3369,10 +3370,12 @@ function viewWrite({ fmt, id, like }) {
       if (d.on !== 'y' && d.sx >= 2) { const v = d.x - dx / d.sx * 100; d.pb.x = clamp(v); d.over = v < 0 ? -v / 100 * d.sx : v > 100 ? -(v - 100) / 100 * d.sx : 0; }
       if (d.on !== 'x' && d.sy >= 2) d.pb.y = clamp(d.y - dy / d.sy * 100);
       $$('.bgi.ph', d.pg).forEach(bgi => { bgi.style.backgroundPosition = `${d.pb.x ?? 50}% ${d.pb.y ?? 50}%`; });
+      if (efS) efFit();
     }, { passive: false });
     const end = e => {
       if (!d) return; const x = d; d = null;
       if (!x.on) {
+        if (!rich) return;
         if (cap && e.type === 'pointerup') return caretEnd();   // 아트 · 포스터: 카드를 누르면 아래 칸으로
         if (x.mouse && e.type === 'pointerup') { const body = $('.body', x.pg), r = document.caretRangeFromPoint?.(e.clientX, e.clientY); body.focus(); if (r && body.contains(r.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
         return;
@@ -3380,7 +3383,7 @@ function viewWrite({ fmt, id, like }) {
       const t = x.over > 60 ? x.i - 1 : x.over < -60 ? x.i + 1 : -1;
       st.panJust = true; setTimeout(() => { st.panJust = false; }, 0);
       syncFirst(); push();
-      if (t >= 0 && t < card.pages.length) { st.pg = t; scrollToPage(t); }
+      if (t >= 0 && card.pages && t < card.pages.length) { st.pg = t; scrollToPage(t); }
     };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
     // 끄는 동안 카드가 옆으로 넘어가거나 글이 눌리지 않게
@@ -3442,7 +3445,7 @@ function viewWrite({ fmt, id, like }) {
     };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   }
-  if (rich) { textDrag(); photoPan(); photoPinch(); } else if (efS) textDrag();   // 173-3차 이펙트: 글 끌어서 옮기기
+  if (rich || efS) { textDrag(); photoPan(); photoPinch(); }   // 173-3 · 173-4차 이펙트: 글 끌어서 옮기기 · 사진 · 영상 옮기기 · 두 손가락 확대
   // 사진 칸 높이 (긴 장도 사진은 한 장 크기)
   function tileH(pg) { return $('.bgi.ph', pg)?.offsetHeight || pg.offsetHeight; }
   // 두 손가락으로 벌리면 사진 · 영상이 커져요 (꽉 채운 크기 ~ 2배). 줄이면 꽉 채운 크기까지. PC는 트랙패드 핀치(ctrl + 휠)
@@ -3454,6 +3457,7 @@ function viewWrite({ fmt, id, like }) {
       q.pb.z = Math.round(Math.max(1, Math.min(2, z)) * 100) / 100; if (q.pb.z === 1) delete q.pb.z;
       const css = zoomCss(q.pb, arOf(card)), bs = (/background-size:([^;]+)/.exec(css) || [])[1] || '';
       $$('.bgi.ph', q.pg).forEach(b => { b.style.backgroundSize = bs; });
+      if (efS) efFit();
       pop(`${zoomOf(q.pb).toFixed(1)}배`, null, '사진 크기');
     };
     stage.addEventListener('touchstart', e => {
@@ -3474,7 +3478,7 @@ function viewWrite({ fmt, id, like }) {
   }
   // 손가락 끌기를 브라우저가 가져가지 않게: 사진이 세로로 남으면 세로 끌기는 우리 몫(가로는 장 넘기기), 가로로 남으면 그 반대
   function panAxes() {
-    if (!rich || !el) return;
+    if (!(rich || efS) || !el) return;
     const style = !typingNow() && !st.panel;
     $$('.pg', el).forEach(pg => {
       const pb = ps(+pg.dataset.i).bg; let ta = '';
