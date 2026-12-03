@@ -2024,11 +2024,11 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '160.1', BUILD_TAG = '12-03 160-1차';
+const BUILD = '160.2', BUILD_TAG = '12-03 160-2차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
-  fetch('./version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v && v !== BUILD && !/^#\/(write|like)/.test(location.hash)) location.reload(); }).catch(() => {});
+  fetch('./version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => { v = v.trim(); if (v && v !== BUILD && !/^#\/(write|like)/.test(location.hash)) { let k = ''; try { k = sessionStorage.getItem('dz.rl') || ''; } catch {} if (k === v) return; try { sessionStorage.setItem('dz.rl', v); } catch {} location.reload(); } })   /* 160-2: 같은 버전으로는 한 번만 새로고침 (옛 파일이 남아 있으면 계속 새로고침되던 것) */.catch(() => {});
 };
 document.addEventListener('visibilitychange', checkVer); addEventListener('focus', checkVer);
 const whenOf = iso => { const d = iso.slice(0, 10), t = S.today(); if (d === t) return '오늘'; const y = new Date(t + 'T00:00:00'); y.setDate(y.getDate() - 1); return d === `${y.getFullYear()}-${p2(y.getMonth() + 1)}-${p2(y.getDate())}` ? '어제' : `${+d.slice(5, 7)}.${d.slice(8, 10)}`; };
