@@ -89,7 +89,7 @@ const PAL = ['#3fd35a', '#ff4d6d', '#ff6ad5', '#8a5cff', '#e8d84a', '#ff8a3d', '
 // 9:16 원본에서 카드(4:5)만큼 잘라 보여 주고, shift(0~1)로 장마다 아래로 옮겨가요. t = 초(0이면 멈춘 그림)
 const MAXR = 9;
 // 162차 (12-03 앤드류): AI 꾸미기 조절값 'k:v,k:v' (aiart.js). apP = 그림 값 P의 같은 이름 칸을 바꿔요 (P는 캐시라 복사본). v = 속도 배수 (drawCode)
-const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0']);
+const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form']);
 export const apKV = s => { if (!s || !String(s).includes(':')) return null; const o = {}; String(s).split(',').forEach(x => { const [k, v] = x.split(':'); if (k && Number.isFinite(+v)) o[k] = AP_INT.has(k) ? Math.round(+v) : +v; }); return Object.keys(o).length ? o : null; };
 const apP = (P, cv) => { const A = apKV(cv.dataset.ap); if (!A) return P; const o = Object.assign({}, P); for (const k in A) if (k !== 'v' && k in P) o[k] = A[k]; return o; };
 // 오로라 커튼 색 (162차, 처음엔 무지개 프리즘만): [이름, 색 가운데(색상환 0~1), 퍼짐, 위 바탕, 아래 바탕, 칩 미리보기 3]
@@ -609,7 +609,7 @@ function tunnelCpu(cv, P, pal, t) {
   g.restore();
 }
 function drawTunnel(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = tunnelOf(seed), pal = tunnelPal(seed, cv.dataset.pal), R = tuGl();
+  const W = cv.width, H = cv.height, P = apP(tunnelOf(seed), cv), pal = tunnelPal(seed, cv.dataset.pal), R = tuGl();
   if (!R) return tunnelCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 720 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = TUNNEL_PAL[pal];   // 움직일 땐 폭 720까지만
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -690,7 +690,7 @@ function eclipseCpu(cv, P, pal, t) {
   g.fillStyle = rg; g.beginPath(); g.arc(cx + dx, cy + dy, R1 * .78, 0, 6.2832); g.fill();
 }
 function drawEclipse(cv, seed, t, grainAmt) {
-  const W = cv.width, H = cv.height, P = eclipseOf(seed), pal = eclipsePal(seed, cv.dataset.pal), R = ecGl();
+  const W = cv.width, H = cv.height, P = apP(eclipseOf(seed), cv), pal = eclipsePal(seed, cv.dataset.pal), R = ecGl();
   if (!R) return eclipseCpu(cv, P, pal, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = ECLIPSE_PAL[pal];   // 움직일 땐 폭 540까지만 (번진 그림이라 충분)
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -1059,7 +1059,7 @@ function gbNoise() {   // 필름 노이즈 타일 (한 번만 만들어 깔아�
   x.putImageData(im, 0, 0); return (GB_NOISE = c);
 }
 function drawGband(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = gbandOf(seed), C = GBAND_PAL[gbandPal(seed, cv.dataset.pal)], light = gbandLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(gbandOf(seed), cv), C = GBAND_PAL[gbandPal(seed, cv.dataset.pal)], light = gbandLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const tall = H / W > 1.6, hy = H * P.hz - (tall ? .08 * W : 0), top = hy / H, bot = 1 - top, cw = W / P.n, ph = P.ph + P.dir * t / 12 * Math.PI * 2;
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   for (let i = 0; i < P.n; i++) {
@@ -1098,7 +1098,7 @@ const cbHull = P => { P = P.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]); 
 // 112차 (앤드류 T1): 원근 투영 + 끝이 있는 바닥 판. 카메라가 판 둘레를 30초에 한 바퀴 돌아 판 모서리와 공간이 같이 돌고, 큐브는 두 축으로 구르듯 돌며 떠 있어요.
 // 카메라 높이는 고정이라 바닥은 늘 아래 1/4 안 (글은 벽 위). 그림자는 빛 방향으로 판 위에 눕힌 모양을 흐리게
 function drawCube(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = cubeOf(seed), C = CUBE_PAL[cubePal(seed, cv.dataset.pal)], light = cubeLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(cubeOf(seed), cv), C = CUBE_PAL[cubePal(seed, cv.dataset.pal)], light = cubeLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const K = v => v.map(q => q * 255), wall = K(hx3(C[1])), floor = K(hx3(C[2])), cube = K(hx3(C[3])), mix = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k), css = (c, a = 1) => `rgba(${c.map(Math.round).join(',')},${a})`;
   const tall = H / W > 1.6, th = P.th + t / 30 * Math.PI * 2, rx = P.rx + t / 10 * Math.PI * 2, ry = P.ry + t / 10 * Math.PI, lift = t > 0 ? Math.sin(t / 10 * Math.PI * 4) * .18 : 0;
   const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
@@ -1139,10 +1139,10 @@ export const CCOMP_PAL = [   // [이름, 바탕, 다섯 색, 선 색]
 export const ccompPal = (seed, pal) => pal != null && CCOMP_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % CCOMP_PAL.length;
 export const ccompLight = (seed, pal) => { const [r, g, b] = hx3(CCOMP_PAL[ccompPal(seed, pal)][1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
 const ccompCache = new Map();
-function ccompOf(seed, asp) {   // 상자 배치는 격자 단위라 카드 비율마다 한 번만
-  const key = seed + ':' + asp.toFixed(2);
+function ccompOf(seed, asp, ap) {   // 상자 배치는 격자 단위라 카드 비율마다 한 번만 (163차: AI 칸 수 · 큰 상자도 같이)
+  const A = apKV(ap), key = seed + ':' + asp.toFixed(2) + (A ? '|' + ap : '');
   if (ccompCache.has(key)) return ccompCache.get(key);
-  const r = rng(seed ^ 0x7c0f), N = 12 + Math.floor(r() * 9), big = .4 + r() * .5, maxS = 2 + Math.floor(r() * 3), mixS = r(), M = Math.ceil(asp * (N - 1)) + 1;   // 앤드류 T7: 테두리 없이 격자를 카드보다 반 칸씩 크게 깔아 가장자리까지 꽉 채워요
+  const r = rng(seed ^ 0x7c0f), N0 = 12 + Math.floor(r() * 9), big0 = .4 + r() * .5, N = A && A.N ? A.N : N0, big = A && A.big != null ? A.big : big0, maxS = 2 + Math.floor(r() * 3), mixS = r(), M = Math.ceil(asp * (N - 1)) + 1;   // 앤드류 T7: 테두리 없이 격자를 카드보다 반 칸씩 크게 깔아 가장자리까지 꽉 채워요
   const occ = Array.from({ length: M }, () => Array(N).fill(false));
   const R = [], free = (i, j, w, h) => { if (i + w > N || j + h > M) return false; for (let y = j; y < j + h; y++) for (let x = i; x < i + w; x++) if (occ[y][x]) return false; return true; };
   const put = (i, j, w, h) => { for (let y = j; y < j + h; y++) for (let x = i; x < i + w; x++) occ[y][x] = R.length + 1; R.push({ i, j, w, h }); };
@@ -1159,7 +1159,7 @@ function ccompOf(seed, asp) {   // 상자 배치는 격자 단위라 카드 비�
   ccompCache.set(key, p); return p;
 }
 function drawCcomp(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = ccompOf(seed, H / W), C = CCOMP_PAL[ccompPal(seed, cv.dataset.pal)], light = ccompLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = ccompOf(seed, H / W, cv.dataset.ap), C = CCOMP_PAL[ccompPal(seed, cv.dataset.pal)], light = ccompLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const tall = H / W > 1.6, u = W / (P.N - 1), ox = -u / 2, oy = (H - P.M * u) / 2, CX = W / 2, CY = H / 2 - (tall ? .08 * W : 0), gp = u * .14, lw0 = Math.max(1, u * .06);
   const K = h => hx3(h).map(v => v * 255), BG = K(C[1]), PAL = C[2].map(K), LN = K(C[3]), mixA = light ? .9 : .78;
   const fade = (c, k) => { const gr = (c[0] + c[1] + c[2]) / 3; return `rgb(${c.map((v, i) => { v += (gr - v) * k * .7; return Math.round(v + (BG[i] - v) * k * mixA); }).join(',')})`; };   // 글 둘레: 채도 낮추고 바탕색 쪽으로
@@ -1213,7 +1213,7 @@ function bmodOf(seed) {
 }
 const BM_V = CB_V, BM_F = CB_F;
 function drawBmod(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = bmodOf(seed), C = BMOD_PAL[bmodPal(seed, cv.dataset.pal)], light = bmodLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(bmodOf(seed), cv), C = BMOD_PAL[bmodPal(seed, cv.dataset.pal)], light = bmodLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const K = h => hx3(h).map(v => v * 255), PAL = C[2].map(K), tall = H / W > 1.6, yaw = P.yaw + t / 40 * Math.PI * 2, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), S = W / (tall ? 3.6 : 4.2);
   const view = ([a, b, c]) => { const a1 = a * cy + c * sy, c1 = -a * sy + c * cy; return [a1, b * cp - c1 * sp, b * sp + c1 * cp]; };   // [화면 x, 화면 위, 깊이(클수록 앞)]
   const lo = light ? .52 : .05, hi = light ? .98 : .62;
@@ -1392,7 +1392,7 @@ function cityOf(seed) {
 }
 const CITY_F = [[[0, 2, 6, 4], [-1, 0, 0]], [[1, 3, 7, 5], [1, 0, 0]], [[0, 1, 5, 4], [0, -1, 0]], [[2, 3, 7, 6], [0, 1, 0]], [[0, 1, 3, 2], [0, 0, -1]], [[4, 5, 7, 6], [0, 0, 1]]];   // 꼭짓점 번호: 1=x, 2=y, 4=z
 function drawCity(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = cityOf(seed), E = CITY_PAL[cityPal(seed, cv.dataset.pal)], light = cityLight(seed, cv.dataset.pal), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(cityOf(seed), cv), E = CITY_PAL[cityPal(seed, cv.dataset.pal)], light = cityLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const bl = t > 0 ? (1 - Math.cos(t / 20 * Math.PI * 2)) / 2 : 0, hr = c => bl ? cityHue(c, bl * 50) : c;   // 색 블렌딩: 20초에 한 번 이웃 색 쪽으로 섞였다 돌아와요
   const fog = hr(hx3(E[1])), low = hr(hx3(E[2])), A = hr(hx3(E[3])), Bc = hr(hx3(E[4])), tall = H / W > 1.6;
   const lo = light ? .42 : .02, hi = light ? .98 : .76, ds = light ? .1 : .22;   // 카드 전체 채도 · 밝기 폭을 고르게 낮춰서 글이 읽혀요
@@ -1946,7 +1946,7 @@ function foldCpu(cv, P, E, t) {
   x.putImageData(im, 0, 0); const g = cv.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(sc, 0, 0, W, H);
 }
 function drawFold(cv, seed, t) {
-  const W = cv.width, H = cv.height, P = foldOf(seed), E = FOLD_PAL[foldPal(seed, cv.dataset.pal)], R = foGl();
+  const W = cv.width, H = cv.height, P = apP(foldOf(seed), cv), E = FOLD_PAL[foldPal(seed, cv.dataset.pal)], R = foGl();
   if (!R) return foldCpu(cv, P, E, t);
   const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 480 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 480까지만
   if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
@@ -2037,9 +2037,10 @@ function orbSprite(h) {
   [[0, 1], [.25, .75], [.5, .35], [.75, .1], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, `rgba(${R},${G},${B},${a})`)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   orbSpr.set(h, s); return s;
 }
-function orbOf(seed, asp) {
-  const key = seed + '|' + asp.toFixed(3); if (orbCache.has(key)) return orbCache.get(key);
+function orbOf(seed, asp, ap) {
+  const A = apKV(ap), key = seed + '|' + asp.toFixed(3) + (A ? '|' + ap : ''); if (orbCache.has(key)) return orbCache.get(key);
   const r = rng(seed ^ 0x0b5f3), T = 6.283, P = { form: Math.floor(r() * 4), n: 6 + Math.floor(r() * 9), sz: .8 + r() * .5, yaw: r() * T, q: [] };
+  if (A) { if (A.form != null) P.form = A.form; if (A.n) P.n = A.n; if (A.sz) P.sz = A.sz; }   // 163차: AI 꾸미기
   for (let i = 0; i < P.n; i++) {
     const a = r() * T, b = Math.acos(2 * r() - 1), ci = Math.floor(r() * 5), sp = r() * T, rad = .6 + r() * .7; let p;
     if (P.form === 0) p = [(r() * 2 - 1) * 1.1, (r() * 2 - 1) * asp, (r() * 2 - 1) * .8];
@@ -2053,7 +2054,7 @@ function orbOf(seed, asp) {
 }
 let orbCv = null;
 function drawOrb(cv, seed, t) {
-  const W = cv.width, H = cv.height, asp = H / W, P = orbOf(seed, asp), E = ORB_PAL[orbPal(seed, cv.dataset.pal)], light = !!E[4], x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, asp = H / W, P = orbOf(seed, asp, cv.dataset.ap), E = ORB_PAL[orbPal(seed, cv.dataset.pal)], light = !!E[4], x = cv.getContext('2d');
   const w = Math.max(40, Math.round(Math.min(W * .4, t > 0 ? 200 : 300))), h = Math.round(w * asp);
   if (!orbCv) orbCv = document.createElement('canvas'); if (orbCv.width !== w || orbCv.height !== h) { orbCv.width = w; orbCv.height = h; }
   const s = orbCv.getContext('2d'); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1;
@@ -2099,7 +2100,7 @@ function valleyOf(seed) {
   vaCache.set(seed, p); return p;
 }
 function drawValley(cv, seed, t) {
-  const W = cv.width, H = cv.height, P = valleyOf(seed), pi = valleyPal(seed, cv.dataset.pal), light = !!VALLEY_PAL[pi][4], x = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = apP(valleyOf(seed), cv), pi = valleyPal(seed, cv.dataset.pal), light = !!VALLEY_PAL[pi][4], x = cv.getContext('2d');
   const N = P.n, C = valleyRamp(pi, N + 2), ax = W * P.ax, ay = W * P.ay;
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   x.fillStyle = P.line ? (light ? C[0] : C[N + 1]) : C[0]; x.fillRect(0, 0, W, H);

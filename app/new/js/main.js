@@ -1005,7 +1005,7 @@ function viewSearch(fromPick) {
     words = mode ? [] : q.toLowerCase().split(/\s+/).filter(Boolean);
     let head = '', fmts = [], dq = null;
     if (mode?.k === 'place') found = mine.filter(c => (c.place || '').trim() === mode.v);
-    else if (mode?.k === 'fmt') { found = mine.filter(c => c.fmt === mode.v); fmts = [mode.v]; }
+    else if (mode?.k === 'fmt') { found = mine.filter(c => c.fmt === mode.v); fmts = T.TEMPLATES.filter(t => t.fmt === mode.v && !t.dummy).slice(0, 1); }
     else if (mode?.k === 'mark') found = mine.filter(c => c.mark);
     else {
       const hay = c => [flat(c), (c.memos || []).map(m => m.t).join(' '), c.place || '', T.labelOf(c) || '', c.date ? ymd(c.date) : ''].join(' ').toLowerCase();
@@ -1016,14 +1016,14 @@ function viewSearch(fromPick) {
         found = [...inR, ...mine.filter(c => !inDate(c, dq) && flat(c).toLowerCase().includes(q.toLowerCase()))];
         head = `${dq.label} · `;
       } else found = mine.filter(has);
-      fmts = ORDER.filter(f => { const h = `${FORMATS[f].name} ${LABEL[f]}`.toLowerCase(); return words.every(w => h.includes(w)); });
+      fmts = T.TEMPLATES.filter(t => !t.dummy && words.every(w => T.hit(t, w)));   // 163차: 예전 포맷 3개가 아니라 모든 템플릿 (이름 · 종류 · 태그)
     }
     // 포맷 줄: 최대 3줄, 더 있으면 더보기로 그 자리에서 펼침. 쓰기 아이콘을 누르면 그 포맷으로 쓰기
-    const fl = fmts.map(f => `<div class="fr" data-f="${f}"><div class="th"></div><div class="m"><b>${mode ? esc(FORMATS[f].name) : hl(FORMATS[f].name, words)}</b><small>${esc(LABEL[f].split(' · ')[0])}</small></div><button class="cb" data-a="use" aria-label="이 포맷으로 쓰기">${ic('pen')}</button></div>`);
+    const fl = fmts.map(t => `<div class="fr" data-f="${t.id}"><div class="th"></div><div class="m"><b>${mode ? esc(t.name) : hl(t.name, words)}</b><small>${esc(t.kind)}</small></div><button class="cb" data-a="use" aria-label="이 템플릿으로 쓰기">${ic('pen')}</button></div>`);
     body.innerHTML = `${fl.length ? `<div class="fgrp${fl.length > 3 ? ' fold' : ''}">${fl.join('')}${fl.length > 3 ? '<button class="fmore" data-a="fmore">더보기</button>' : ''}</div>` : ''}
       ${found.length ? `<p class="cnt">${head}내 카드 <b>${found.length}</b></p><div class="feed two sres"><div class="mc"></div><div class="mc"></div></div>`
         : `<div class="empty"><span class="i">${ic('search')}</span><b>찾는 카드가 없어요</b></div>`}`;
-    $$('.fr', body).forEach(r => { const f = r.dataset.f; mount($('.th', r), sampleCard(f, S.today())); $('[data-a=use]', r).onclick = () => go(`#/write/${f}`); });
+    $$('.fr', body).forEach(r => { const t = T.tpl(r.dataset.f); if (!t) return; mount($('.th', r), T.exCard(t, 0, true, newSeed())); $('[data-a=use]', r).onclick = () => go(`#/write/t-${t.id}`); });
     $('[data-a=fmore]', body)?.addEventListener('click', e => { const g = e.target.closest('.fgrp'), open = g.classList.toggle('open'); e.target.textContent = open ? '접기' : '더보기'; });
     shown = 0; more(dq);
   }
@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '162', BUILD_TAG = '12-03 162차';
+const BUILD = '163', BUILD_TAG = '12-03 163차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
