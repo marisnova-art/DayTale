@@ -93,7 +93,7 @@ function bgLayer(c, page, pages) {
     if (u && cb.vd) base += '<canvas class="bgv"></canvas>';   // 영상: 커버 위에서 재생 (재생 중인 카드만 그려요)
   }
   else if (b.img) base = `<div class="bgi" style="background-image:url(${b.img});background-position:50% ${Math.round(shift * 100)}%"></div>`;
-  else if (b.code) base = `<canvas class="bgc" data-code="${b.code}" data-seed="${cb.seed || 1}" data-shift="${shift}"${cb.pal != null ? ` data-pal="${cb.pal}"` : ''}${b.code === 'glyph' ? ` data-lt="${glyphLetters(cardText(c)).join('')}"` : ''}${cb.grain === false ? ' data-gr="0"' : ''}></canvas>`;
+  else if (b.code) base = `<canvas class="bgc" data-code="${b.code}" data-seed="${cb.seed || 1}" data-shift="${shift}"${cb.pal != null ? ` data-pal="${cb.pal}"` : ''}${cb.ap ? ` data-ap="${cb.ap}"` : ''}${b.code === 'glyph' ? ` data-lt="${glyphLetters(cardText(c)).join('')}"` : ''}${cb.grain === false ? ' data-gr="0"' : ''}></canvas>`;
   else base = `<div class="bgi" style="background:${b.css}"></div>${grainLayer(cb)}`;   // 색 배경도 노이즈 (사진은 사진에 구워 넣어요)
   const gfx = b.photo && GRAPHIC.has(c.filter) && cb?.dim !== 'light' ? '<div class="dimL" style="background:rgba(0,0,0,.18)"></div>' : '';   // 그래픽 필터는 점이 굵어 글 뒤를 조금 더
   const ex = EXTRA[dimLv(cb?.dim)];
@@ -171,7 +171,7 @@ function text(c, { edit = false } = {}) {
   // 157차 (앤드류): 효과 · 모션은 아트와 기본 글쓰기가 같은 방식. 제목과 내용이 같은 효과 · 모션 (제목 먼저, 내용 0.3초 뒤) + 재생 방식 data-mp
   const mov = capc || !!c.grp, fa = mov ? ` data-fx="${capc ? tfxOf(c) : c.tfx || ''}" data-mo="${capc ? tmoOf(c) : c.tmo || ''}"` : '';
   el.classList.toggle('mvx', mov); if (mov && c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
-  el.classList.toggle('hast', !!tt); el.classList.toggle('non', non);
+  el.classList.toggle('hast', !!tt); el.classList.toggle('non', non); el.classList.toggle('bigt', c.fmt !== 'text' && non);   // 161차: 아트 단계 쓰기 = 제목만 카드에 크게
   el.innerHTML = pages.map((h, i) => {
     const { html, ink, bink } = bgLayer(c, i, pages.length);
     const date = info ? `<div class="dt ${dp === 'top' ? 'dup' : 'ddn'}" style="text-align:${dhOf(c)};font-size:${dl}cqw;font-family:${ff}${ls}">${info}</div>` : '';   // 날짜 줄도 카드 글꼴 · 글자 크기를 따라가요 (글꼴마다 크기 보정)
@@ -224,8 +224,8 @@ function photoTiles(pg, tx) {
   });
 }
 // 148차: 제목글을 가장 긴 줄이 글 칸 폭의 약 75%가 되게 키워요 (고른 크기가 기준, 최대 2.4배). 넘치면 줄여서 늘 한 장
-function bigTitle(tx, over) {
-  const body = tx.querySelector('.body'); if (!body || !body.textContent.trim()) return;
+function bigTitle(tx, over, node) {
+  const body = node || tx.querySelector('.body'); if (!body || !body.textContent.trim()) return;
   const base = parseFloat(getComputedStyle(tx).fontSize) || 0, room = tx.clientWidth - parseFloat(getComputedStyle(tx).paddingLeft) - parseFloat(getComputedStyle(tx).paddingRight);
   if (!base || room <= 0) return;
   const widest = () => { const r = document.createRange(); r.selectNodeContents(body); const rows = new Map(); for (const q of r.getClientRects()) { if (q.width < 1) continue; const k = Math.round(q.top); rows.set(k, (rows.get(k) || 0) + q.width); } return Math.max(0, ...rows.values()); };
@@ -249,6 +249,7 @@ function fitText(el, c) {
     // 글자 크기는 고른 그대로(중간 = 카드 폭의 6%). 저절로 줄이지 않고, 넘치면 장이 길어져 저장할 때 나뉘어요
     tx.style.fontSize = px((+tx.dataset.sz || 65) * (+tx.dataset.k || 1));
     if (el.classList.contains('capc')) bigTitle(tx, over);
+    else if (el.classList.contains('bigt')) bigTitle(tx, over, tx.querySelector('.ttl'));
     if (over()) pg.classList.add('long');
     tx.style.justifyContent = jc;
     photoTiles(pg, tx);
@@ -330,7 +331,7 @@ export function fitCard(el, c) { if (!el.classList.contains("wait")) FORMATS[c.f
 // 줄(div·h2·h3·li)과 <br>은 줄바꿈으로: 요약 글에서 줄끼리 붙지 않게
 const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<br\s*\/?>|<\/(div|h2|h3|li|p)>/gi, m => m + '\n'); return d.textContent; };
 // 146차 (11-27 앤드류): 아트 · 포스터 = 카드엔 제목글만, 내용글 · 좋은글은 카드 아래 (저장 이미지엔 카드만). 디자인 · 기본은 지금처럼 글이 카드에
-export const isCap = c => !!c && c.fmt !== 'text' && (Array.isArray(c.pages) || c.fmt === 'mag');
+export const isCap = c => !!c && c.fmt !== 'text' && !c.grp && (Array.isArray(c.pages) || c.fmt === 'mag');   // 161차: 단계 쓰기 아트(grp)는 기본 글쓰기처럼 제목 · 내용
 export const capOn = c => isCap(c) && (!!c.cap || c.note != null || !!c.quote);   // 새 방식으로 쓴 카드 (예전 카드는 카드 글을 그대로 아래에)
 // 148차 (11-27 앤드류): 아트 제목글 효과 12 · 모션 12. 은은하게 · 튀지 않게. 틀마다 기본 조합, 셔플이 바꿔요 (고른 뒤엔 그대로).
 // 모션은 홈 가운데 카드(.fi.play)와 쓰기메인에서만 움직이고, 저장 이미지는 다 나타난 모습

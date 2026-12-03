@@ -110,10 +110,11 @@ export function parse2(raw: string, o: { body: number; head: Head }) {
   return { body, head };
 }
 
-async function call(deps: Deps, model: string, key: string, text: string, len: Len, ms: number) {
+async function call(deps: Deps, model: string, key: string, text: string, len: Len, ms: number, asJson = false) {
   const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: 1.05, maxOutputTokens: model.startsWith('gemma') ? 4096 : len === 't' ? 256 : 1024,
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: asJson ? .9 : 1.05, maxOutputTokens: model.startsWith('gemma') ? 4096 : asJson ? 600 : len === 't' ? 256 : 1024,
+      ...(asJson && model.startsWith('gemini') ? { responseMimeType: 'application/json' } : {}),
       ...(model.startsWith('gemini') ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } }),   // 일기 한 편엔 생각 단계가 필요 없어요 (빠르고 싸게)
     signal: AbortSignal.timeout(ms),   // 정해 둔 시간 안에 답이 없으면 다음 모델로
   });
@@ -140,6 +141,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405, cors);
   let b: any; try { b = await req.json(); } catch { return json({ error: 'bad_json' }, 400, cors); }
   const one = (v: unknown, n: number) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  if (b?.v === 3) {   // 161차 AI 꾸미기: 템플릿 조절값 고르기 (그리기는 앱 코드)
+    const key = deps.env('GEMINI_API_KEY'); if (!key) return json({ error: 'no_key' }, 503, cors);
+    const D = designIn(b, one);
+    return run(deps, key, designPrompt(D), 't', cors, t => { const d = designOut(t, D); return d ? { design: d } : null; }, true);
+  }
   if (b?.v === 2) {   // 146차 AI 시트
     const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).slice(0, n).map((x: unknown) => one(x, 20)).filter(Boolean);
     const tp = b?.tpl && typeof b.tpl === 'object' ? { name: one(b.tpl.name, 30), kind: one(b.tpl.kind, 10), desc: one(b.tpl.desc, 200), tags: list(b.tpl.tags, 6), words: list(b.tpl.words, 8) } : undefined;
@@ -158,7 +164,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   return run(deps, key, text, len, cors, t => ({ text: tidy(t, design, len) }));
 }
 
-async function run(deps: Deps, key: string, text: string, len: Len, cors: Record<string, string>, done: (t: string) => Record<string, unknown> | null) {
+async function run(deps: Deps, key: string, text: string, len: Len, cors: Record<string, string>, done: (t: string) => Record<string, unknown> | null, asJson = false) {
   // 11-20 시험: 무료 키에서 3.8 · 3.7 flash는 45초 넘게 답이 안 와요. 3.6 flash 2초 · 3 flash 1초 → 3.6이 1순위 (지금 되는 것 중 가장 좋은 것).
   // 순서: 3.6 flash → 3 flash → 3.1 flash lite → Gemma 4 31B (느려요, 생각 단계 때문에 15~40초). 서버 설정 GEMINI_MODELS로 바꿀 수 있어요 (쉼표로)
   // 149차 (11-27): 3.6 flash가 계속 10초 넘게 답이 없어서(매번 12초) 3 flash를 1순위로, 기다림 6초
@@ -167,13 +173,59 @@ async function run(deps: Deps, key: string, text: string, len: Len, cors: Record
   let last = 0;
   for (const { m, ms } of models) {
     try {
-      const r = await call(deps, m, key, text, len, ms);
+      const r = await call(deps, m, key, text, len, ms, asJson);
       if (r.ok) { const out = done(r.text); if (out) return json({ ...out, model: m }, 200, cors); last = 502; continue; }
       last = r.status;
       if (r.status === 401 || r.status === 403) break;   // 키 문제는 다음 모델도 같아요
     } catch (e) { console.log('ai-write', m, 'error', String((e as Error)?.name || e)); last = 502; }
   }
   return json({ error: last === 429 ? 'busy' : 'upstream', status: last }, last === 429 ? 429 : 502, cors);
+}
+// ── 161차 (12-03 앤드류): AI 꾸미기. 사용자 글 · 감성 · 템플릿 낱말 → 색 번호 · 조절값 · 모션 · 효과 · 정렬 (JSON). 범위는 앱이 보내고, 앱이 한 번 더 잘라요
+type Dz = { lang: string; text: string; mood: string; tpl: { name: string; desc: string; words: string[] }; parts: string[]; pal: string[]; params: { k: string; name: string; min: number; max: number; desc: string }[]; motions: { id: string; name: string }[]; effects: { id: string; name: string }[]; prev: string[]; cur: Record<string, unknown> };
+function designIn(b: any, one: (v: unknown, n: number) => string): Dz {
+  const arr = (v: unknown, n: number) => (Array.isArray(v) ? v : []).slice(0, n);
+  const num = (v: unknown) => Number.isFinite(+(v as number)) ? +(v as number) : 0;
+  return {
+    lang: LANG[b?.lang] ? b.lang : 'ko', text: one(b?.text, 600), mood: one(b?.mood, 20),
+    tpl: { name: one(b?.tpl?.name, 30), desc: one(b?.tpl?.desc, 200), words: arr(b?.tpl?.words, 8).map((x: unknown) => one(x, 20)).filter(Boolean) },
+    parts: arr(b?.parts, 4).map((x: unknown) => one(x, 10)).filter((x: string) => ['color', 'motion', 'layout', 'effect'].includes(x)),
+    pal: arr(b?.pal, 24).map((x: unknown) => one(x, 20)),
+    params: arr(b?.params, 8).map((x: any) => ({ k: one(x?.k, 4), name: one(x?.name, 20), min: num(x?.min), max: num(x?.max), desc: one(x?.desc, 60) })).filter((x: any) => x.k && x.max > x.min),
+    motions: arr(b?.motions, 20).map((x: any) => ({ id: one(x?.id, 12), name: one(x?.name, 20) })).filter((x: any) => x.id),
+    effects: arr(b?.effects, 20).map((x: any) => ({ id: one(x?.id, 12), name: one(x?.name, 20) })),
+    prev: arr(b?.prev, 3).map((x: unknown) => one(x, 200)), cur: typeof b?.cur === 'object' && b.cur ? b.cur : {},
+  };
+}
+export function designPrompt(D: Dz) {
+  const want = D.parts.length ? D.parts : ['color', 'motion', 'layout', 'effect'];
+  return [
+    `너는 일기 카드 앱의 아트 디렉터야. 아래 글을 읽고, '${D.tpl.name}' 아트 카드가 그 글의 분위기를 가장 잘 담도록 값을 골라 줘.`,
+    D.tpl.desc ? `템플릿 느낌: ${D.tpl.desc}` : '', D.tpl.words.length ? `템플릿 낱말: ${D.tpl.words.join(', ')}` : '',
+    `사용자 글: ${D.text || '(비어 있음 → 템플릿 낱말과 감성으로)'}`, D.mood ? `사용자가 고른 감성(가장 먼저 반영): ${D.mood}` : '',
+    `바꿀 것: ${want.join(', ')} (나머지는 지금 값 그대로 두려면 null)`,
+    want.includes('color') ? `색 팔레트 (번호: 이름): ${D.pal.map((n, i) => `${i}: ${n}`).join(' / ')}` : '',
+    (want.includes('layout') || want.includes('motion')) ? `조절값 (범위 안의 숫자): ${D.params.map(p => `${p.k} = ${p.name} [${p.min}~${p.max}] ${p.desc}`).join(' / ')}. 구도(layout)는 s를 뺀 값, 모션(motion)은 s(속도)` : '',
+    want.includes('motion') ? `글 모션 id: ${D.motions.map(m => `${m.id}(${m.name})`).join(', ')}` : '',
+    want.includes('effect') ? `글 효과 id: ${D.effects.map(m => `${m.id || '""'}(${m.name})`).join(', ')}` : '',
+    want.includes('layout') ? '글 정렬 align: h = l|c|r, v = t|m|b' : '',
+    `지금 값: ${JSON.stringify(D.cur).slice(0, 200)}`,
+    D.prev.length ? `앞서 고른 것과 확실히 다르게: ${D.prev.join(' | ')}` : '',
+    '고요한 글은 느리고 잔잔하게, 설레거나 경쾌한 글은 밝고 빠르게. 글자가 잘 읽히게 (어두운 바탕엔 밝은 글, 너무 화려한 조합은 피하기).',
+    `JSON 하나만, 다른 말 없이: {"pal": 번호|null, "params": {"키": 숫자}|null, "tmo": "id"|null, "tfx": "id"|null, "align": {"h":"","v":""}|null, "why": "${LANG[D.lang]}로 12자 이내 한 줄 이유"}`,
+  ].filter(Boolean).join('\n');
+}
+export function designOut(raw: string, D: Dz) {
+  let j: any; try { j = JSON.parse(raw.replace(/^```(json)?|```$/g, '').trim()); } catch { const m = raw.match(/\{[\s\S]*\}/); if (!m) return null; try { j = JSON.parse(m[0]); } catch { return null; } }
+  if (!j || typeof j !== 'object') return null;
+  const out: Record<string, unknown> = {};
+  if (Number.isInteger(j.pal) && j.pal >= 0 && j.pal < D.pal.length) out.pal = j.pal;
+  if (j.params && typeof j.params === 'object') { const P: Record<string, number> = {}; for (const p of D.params) { const v = +j.params[p.k]; if (Number.isFinite(v)) P[p.k] = Math.min(p.max, Math.max(p.min, v)); } if (Object.keys(P).length) out.params = P; }
+  if (typeof j.tmo === 'string' && D.motions.some(m => m.id === j.tmo)) out.tmo = j.tmo;
+  if (typeof j.tfx === 'string' && D.effects.some(m => m.id === j.tfx)) out.tfx = j.tfx;
+  if (j.align && ['l', 'c', 'r'].includes(j.align.h) && ['t', 'm', 'b'].includes(j.align.v)) out.align = { h: j.align.h, v: j.align.v };
+  if (typeof j.why === 'string') out.why = j.why.slice(0, 30);
+  return Object.keys(out).length ? out : null;
 }
 const json = (b: unknown, status: number, h: Record<string, string>) => new Response(JSON.stringify(b), { status, headers: { ...h, 'content-type': 'application/json', 'cache-control': 'no-store' } });
 

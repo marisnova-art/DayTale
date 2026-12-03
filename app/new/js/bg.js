@@ -1590,19 +1590,25 @@ export const LIQUID_PAL = [   // [이름, 바탕, 색 3, 밝은 바탕?]
 export const liquidPal = (seed, pal) => pal != null && LIQUID_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % LIQUID_PAL.length;
 export const liquidLight = (seed, pal) => !!LIQUID_PAL[liquidPal(seed, pal)][3];
 const liquidCache = new Map();
-function liquidOf(seed) {
-  if (liquidCache.has(seed)) return liquidCache.get(seed);
-  const r = rng(seed ^ 0x51d7), n = 26 + Math.floor(r() * 26), big = .9 + r() * .6, p = { wp: .1 + r() * .1, fs: 1.6 + r() * 1.4, s: Math.floor(r() * 1e5), O: [] };
+// 161차 (12-03 앤드류): AI 꾸미기 조절값 ap = '흐름,크기감,개수,방울 크기,속도' (비면 씨앗대로). 범위는 aiart.js
+export const apOf = s => { const a = String(s || '').split(',').map(Number); return a.length === 5 && a.every(Number.isFinite) ? a : null; };
+function liquidOf(seed, ap) {
+  const A = apOf(ap), key = A ? seed + '|' + A.join(',') : seed;
+  if (liquidCache.has(key)) return liquidCache.get(key);
+  const r = rng(seed ^ 0x51d7), n0 = 26 + Math.floor(r() * 26), big0 = .9 + r() * .6, p = { wp: .1 + r() * .1, fs: 1.6 + r() * 1.4, s: Math.floor(r() * 1e5), O: [], sp: 1 };
+  if (A) { p.wp = A[0]; p.fs = A[1]; p.sp = A[4]; }
+  const n = A ? Math.round(A[2]) : n0, big = A ? A[3] : big0;
   for (let i = 0; i < n; i++) p.O.push({ x: r(), y: r(), dx: (r() - .5) * .3, dy: (r() - .5) * .3, R: (.08 + r() ** 1.6 * .3) * big, ci: Math.floor(r() * 3), hi: r() < .5, cj: Math.floor(r() * 2), rad: r() < .6, ex: .7 + r() * .6, rot: r() * 3.14 });
   if (liquidCache.size > 60) liquidCache.delete(liquidCache.keys().next().value);
-  liquidCache.set(seed, p); return p;
+  liquidCache.set(key, p); return p;
 }
 const lqH = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const lqN = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = lqH(xi, yi, s), b = lqH(xi + 1, yi, s), c = lqH(xi, yi + 1, s), d = lqH(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 const lqF = (x, y, s) => lqN(x, y, s) * .6 + lqN(x * 2.03 + 3, y * 2.03 + 7, s + 1) * .28 + lqN(x * 4.1 + 11, y * 4.1 + 5, s + 2) * .12;
 let lqSrc = null, lqOut = null;
 function drawLiquid(cv, seed, t, grain) {
-  const W = cv.width, H = cv.height, P = liquidOf(seed), E = LIQUID_PAL[liquidPal(seed, cv.dataset.pal)], light = !!E[3];
+  const W = cv.width, H = cv.height, P = liquidOf(seed, cv.dataset.ap), E = LIQUID_PAL[liquidPal(seed, cv.dataset.pal)], light = !!E[3];
+  t *= P.sp;   // 161차: 속도
   const cap = c => { const L = .3 * c[0] + .59 * c[1] + .11 * c[2], k = light ? Math.min(1, .3 / Math.max(.01, 1 - L)) : Math.min(1, .52 / Math.max(.01, L)); return c.map(v => light ? 1 - (1 - v) * k : v * k); };   // 채도는 그대로, 너무 밝은 색만 한 단계 진하게
   const C = E[2].map(h => cap(hx3(h))), rgb = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`, mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   // 1) 그라데이션 원을 흩뿌린 바탕 그림
