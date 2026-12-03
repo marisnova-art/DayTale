@@ -205,7 +205,7 @@ const titleOf = c => (c?.title ?? 'Film Vibes').replace(/\s+/g, ' ').trim();
 
 // ── 카드 캔버스 그리기 ────────────────────────────────────────
 // o = { title, body, text: 글도 그릴지 }
-function paint(cv, c, o) {
+function paint(cv, c, o, tv) {   // tv: 영상 카드는 제목을 영상 위 캔버스(.mtv)에 따로 (166-2차)
   const k = cv.width / W, ctx = cv.getContext('2d'), L = LAYOUTS[layoutOf(c)], lk = lookOf(c), s = photoSrc(c), pim = s && load(s).img;
   ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.drawImage(FR().img, 0, 0, cv.width, cv.height);
@@ -230,12 +230,15 @@ function paint(cv, c, o) {
     if (g.width !== cv.width || g.height !== cv.height) { g.width = cv.width; g.height = cv.height; }
     gl.viewport(0, 0, g.width, g.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     mesh(src, L.photo, crop, look, (c.seed || 1) % 1000);
-    if (tcv) mesh(tcv, L.title, [0, 0, 1, 1], null, 0, 10);
+    if (tcv && !tv) mesh(tcv, L.title, [0, 0, 1, 1], null, 0, 10);
     if (bcv) mesh(bcv, L.body, [0, 0, 1, 1], null, 0, 10);
     ctx.drawImage(g, 0, 0);
+    if (tv) { tv.width = cv.width; tv.height = cv.height; const tx = tv.getContext('2d'); tx.clearRect(0, 0, tv.width, tv.height);
+      if (tcv) { gl.clear(gl.COLOR_BUFFER_BIT); mesh(tcv, L.title, [0, 0, 1, 1], null, 0, 10); tx.drawImage(g, 0, 0); } }
   } else {   // 그래픽 칩이 없으면: 휘어짐 · 보정 없이 자리에 그대로
+    if (tv) { tv.width = cv.width; tv.height = cv.height; tv.getContext('2d').clearRect(0, 0, tv.width, tv.height); }
     [[src, L.photo, crop], [tcv, L.title], [bcv, L.body]].forEach(([im, r, cr]) => {
-      if (!im) return; const q = quad(r), [fw, fh] = flat(r), iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cc = cr || [0, 0, 1, 1];
+      if (!im) return; const ctx = tv && im === tcv ? tv.getContext('2d') : cv.getContext('2d'); const q = quad(r), [fw, fh] = flat(r), iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cc = cr || [0, 0, 1, 1];
       ctx.drawImage(im, cc[0] * iw, cc[1] * ih, cc[2] * iw, cc[3] * ih, q[0][0] * k, q[0][1] * k, fw * k, fh * k);
     });
   }
@@ -259,14 +262,15 @@ function mag(c, { edit = false } = {}) {
   const L = LAYOUTS[layoutOf(c)], b = c.bg, has = !!photoSrc(c), html = soft(htmlOf(c), edit), [pw, ph] = flat(L.photo);
   el.style.setProperty('--ink', inkOf(c));
   el.innerHTML = `<canvas class="mcv" width="720" height="900"></canvas>
-    ${b?.vd ? `<div class="mvb" data-ar="${(ph / pw).toFixed(4)}"><canvas class="bgv"></canvas></div><img class="msh" src="${U('./shade.webp')}" alt="">` : ''}
+    ${b?.vd ? `<div class="mvb" data-ar="${(ph / pw).toFixed(4)}"><canvas class="bgv"></canvas></div><img class="msh" src="${U('./shade.webp')}" alt=""><canvas class="mtv"></canvas>` : ''}
     ${edit ? `<div class="mf mb body" contenteditable="true" spellcheck="false" data-ph="오늘 하루를 짧게 써 보세요">${html}</div>
     <div class="mf mt body" data-f="title" contenteditable="true" spellcheck="false" autocapitalize="off" enterkeyhint="done" data-ph="제목 두 단어">${esc(c.title ?? '')}</div>
     ${has ? '' : `<button class="phadd mpa" aria-label="사진 · 영상">${ic('plus')}<span>사진 · 영상</span></button>`}` : ''}`;
   if (edit) el.querySelector('.mt').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });   // 제목은 한 줄
   const cv = el.querySelector('.mcv');
-  const go = () => { if (el._k == null) { el._k = key(el); paint(cv, c, txt(el)); } };
-  if (ready(c)) go(); else need(c).then(() => { el._k = key(el); paint(cv, el._c, txt(el)); });
+  const tv = el.querySelector('.mtv');
+  const go = () => { if (el._k == null) { el._k = key(el); paint(cv, c, txt(el), tv); } };
+  if (ready(c)) go(); else need(c).then(() => { el._k = key(el); paint(cv, el._c, txt(el), tv); });
   return el;
 }
 // 지금 그릴 글: 쓰는 중이면 글 칸에서 (키보드 쓰기에선 글 칸이 보이고 캔버스 글은 빼요)
@@ -293,7 +297,7 @@ function fit(el, c0) {
   const sh = el.querySelector('.msh'); if (sh) sh.style.clipPath = `polygon(${quad(L.photo).map(([x, y]) => `${(x * s).toFixed(1)}px ${(y * s).toFixed(1)}px`).join(',')})`;
   const pa = el.querySelector('.mpa'); if (pa) { const q = quad(L.photo); pa.style.left = (q[0][0] + q[2][0]) / 2 * s + 'px'; pa.style.top = (q[0][1] + q[2][1]) / 2 * s + 'px'; }
   const k = key(el);
-  if (k !== el._k && ready(c)) { el._k = k; paint(cv, c, txt(el)); }
+  if (k !== el._k && ready(c)) { el._k = k; paint(cv, c, txt(el), el.querySelector('.mtv')); }
 }
 
 // 룩 줄 미리보기: 내 사진(없으면 기본 사진)을 그 룩으로 (작은 정사각형)

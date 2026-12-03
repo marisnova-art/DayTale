@@ -3,6 +3,7 @@
 .cd.cmag .mcv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .cd.cmag .mvb { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; pointer-events: none; }
 .cd.cmag .mvb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.cmag .mtv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }   /* 166-2차: 영상 위 제목 */
 .cd.cmag .msh { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }
 /* 글 칸: 종이 위 자리 그대로 (matrix3d). 키보드를 내리면 글자는 캔버스가 그리고 칸은 투명하게 (눌러서 쓰기만) */
 .cd.cmag .mf { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-sizing: border-box; margin: 0; padding: 0; min-height: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; }
