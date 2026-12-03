@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL } from './bg.js';
+import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -269,6 +269,16 @@ export const AIART = {
     scenes: [
       ['심해', '심해색, 크게, 느리게'], ['숲', '숲색, 보통'], ['노을', '노을색, 잘게'], ['자두', '자두색, 색 뒤집기'],
       ['금빛 자수', '금빛, 잘게 여러 번'], ['밤하늘', '밤하늘색, 크게'], ['종이', '종이색, 보통, 아주 느리게'], ['먹', '먹색, 크게, 가장 느리게'],
+    ],
+  },
+  // ── 167차: 그라데이션 셰이프 ──
+  gshape: {
+    kv: true, pal: nm(GSHAPE_PAL),
+    params: [['sh', '도형 (0 원 · 1 사각 · 2 육각 · 3 삼각 · 4 별 · 5 꽃 · 6 마름모 · 7 둥근 사각 · 8 섞기)', 0, 8, '도형 모양이 통째로 바뀌어요', 1], ['gm', '그라데이션 (0 원 · 1 줄 · 2 회오리 · 3 섞기)', 0, 3, '도형 안 무늬 모양', 1],
+      ['n', '도형 수', 3, 7, '적으면 큼직하게, 많으면 촘촘히 겹쳐요', 1], ['reps', '무늬 겹 수', 1, 4, '1이면 부드럽게, 높으면 쨍한 줄무늬', 1], ['sz', '도형 크기', .7, 1.3, '작으면 바탕이 보이고, 크면 꽉 차요'], V],
+    scenes: [
+      ['네온 파티', '네온 캔디색, 원 그라데이션, 무늬 겹 많이, 빠르게'], ['레몬 여름', '레몬색, 육각, 줄 그라데이션'], ['노을', '선셋색, 원 그라데이션, 부드럽게'], ['깊은 바다', '딥 오션색, 원, 느리게'],
+      ['팝 축제', '진한 색, 섞기 도형, 회오리'], ['파스텔', '피치 라일락색, 둥근 사각, 무늬 1겹'], ['옵아트', '무늬 겹 최대, 원 그라데이션, 사각'], ['고요', '도형 적게, 크게, 가장 느리게'],
     ],
   },
   // ── 166차: 포스터 · 필름 바이브 (사진은 그대로, 룩 · 배치 · 제목 색만) ──

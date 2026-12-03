@@ -33,6 +33,7 @@ export const PAID = [
   { id: 'stars', img: './bg/stars.webp', tone: '#3a3f7a', ink: '#F3E6C8', dim: ['center', '0,0,0', .55] },
   { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
+  { id: 'gshape', code: 'gshape', tone: '#8338EC', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 그라데이션 셰이프 (167차)
   { id: 'glyph', code: 'glyph', tone: '#5c4a9c', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 글리프 콜라주 (143차): 글자색은 바탕 밝기로 (formats.js)
   { id: 'valley', code: 'valley', tone: '#2A6AC0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 앱스트랙트 밸리 (132차): 글자색은 바탕 밝기로 (formats.js)
   { id: 'orb', code: 'orb', tone: '#2FB86A', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 루미너스 스피어 (131차): 글자색은 바탕 밝기로 (formats.js)
@@ -89,7 +90,7 @@ const PAL = ['#3fd35a', '#ff4d6d', '#ff6ad5', '#8a5cff', '#e8d84a', '#ff8a3d', '
 // 9:16 원본에서 카드(4:5)만큼 잘라 보여 주고, shift(0~1)로 장마다 아래로 옮겨가요. t = 초(0이면 멈춘 그림)
 const MAXR = 9;
 // 162차 (12-03 앤드류): AI 꾸미기 조절값 'k:v,k:v' (aiart.js). apP = 그림 값 P의 같은 이름 칸을 바꿔요 (P는 캐시라 복사본). v = 속도 배수 (drawCode)
-const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb', 'sh', 'inv']);
+const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb', 'sh', 'inv', 'reps', 'gm']);
 export const apKV = s => { if (!s || !String(s).includes(':')) return null; const o = {}; String(s).split(',').forEach(x => { const [k, v] = x.split(':'); if (k && Number.isFinite(+v)) o[k] = AP_INT.has(k) ? Math.round(+v) : +v; }); return Object.keys(o).length ? o : null; };
 const apP = (P, cv) => { const A = apKV(cv.dataset.ap); if (!A) return P; const o = Object.assign({}, P); for (const k in A) if (k !== 'v' && k in P) o[k] = A[k]; return o; };
 // 오로라 커튼 색 (162차, 처음엔 무지개 프리즘만): [이름, 색 가운데(색상환 0~1), 퍼짐, 위 바탕, 아래 바탕, 칩 미리보기 3]
@@ -2226,6 +2227,75 @@ function drawGlyph(cv, seed, t) {
   }
   x.restore();
 }
+// ── 그라데이션 셰이프 (167차, 12-03 앤드류 레퍼런스 OpArt288: 그라데이션이 든 큰 도형이 자유롭게 떠다님 · 느낌만, 식과 코드는 새로) ──
+// 카드를 덮는 큰 도형 4~7개가 각자 다른 곡선 길로 떠다니며 겹치고 따로 돌아요. 도형 안 그라데이션은 자기 중심에서: 원 = 바깥으로 퍼지고 · 줄 = 옆으로 흐르고 · 회오리 = 돌아요
+// 셔플 = 도형 · 그라데이션 · 개수 · 겹 수 · 길 (+ 칩을 안 골랐으면 색 10가지 중). AI: n 개수 · sz 크기 · reps 겹 수 · gm 그라데이션 · sh 도형
+export const GSHAPE_PAL = [   // [이름, 바탕, 색 5]
+  ['네온 캔디', '#14061F', ['#FF2D95', '#FFB703', '#3A86FF', '#8338EC', '#06D6A0']], ['레몬 라군', '#062A3A', ['#D9F20B', '#7ED9C3', '#1B8EC2', '#0C4A6E', '#E8FF7A']],
+  ['선셋 팝', '#2B0A12', ['#FF5D3A', '#FFB347', '#FF2E63', '#6A0572', '#FFD166']], ['딥 오션', '#020B1C', ['#00B4D8', '#0077B6', '#03045E', '#90E0EF', '#48CAE4']],
+  ['체리 밤', '#12030A', ['#FF006E', '#9D0208', '#FF8FAB', '#370617', '#FFCCD5']], ['민트 소다', '#0B2B26', ['#2EC4B6', '#CBF3F0', '#FF9F1C', '#0B6E4F', '#FFBF69']],
+  ['골드 네이비', '#0D1530', ['#D4B04C', '#2C3E8F', '#F1E3A4', '#1A2550', '#8A9BD6']], ['피치 라일락', '#2A1D33', ['#FFB4A2', '#CDB4DB', '#FFC8DD', '#7B5EA7', '#FDE2E4']],
+  ['형광 정글', '#030F06', ['#39FF14', '#00F5D4', '#FEE440', '#007F5F', '#F15BB5']], ['모노 실버', '#0E0E10', ['#F5F5F7', '#8E8E93', '#2C2C2E', '#C7C7CC', '#48484A']]];
+export const gshapePal = (seed, pal) => pal != null && pal !== '' && GSHAPE_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % GSHAPE_PAL.length;
+const GS_SH = ['circle', 'square', 'hex', 'tri', 'star', 'flower', 'diamond', 'round'], GS_G = ['rad', 'lin', 'con'];
+const gsCache = new Map();
+function gshapeOf(seed, ap) {
+  const key = seed + '|' + (ap || '');
+  if (gsCache.has(key)) return gsCache.get(key);
+  const A = apKV(ap) || {}, r = rng((seed ^ 0x6a5d39e1) >>> 0);
+  const mixS = r() < .3, sh0 = GS_SH[Math.floor(r() * GS_SH.length)], gm0 = Math.floor(r() * 4), n0 = 4 + Math.floor(r() * 3), rp0 = 1 + Math.floor(r() * 3);
+  const shI = A.sh != null ? Math.max(0, Math.min(8, A.sh)) : mixS ? 8 : GS_SH.indexOf(sh0), gm = A.gm != null ? Math.max(0, Math.min(3, A.gm)) : gm0;
+  const n = A.n != null ? Math.max(3, Math.min(8, A.n)) : n0, reps = A.reps != null ? Math.max(1, Math.min(4, A.reps)) : rp0, sz = A.sz ? Math.max(.6, Math.min(1.4, A.sz)) : 1;
+  const it = [];
+  for (let i = 0; i < n; i++) it.push({
+    fx: .05 + r() * .08, fy: .04 + r() * .08, px: r() * 6.3, py: r() * 6.3, ax: .3 + r() * .25, ay: .3 + r() * .25, sp: .08 + r() * .1,
+    R: (.55 + r() * .4) * sz, bf: .15 + r() * .2, rot: r() * 6.3, rs: (r() - .5) * .18,
+    sh: shI === 8 ? GS_SH[Math.floor(r() * GS_SH.length)] : GS_SH[shI], g: gm === 3 ? GS_G[Math.floor(r() * 3)] : GS_G[gm], reps: 1 + Math.floor(r() * reps), off: Math.floor(r() * 5), ca: r() * 6.3,
+  });
+  const o = { it };
+  if (gsCache.size > 40) gsCache.delete(gsCache.keys().next().value);
+  gsCache.set(key, o); return o;
+}
+function gsPath(x, s, r) {
+  x.beginPath();
+  if (s === 'circle') { x.arc(0, 0, r, 0, Math.PI * 2); return; }
+  if (s === 'round') { const a = r * .82, k = r * .3; if (x.roundRect) x.roundRect(-a, -a, 2 * a, 2 * a, k); else x.rect(-a, -a, 2 * a, 2 * a); return; }
+  if (s === 'flower') { for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 2, rr = r * (.78 + .22 * Math.cos(6 * t)); x.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); } x.closePath(); return; }
+  const n = { square: 4, hex: 6, tri: 3, diamond: 4, star: 10 }[s], off = s === 'square' ? Math.PI / 4 : -Math.PI / 2;
+  for (let i = 0; i < n; i++) { const t = off + i / n * Math.PI * 2, rr = s === 'star' ? (i % 2 ? r * .5 : r) : s === 'diamond' ? r * (i % 2 ? .72 : 1.05) : r; x.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); }
+  x.closePath();
+}
+const gsHex = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16));
+function gsGrad(x, g, r, cols, reps, ca, ph) {   // ph 0~1: 원은 바깥으로 퍼지고 줄은 옆으로, 회오리는 돌아요
+  const G = g === 'lin' ? x.createLinearGradient(-r, -r * .3, r, r * .3) : g === 'rad' || !x.createConicGradient ? x.createRadialGradient(0, 0, 0, 0, 0, r) : x.createConicGradient(ca + ph * Math.PI * 2, 0, 0);
+  const C = cols.map(gsHex), n = C.length, p = g === 'con' ? 0 : ph;
+  for (let j = 0; j <= 40; j++) {
+    const u = j / 40, v = (((u * reps - p) % 1) + 1) % 1 * n, k = Math.floor(v), f = v - k, a = C[k % n], b = C[(k + 1) % n];
+    G.addColorStop(u, `rgb(${a[0] + (b[0] - a[0]) * f | 0},${a[1] + (b[1] - a[1]) * f | 0},${a[2] + (b[2] - a[2]) * f | 0})`);
+  }
+  return G;
+}
+function drawGshape(cv, seed, t) {
+  const W = cv.width, H = cv.height, P = GSHAPE_PAL[gshapePal(seed, cv.dataset.pal)], x = cv.getContext('2d'), m = Math.min(W, H);
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+  x.fillStyle = P[1]; x.fillRect(0, 0, W, H);
+  const T = t + 3;   // 멈춘 그림(0초)도 도형이 고르게 흩어진 순간으로
+  for (const s of gshapeOf(seed, cv.dataset.ap).it) {
+    const cx = W * (.5 + s.ax * Math.sin(T * s.fx * 2 + s.px)), cy = H * (.5 + s.ay * Math.sin(T * s.fy * 2 + s.py)), R = m * s.R * (1 + .1 * Math.sin(T * s.bf + s.px));
+    const cols = s.off ? P[2].slice(s.off).concat(P[2].slice(0, s.off)) : P[2];
+    x.setTransform(1, 0, 0, 1, cx, cy); x.rotate(s.rot + T * s.rs);
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = R * .07;
+    gsPath(x, s.sh, R); x.fillStyle = gsGrad(x, s.g, R, cols, s.reps, s.ca, T * s.sp); x.fill();
+  }
+  x.shadowColor = 'transparent'; x.shadowBlur = 0; x.setTransform(1, 0, 0, 1, 0, 0);
+  const gr = cv.dataset.gr; if (gr && gr !== '0') grainOver(x, W, H, .045 * (+gr || 1));
+  x.restore();
+}
+let gsNoise = null;
+function grainOver(x, W, H, a) {   // 노이즈 칩: 약 · 중 · 강 (기본 끔)
+  if (!gsNoise) { gsNoise = document.createElement('canvas'); gsNoise.width = gsNoise.height = 256; const g = gsNoise.getContext('2d'), d = g.createImageData(256, 256), r = rng(77); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
+  x.globalAlpha = a; x.globalCompositeOperation = 'overlay'; x.fillStyle = x.createPattern(gsNoise, 'repeat'); x.fillRect(0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+}
 // 161-2차 (12-03 앤드류): 아트 노이즈 칩 = 끔 · 약(템플릿 원래) · 중(2배) · 강(3배). 값이 없으면 원래대로 (예전 카드)
 const grK = cv => { const g = cv.dataset.gr; return g === '0' ? 0 : g === '2' ? 2 : g === '3' ? 3 : 1; };
 export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' ? .01 : .09 * grK(cv)) {   // 노이즈 끄면 맑게(.01은 색 줄 생김만 막는 정도)
@@ -2238,6 +2308,7 @@ export function drawCode(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr ==
   if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, .025 * grK(cv));
   if (cv.dataset.code === 'valley') return drawValley(cv, seed, t);
   if (cv.dataset.code === 'glyph') return drawGlyph(cv, seed, t);
+  if (cv.dataset.code === 'gshape') return drawGshape(cv, seed, t);
   if (cv.dataset.code === 'orb') return drawOrb(cv, seed, t);
   if (cv.dataset.code === 'crain') return drawCrain(cv, seed, t);
   if (cv.dataset.code === 'fold') return drawFold(cv, seed, t);
