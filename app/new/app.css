@@ -2608,3 +2608,14 @@ html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: colo
 .cd.dsg[data-mp] *, .cd.dsg[data-mp] *::before, .cd.dsg[data-mp] *::after { animation-iteration-count: var(--mpi, 1) !important; }   /* 159차: 한 바퀴 끝 = 다 그려진 자리에서 멈춰요 (템플릿마다 --mpi, 끝 프레임이 지워지는 모양인 것) */
 .cd.dsg[data-mp=hide] > :not(.bgi):not(canvas) { transition: opacity 0s; }
 :is(.fi, .tt, .rp).play:not(.intro) .cd.dsg[data-mp=hide] > :not(.bgi):not(canvas) { opacity: 0; transition: opacity .6s ease var(--mpd, 6s); }   /* 159차: 템플릿 자체 움직임은 그대로 두고 글만 사라져요 */
+
+/* ===== 161-1차 (12-03 앤드류): AI 꾸미기 둘째 줄 = 바꿀 것 글자 칩(켜짐 흰색 · 꺼짐 테두리) + 만들기 · 원래대로, 셋째 줄 = 낱말 · 감성 칩만 ===== */
+.wr.stp.s2 .st2.aidr { display: block; }
+.wr.stp.s2 .st2.aidr > .wzg { display: flex; gap: 6px; height: 42px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+.wr.stp.s2 .st2.aidr > .wzg::-webkit-scrollbar { display: none; }
+.wr.stp.s2 .st2.aidr > .wzg > .c { flex: none; padding: 0 14px; white-space: nowrap; }
+.wr.stp.s2 .st2.aidr > .wzg > .c.atg:not(.on) { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--mut); }
+.wr.stp.s2 .st2.aidr > .wzg > .c.go { padding: 0 14px 0 12px; gap: 6px; }
+.wr.stp.s2 .st2.aidr > .wzg > .c.go .ic { width: 18px; height: 18px; }
+.wr.stp.s2 .st2.aidr > .wzg > .c.wk { opacity: .6; }
+.wr.stp.s2 .st2.aidr > .wzg > .sep { flex: none; width: 1px; margin: 8px 2px; background: var(--line); }
