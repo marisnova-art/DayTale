@@ -2269,8 +2269,9 @@ const gsHex = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16));
 function gsGrad(x, g, r, cols, reps, ca, ph) {   // ph 0~1: 원은 바깥으로 퍼지고 줄은 옆으로, 회오리는 돌아요
   const G = g === 'lin' ? x.createLinearGradient(-r, -r * .3, r, r * .3) : g === 'rad' || !x.createConicGradient ? x.createRadialGradient(0, 0, 0, 0, 0, r) : x.createConicGradient(ca + ph * Math.PI * 2, 0, 0);
   const C = cols.map(gsHex), n = C.length, p = g === 'con' ? 0 : ph;
-  for (let j = 0; j <= 40; j++) {
-    const u = j / 40, v = (((u * reps - p) % 1) + 1) % 1 * n, k = Math.floor(v), f = v - k, a = C[k % n], b = C[(k + 1) % n];
+  const S = 12 * reps + 6;   // 167-1차: 겹 수만큼만 칸 (예전 40)
+  for (let j = 0; j <= S; j++) {
+    const u = j / S, v = (((u * reps - p) % 1) + 1) % 1 * n, k = Math.floor(v), f = v - k, a = C[k % n], b = C[(k + 1) % n];
     G.addColorStop(u, `rgb(${a[0] + (b[0] - a[0]) * f | 0},${a[1] + (b[1] - a[1]) * f | 0},${a[2] + (b[2] - a[2]) * f | 0})`);
   }
   return G;
@@ -2284,10 +2285,11 @@ function drawGshape(cv, seed, t) {
     const cx = W * (.5 + s.ax * Math.sin(T * s.fx * 2 + s.px)), cy = H * (.5 + s.ay * Math.sin(T * s.fy * 2 + s.py)), R = m * s.R * (1 + .1 * Math.sin(T * s.bf + s.px));
     const cols = s.off ? P[2].slice(s.off).concat(P[2].slice(0, s.off)) : P[2];
     x.setTransform(1, 0, 0, 1, cx, cy); x.rotate(s.rot + T * s.rs);
-    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = R * .07;
-    gsPath(x, s.sh, R); x.fillStyle = gsGrad(x, s.g, R, cols, s.reps, s.ca, T * s.sp); x.fill();
+    gsPath(x, s.sh, R);   // 167-1차: 흐린 그림자(느림) 대신 살짝 비킨 반투명 검은 도형을 밑에
+    x.save(); x.translate(R * .025, R * .035); x.fillStyle = 'rgba(0,0,0,.32)'; x.fill(); x.restore();
+    x.fillStyle = gsGrad(x, s.g, R, cols, s.reps, s.ca, T * s.sp); x.fill();
   }
-  x.shadowColor = 'transparent'; x.shadowBlur = 0; x.setTransform(1, 0, 0, 1, 0, 0);
+  x.setTransform(1, 0, 0, 1, 0, 0);
   const gr = cv.dataset.gr; if (gr && gr !== '0') grainOver(x, W, H, .045 * (+gr || 1));
   x.restore();
 }
