@@ -2631,3 +2631,4 @@ html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: colo
 .wr.stp.pos .whd i { display: none; }
 .wr.stp.pos .wz3 i.plo { position: relative; }
 .wr.stp.pos .wz3 i.plo em { position: absolute; background: currentColor; border-radius: 1px; }
+html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2차: 템플릿 상세(검정)는 아이폰 홈 막대 자리도 검정 */
