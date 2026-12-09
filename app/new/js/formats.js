@@ -267,7 +267,8 @@ function fitText(el, c) {
     const k = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * k), H = Math.min(Math.round(cv.clientHeight * k) || Math.round(W * 1.25), Math.round(W * 16 / 9));
     const key = [cv.dataset.seed, cv.dataset.shift, H, cv.dataset.gr, cv.dataset.pal, cv.dataset.lt, cv.dataset.ap].join();
     if (cv.width === W && cv.dataset.done === key) return;
-    cv.width = W; cv.height = H; drawCode(cv, +cv.dataset.seed, +cv.dataset.shift); cv.dataset.done = key;
+    if (cv.width !== W || cv.height !== H) { let t = null; if (cv.dataset.done && cv.width && cv.height) { t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; t.getContext('2d').drawImage(cv, 0, 0); } cv.width = W; cv.height = H; if (t) cv.getContext('2d').drawImage(t, 0, 0, W, H); }   // 180차: 크기를 바꿔도 이전 그림을 먼저 (다시 그리기가 실패해도 빈 카드가 안 돼요)
+    drawCode(cv, +cv.dataset.seed, +cv.dataset.shift); cv.dataset.done = key;
   });
 }
 

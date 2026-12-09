@@ -162,12 +162,13 @@ void main(){
   else {bg=mix(pxc,BG,.58);}
   gl_FragColor=vec4(mix(bg,ln,m),1.);
 }`;
-let G = null;
+let G = null, GEN = 0;   // GEN: 새 GL이면 카드 텍스처도 다시 올려요
 function gl() {
   if (G !== null) return G;
   try {
     const cv = document.createElement('canvas'), g = cv.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false });
     if (!g) return (G = false);
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; GEN++; });   // 180차: 아이폰이 WebGL을 끊으면(카드가 많을 때) 다음 그리기에서 새로 만들어요
     const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
     const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); g.useProgram(pr);
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
@@ -260,12 +261,12 @@ void addFilter;
 
 // ── 카드 ──────────────────────────────────────────────────
 const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null]);
-const ready = c => !photoSrc(c) || load(photoSrc(c)).ok || load(photoSrc(c)).img.complete;
+const ready = c => !photoSrc(c) || load(photoSrc(c)).ok;   // 180차: 사진이 다 풀린 뒤에만 (그 전엔 그리지 않고 이전 그림 그대로)
 const titleOf = c => String((c?.sample && EXT[c.seed]) || c?.title || '').replace(/\s+/g, ' ').trim();
 
 function pattern(c) {
   const el = document.createElement('div'), ar = arOf(c);
-  el.className = 'cd cpat mvx'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`; if (c.tmp) el.dataset.mp = c.tmp;
+  el.className = 'cd cpat mvx'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`; { const ps = photoSrc(c); el.style.background = ps && !c.bg?.vd ? `#111 url("${ps}") center/cover` : PAL[parse(c)[0]][1]; }   // 180차: 그리기 전에도 빈 검정 대신 사진 if (c.tmp) el.dataset.mp = c.tmp;
   if (c.bg?.vd) VSP = spdOf(c)[2];
   el.innerHTML = `<canvas class="gcv" width="720" height="${Math.round(720 * ar)}"></canvas>${c.bg?.vd ? '<div class="gvb"><canvas class="bgv"></canvas></div>' : ''}`;
   syncText(el);
@@ -278,19 +279,19 @@ const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c), q = parse(c); retu
 function texOf(el) {
   const R = gl(); if (!R) return null;
   const c = el._c, cv = el.querySelector('.gcv'), k = keyOf(el, cv);
-  if (el._lk === k && el._tx) return el._tx;
+  if (el._lk === k && el._tx && el._txg === GEN) return el._tx;
   const s = photoSrc(c), o = s && load(s), W = cv.width, H = cv.height, g = R.g;
   const src = o?.ok && o.img.naturalWidth ? fitPhoto(o, Math.min(W, 900), Math.min(H, Math.round(900 * H / W)), c.bg) : blankSrc(360, Math.round(360 * H / W), parse(c)[0], c.seed);
-  if (el._tx) g.deleteTexture(el._tx);
-  el._tx = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); el._lv = levels(src);
+  if (el._tx && el._txg === GEN) g.deleteTexture(el._tx);
+  el._tx = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); el._lv = levels(src); el._txg = GEN;
   el._lk = k; return el._tx;
 }
 function paint(el, t = 0) {
   const cv = el.querySelector('.gcv'); if (!cv || el._c.bg?.vd) return;
   const t0 = performance.now(), W = cv.width, H = cv.height, x = cv.getContext('2d');
   const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, 0, el._lv);
-  if (out) x.drawImage(out, 0, 0);
-  else { const s = photoSrc(el._c), o = s && load(s); if (o?.ok) x.drawImage(fitPhoto(o, W, H, el._c.bg), 0, 0); else { x.fillStyle = PAL[parse(el._c)[0]][1]; x.fillRect(0, 0, W, H); } }   // GL이 없으면 사진만
+  if (out && !G?.g?.isContextLost?.()) { x.drawImage(out, 0, 0); cv._drawn = 1; }
+  else if (!G) { const s = photoSrc(el._c), o = s && load(s); if (o?.ok) x.drawImage(fitPhoto(o, W, H, el._c.bg), 0, 0); else { x.fillStyle = PAL[parse(el._c)[0]][1]; x.fillRect(0, 0, W, H); } cv._drawn = 1; }   // GL이 아예 없으면 사진만 (잠깐 끊긴 것이면 이전 그림 그대로)
   el._ms = performance.now() - t0;
 }
 
@@ -303,8 +304,8 @@ function tick(now) {
     for (const el of LIVE) {
       if (!el.isConnected) { LIVE.delete(el); if (el._tx && G) { G.g.deleteTexture(el._tx); el._tx = null; } continue; }
       const on = !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
-      if (!on) { if (el._t0) { el._t0 = 0; paint(el); } continue; }
-      if (!el._t0) el._t0 = now;
+      if (!on) { if (el._t0) { el._acc = (now - el._t0) / 1000; el._t0 = 0; } continue; }   // 180차: 멈추면 그 장면 그대로 (첫 장면으로 다시 그리지 않아요)
+      if (!el._t0) el._t0 = now - (el._acc || 0) * 1000;
       if (!spdOf(el._c)[2] && el._t1) continue;
       el._t1 = 1;
       paint(el, (now - el._t0) / 1000);
@@ -314,6 +315,12 @@ function tick(now) {
 }
 const watch = el => { LIVE.add(el); if (!raf) raf = requestAnimationFrame(tick); };
 
+// 180차: 캔버스 크기를 바꿀 때 지금 그림을 늘려서 먼저 채워 둬요 (다시 그려질 때까지 빈 카드 · 바탕색이 보이지 않게)
+function resize(cv, w, h) {
+  if (cv.width === w && cv.height === h) return;
+  let t = null; if (cv._drawn && cv.width && cv.height) { t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; t.getContext('2d').drawImage(cv, 0, 0); }
+  cv.width = w; cv.height = h; if (t) cv.getContext('2d').drawImage(t, 0, 0, w, h);
+}
 function fit(el, c0) {
   if (c0) el._c = c0;
   syncText(el);
@@ -321,8 +328,8 @@ function fit(el, c0) {
   const ar = arOf(el._c); el.style.height = Wd * ar + 'px'; fitTitle(el);
   const cv = el.querySelector('.gcv'); if (!cv) return;
   const want = Math.min(1080, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
-  if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) { cv.width = want; cv.height = Math.round(want * ar); }
-  if (ready(el._c)) paint(el, el._t0 ? (performance.now() - el._t0) / 1000 : 0);
+  if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) resize(cv, want, Math.round(want * ar));
+  if (ready(el._c)) paint(el, el._t0 ? (performance.now() - el._t0) / 1000 : el._acc || 0);
 }
 
 // 칩 미리보기 (작은 정사각형, 칸을 굵게 해서 무늬가 보이게): 색 조합 · 섞는 방식 · 패턴 = 내 사진(없으면 샘플)에 그 값만 바꿔서

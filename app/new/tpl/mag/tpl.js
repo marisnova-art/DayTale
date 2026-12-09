@@ -101,6 +101,7 @@ function gpu() {
   try {
     const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: true });
     if (!gl) return G;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });   // 180차: 아이폰이 WebGL을 끊으면(카드가 많을 때) 다음 그리기에서 새로 만들어요
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
     const u = {}; ['T', 'R', 'K', 'S', 'pass', 'sat', 'con', 'hal', 'grain', 'vig', 'fade', 'bw', 'mode', 'seed', 'gain', 'lift', 'sh', 'hi', 'halc'].forEach(k => { u[k] = gl.getUniformLocation(pr, k); });

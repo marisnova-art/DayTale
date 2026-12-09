@@ -129,7 +129,7 @@ PAL.forEach((_, p) => MIX.forEach((m, k) => addFilter(fid(p, k), { name: m[1], r
 
 // ── 카드 ──────────────────────────────────────────────────
 const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null]);
-const ready = c => !photoSrc(c) || load(photoSrc(c)).ok || load(photoSrc(c)).img.complete;
+const ready = c => !photoSrc(c) || load(photoSrc(c)).ok;   // 180차: 사진이 다 풀린 뒤에만 (그 전엔 그리지 않고 이전 그림 그대로)
 const titleOf = c => String((c?.sample && EXT[c.seed]) || c?.title || '').replace(/\s+/g, ' ').trim();
 
 function glow(c) {
@@ -154,7 +154,7 @@ function layers(el) {
 function paint(el, t = 0) {
   const cv = el.querySelector('.gcv'); if (!cv) return;
   const vid = !!el._c.bg?.vd, L = vid ? null : layers(el), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now();
-  if (!vid) compose(g, W, H, el._c, L.ph, t);
+  if (!vid) { compose(g, W, H, el._c, L.ph, t); cv._drawn = 1; }
   el._ms = performance.now() - t0;
 }
 
@@ -167,8 +167,8 @@ function tick(now) {
     for (const el of LIVE) {
       if (!el.isConnected) { LIVE.delete(el); continue; }
       const on = !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
-      if (!on) { if (el._t0) { el._t0 = 0; paint(el); } continue; }
-      if (!el._t0) el._t0 = now;
+      if (!on) { if (el._t0) { el._acc = (now - el._t0) / 1000; el._t0 = 0; } continue; }   // 180차: 멈추면 그 장면 그대로 (첫 장면으로 다시 그리지 않아요)
+      if (!el._t0) el._t0 = now - (el._acc || 0) * 1000;
       if (!spdOf(el._c)[2] && el._t1) continue;   // 정지: 처음 장면 그대로
       el._t1 = 1;
       paint(el, (now - el._t0) / 1000);
@@ -178,6 +178,12 @@ function tick(now) {
 }
 const watch = el => { LIVE.add(el); if (!raf) raf = requestAnimationFrame(tick); };
 
+// 180차: 캔버스 크기를 바꿀 때 지금 그림을 늘려서 먼저 채워 둬요 (다시 그려질 때까지 빈 카드 · 바탕색이 보이지 않게)
+function resize(cv, w, h) {
+  if (cv.width === w && cv.height === h) return;
+  let t = null; if (cv._drawn && cv.width && cv.height) { t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; t.getContext('2d').drawImage(cv, 0, 0); }
+  cv.width = w; cv.height = h; if (t) cv.getContext('2d').drawImage(t, 0, 0, w, h);
+}
 function fit(el, c0) {
   if (c0) el._c = c0;
   syncText(el);
@@ -185,8 +191,8 @@ function fit(el, c0) {
   const ar = arOf(el._c); el.style.height = Wd * ar + 'px'; fitTitle(el);
   const cv = el.querySelector('.gcv'); if (!cv) return;
   const want = Math.min(1080, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
-  if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) { cv.width = want; cv.height = Math.round(want * ar); }
-  if (ready(el._c)) paint(el, el._t0 ? (performance.now() - el._t0) / 1000 : 0);
+  if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) resize(cv, want, Math.round(want * ar));
+  if (ready(el._c)) paint(el, el._t0 ? (performance.now() - el._t0) / 1000 : el._acc || 0);
 }
 
 // 칩 미리보기: 색 조합 = 빛만 · 섞는 방식 = 내 사진(없으면 샘플)에 지금 색으로 (작은 정사각형)

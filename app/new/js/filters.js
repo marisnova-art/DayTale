@@ -66,6 +66,7 @@ function gl() {
   try {
     const cv = document.createElement('canvas'), g = cv.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
     if (!g) return G;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });   // 180차: 아이폰이 WebGL을 끊으면(카드가 많을 때) 다음 그리기에서 새로 만들어요
     const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
     const pr = g.createProgram();
     g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; varying vec2 v; void main(){ v = vec2(a.x * .5 + .5, .5 - a.y * .5); gl_Position = vec4(a, 0., 1.); }'));
