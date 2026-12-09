@@ -360,7 +360,7 @@ export default {
   fit,
   prep: need,
   // 셔플: 색 조합 · 패턴 · 칸 크기 (섞는 방식은 그대로)
-  shuffle: c => { const [p, m, n] = parse(c); let a, b; do a = rnd(PAL.length); while (a === p); do b = rnd(PATS.length); while (b === n); c.filter = fid(a, m, b, rnd(CELLS.length)); },
+  shuffle: c => { const [p, , n] = parse(c); let a, b; do a = rnd(PAL.length); while (a === p); do b = rnd(PATS.length); while (b === n); c.filter = fid(a, rnd(MIX.length), b, rnd(CELLS.length)); },   // 183차: 섞는 방식도 새로
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
   pats: PATL, patOf, patThumb, patFid,

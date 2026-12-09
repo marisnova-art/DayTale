@@ -2288,8 +2288,8 @@ function gsGrad(x, g, r, cols, reps, ca, ph) {   // ph 0~1: 원은 바깥으로 
 }
 // ── 웨이브 스미어 (182차, 12-09 앤드류 레퍼런스: 그림의 줄을 물결로 옆으로 밀어 늘이는 효과 · 사진 없이, 느낌만 · 식과 코드는 새로) ──
 // 원본(색 띠 · 빛 덩어리 · 그라데이션 + 가는 줄 · 빛 점)을 셰이더 안에서 수식으로 그리고, 줄마다(또는 칸마다) 물결만큼 밀어요.
-// 가장자리 = 찢어진 빈 끝(바탕이 보임) · 늘어난 끝 · 거울. 마감 = 색 번짐 · 주사선을 가끔만. GPU 한 번, 텍스처 없음.
-// 셔플 = 방향 · 가장자리 · 원본 · 겹 수 · 세기 · 촘촘함 · 흔들림 (+ 칩을 안 골랐으면 색 12가지 중). AI: dir edge src lay amp fq nz
+// 가장자리 = 반복 · 늘어난 끝 · 거울 (183차: 빈 끝 없앰, 늘 꽉 차게). 마감 = 색 번짐 · 주사선을 가끔만. GPU 한 번, 텍스처 없음.
+// 셔플 = 방향 · 가장자리(반복 · 늘어난 끝 · 거울) · 원본 · 겹 수 · 세기 · 촘촘함 · 흔들림 (+ 칩을 안 골랐으면 색 12가지 중). AI: dir edge src lay amp fq nz
 export const SMEAR_PAL = [   // [이름, 바탕, 색 4]
   ['바다 · 금빛', '#07121A', '#E9E4DA', '#1E6E78', '#D9A441', '#0B3B4A'], ['선셋 · 보라', '#140716', '#FF7A45', '#FFC46B', '#8E3BD8', '#2A0F4A'],
   ['네온 · 시안', '#05060D', '#22E4FF', '#FF2BD6', '#F7F7FF', '#3A2BD9'], ['숲 · 라임', '#06120A', '#C6FF3A', '#1F7A4A', '#EAF5D8', '#0F3D2E'],
@@ -2340,10 +2340,9 @@ vec4 at(vec2 p) {   // p = 0..1 (y 아래로), 물결로 민 자리의 원본 + 
   vec2 q = p;
   if (uDir != 1.) q.x += wave(p.y * ar, ph) * uAmp;
   if (uDir != 0.) q.y += wave(p.x / ar + 7.3, ph + 1.57) * uAmp / ar;
-  float lo = uEdge < .5 ? uM : 0., hi = 1. - lo;
-  vec2 r = (q - lo) / (hi - lo);
-  float inside = 1.;
-  if (uEdge < .5) inside = step(0., r.x) * step(r.x, 1.) * step(0., r.y) * step(r.y, 1.);
+  vec2 r = q;
+  float inside = 1.;   // 183차: 빈 가장자리 없음 — 0 반복 · 1 늘어난 끝 · 2 거울 (늘 꽉 차게)
+  if (uEdge < .5) r = fract(r);
   else if (uEdge < 1.5) r = clamp(r, 0., 1.);
   else r = 1. - abs(1. - mod(r, 2.));
   return vec4(src(vec2(r.x, r.y * ar)), inside);
@@ -2381,7 +2380,7 @@ function smearCpu(cv, P, pal, t) {
   const W = cv.width, H = cv.height, g = cv.getContext('2d'), C = SMEAR_PAL[pal];
   g.fillStyle = C[1]; g.fillRect(0, 0, W, H);
   const gr = g.createLinearGradient(0, 0, W, 0); [2, 3, 4, 5].forEach((k, i) => gr.addColorStop(i / 3, C[k]));
-  const m = P.edge ? 0 : P.m * W, ph = P.t0 + t * P.sp;
+  const m = 0, ph = P.t0 + t * P.sp;
   for (let y = 0; y < H; y += 4) { let v = 0; for (let L = 0; L < P.lay; L++) v += Math.sin(y / H * 6.2832 / (P.fq * (L + 1) * .7) + ph * (1 + L * .3)) * Math.pow(.6, L); const o = v / P.lay * P.amp * W; g.fillStyle = gr; g.save(); g.translate(-o, 0); g.fillRect(m, y, W - 2 * m, 4); g.restore(); }
 }
 function drawSmear(cv, seed, t) {

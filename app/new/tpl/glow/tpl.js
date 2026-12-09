@@ -224,7 +224,7 @@ export default {
   fit,
   prep: need,
   // 셔플: 색 조합 · 빛 자리 · 방향 (섞는 방식은 그대로). main.js가 seed를 바꾼 뒤 불러요
-  shuffle: c => { const [p, m] = parse(c); let n; do n = Math.floor(Math.random() * PAL.length); while (n === p); c.filter = fid(n, m); },
+  shuffle: c => { const [p] = parse(c); let n; do n = Math.floor(Math.random() * PAL.length); while (n === p); c.filter = fid(n, Math.floor(Math.random() * MIX.length)); },   // 183차: 셔플 = 섞는 방식도 새로
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
