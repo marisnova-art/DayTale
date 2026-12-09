@@ -2366,7 +2366,7 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: block; height: var(--kbh
 .wzs button:first-child { background: #fff; color: var(--bg); }
 .wzs button .ic { width: 22px; height: 22px; }
 .wzs button:active { transform: scale(.97); }
-.wr.stp.s3 .stage, .wr.stp.s3 .cd { pointer-events: none; }
+.wr.stp.s3 .cd { pointer-events: none; }   /* 176-4차: 완료에서도 카드 안은 못 고치고, 내리기는 돼요 */
 /* 1단계 AI 글쓰기: 위 칸에 바로 (키보드는 그대로) */
 .wza { display: none; }
 .wr.stp.aiw2 .stage { display: none; }
@@ -2507,7 +2507,7 @@ html.pan .wr.stp.s1 .panel { margin: 0 16px max(16px, var(--safe-b)); border-rad
 .wr.stp.s2 .st2.none + .wz3 { height: 140px; }
 /* 155-1: 꾸미기 · 완료는 늘 화면 전체 (키보드가 내려간 걸 아이폰이 늦게 알려도 아래가 비지 않게) */
 html.kb-open:not(.pan) .wr.stp.s2, html.kb-open:not(.pan) .wr.stp.s3 { top: 0; bottom: 0; height: auto; }
-.wr.stp.s2 .area > .stage, .wr.stp.s3 .area > .stage { overflow: hidden; }
+.wr.stp.s2 .area > .stage, .wr.stp.s3 .area > .stage { overflow-x: hidden; overflow-y: auto; }   /* 176-4차: 긴 글은 카드를 내려서 끝까지 봐요 */
 /* 155-1: 컬러 견본은 한 줄 7개 · 두 줄이 다 보이게 */
 .wr.stp.s2 .wzg.sw { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .wr.stp.s2 .wzg.sw > .sw { aspect-ratio: auto; height: 42px; border-radius: 12px; }   /* 157-3: 46 → 42 (아래가 잘리던 것) */

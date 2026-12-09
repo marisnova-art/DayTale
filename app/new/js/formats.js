@@ -331,8 +331,15 @@ export function renderCard(c, opt) {
 }
 export function fitCard(el, c) { if (!el.classList.contains("wait")) { FORMATS[c.fmt]?.fit(el, c); multiPg(el, c); } }
 // 176-3차 (12-09 앤드류): 일반 글이 카드 2장 이상이면 폰트 이펙트 · 모션은 쉬어요 (고른 값은 그대로, 1장이 되면 다시)
-export const isMulti = (el, c) => c.fmt === 'text' && !!c.grp && !!el && (el.querySelectorAll('.pg').length > 1 || !!el.querySelector('.pg.long'));
-function multiPg(el, c) { const m = isMulti(el, c); el.classList.toggle('mpg', m); if (m) el.querySelectorAll('[data-fx],[data-mo]').forEach(e => { e.dataset.fx = ''; e.dataset.mo = ''; }); }
+// 176-4차: 아트(단계 쓰기)도. 쓰는 화면에서 잰 결과를 카드에 적어 두고(c.mpg), 홈 · 저장 이미지처럼 장을 나눠 그릴 때도 그대로 쉬어요
+export const isMulti = (el, c) => !!c.grp && !!el && el.classList.contains('text') && FORMATS[c.fmt]?.tools?.bg !== 'combo' && (el.querySelectorAll('.pg').length > 1 || !!el.querySelector('.pg.long'));
+function multiPg(el, c) {
+  if (!c.grp || !el.classList.contains('text')) return;
+  const live = isMulti(el, c), ed = el.classList.contains('edit');
+  if (ed) { if (live) c.mpg = 1; else delete c.mpg; }
+  const m = live || (!ed && !!c.mpg);
+  el.classList.toggle('mpg', m); if (m) el.querySelectorAll('[data-fx],[data-mo]').forEach(e => { e.dataset.fx = ''; e.dataset.mo = ''; });
+}
 // 줄(div·h2·h3·li)과 <br>은 줄바꿈으로: 요약 글에서 줄끼리 붙지 않게
 const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<br\s*\/?>|<\/(div|h2|h3|li|p)>/gi, m => m + '\n'); return d.textContent; };
 // 146차 (11-27 앤드류): 아트 · 포스터 = 카드엔 제목글만, 내용글 · 좋은글은 카드 아래 (저장 이미지엔 카드만). 디자인 · 기본은 지금처럼 글이 카드에
