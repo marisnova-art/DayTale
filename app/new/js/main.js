@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '174-1', BUILD_TAG = '12-09 174-1차';
+const BUILD = '174-2', BUILD_TAG = '12-09 174-2차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3396,7 +3396,14 @@ function viewWrite({ fmt, id, like }) {
   // 9:16은 안전 영역 선(위 13% · 아래 78%)에도 살짝 붙어요. 붙을 때만 안내 선이 보여요. 서식의 좌우 · 위아래를 누르면 정해진 자리로 돌아가요
   function textDrag() {
     let d = null;
-    const textRect = b => { const r = document.createRange(); r.selectNodeContents(b); const q = r.getBoundingClientRect(); return q.width ? q : b.getBoundingClientRect(); };
+    const textRect = b => {   // 174-2차: 글자만 감싼 상자 (줄 div · 제목 블록 폭이 카드 폭이라 오른쪽으로 못 가던 것)
+      let L = 1e9, T = 1e9, R = -1e9, B = -1e9; const r = document.createRange(), w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      const add = q => { if (!q.width && !q.height) return; L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom); };
+      for (let n; (n = w.nextNode());) { if (!n.nodeValue.trim()) continue; r.selectNodeContents(n); for (const q of r.getClientRects()) add(q); }
+      b.querySelectorAll('.stk,img').forEach(e => add(e.getBoundingClientRect()));
+      if (R < L) { const q = b.getBoundingClientRect(); return q; }
+      return { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T };
+    };
     stage.addEventListener('pointerdown', e => {
       if (typingNow() || st.panel || !el || (stp && st.step !== 2)) return;
       const b = e.target.closest?.('.body') || e.target.closest?.('.ttl')?.parentElement?.querySelector('.body'), pg = b?.closest('.pg'); if (!b || !pg || !el.contains(pg) || pg.classList.contains('long')) return;
@@ -3413,7 +3420,7 @@ function viewWrite({ fmt, id, like }) {
         if (Math.hypot(mx, my) < 8) return;
         d.on = true; stage.setPointerCapture?.(e.pointerId);
         d.tx.classList.add('fr');   // 174-1차: 날짜 줄을 먼저 빼고 재요 (옮기는 동안 글 자리가 날짜만큼 튀지 않게)
-        const pr = d.pg.getBoundingClientRect(), t0 = textRect(d.b), tq = $('.ttl', d.tx)?.getBoundingClientRect(), on1 = d.b.textContent.trim() && !el.classList.contains('non');   // 157차: 제목 + 내용 한 덩어리
+        const pr = d.pg.getBoundingClientRect(), t0 = textRect(d.b), tq = (q => q && textRect(q))($('.ttl', d.tx)), on1 = d.b.textContent.trim() && !el.classList.contains('non');   // 157차: 제목 + 내용 한 덩어리
         const tr = tq ? (on1 ? { left: Math.min(t0.left, tq.left), top: Math.min(t0.top, tq.top), width: Math.max(t0.right, tq.right) - Math.min(t0.left, tq.left), height: Math.max(t0.bottom, tq.bottom) - Math.min(t0.top, tq.top) } : tq) : t0;
         d.pr = pr; d.base = { l: tr.left - pr.left - d.dx * d.W / 100, t: tr.top - pr.top - d.dy * d.W / 100, w: tr.width, h: tr.height };   // 옮기기 전 자리 (px)
         d.g = document.createElement('div'); d.g.className = 'gds';   // 174차: 3등분 격자 + 가운데 십자 (끄는 동안만)
