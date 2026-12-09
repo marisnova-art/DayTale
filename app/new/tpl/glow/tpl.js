@@ -153,8 +153,8 @@ function layers(el) {
 }
 function paint(el, t = 0) {
   const cv = el.querySelector('.gcv'); if (!cv) return;
-  const vid = !!el._c.bg?.vd, L = vid ? null : layers(el), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now();
-  if (!vid) { compose(g, W, H, el._c, L.ph, t); cv._drawn = 1; }
+  const L = layers(el), g = cv.getContext('2d'), W = cv.width, H = cv.height, t0 = performance.now();
+  compose(g, W, H, el._c, L.ph, t); cv._drawn = 1;   // 181차: 영상 카드도 커버 사진으로 정지 그림
   el._ms = performance.now() - t0;
 }
 

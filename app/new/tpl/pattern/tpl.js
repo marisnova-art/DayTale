@@ -266,7 +266,7 @@ const titleOf = c => String((c?.sample && EXT[c.seed]) || c?.title || '').replac
 
 function pattern(c) {
   const el = document.createElement('div'), ar = arOf(c);
-  el.className = 'cd cpat mvx'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`; { const ps = photoSrc(c); el.style.background = ps && !c.bg?.vd ? `#111 url("${ps}") center/cover` : PAL[parse(c)[0]][1]; }   // 180차: 그리기 전에도 빈 검정 대신 사진 if (c.tmp) el.dataset.mp = c.tmp;
+  el.className = 'cd cpat mvx'; shape(el, ar); el._c = c; el.style.aspectRatio = `1 / ${ar}`; { const ps = photoSrc(c); el.style.background = ps ? `#111 url("${ps}") center/cover` : PAL[parse(c)[0]][1]; }   // 180차: 그리기 전에도 빈 검정 대신 사진 if (c.tmp) el.dataset.mp = c.tmp;
   if (c.bg?.vd) VSP = spdOf(c)[2];
   el.innerHTML = `<canvas class="gcv" width="720" height="${Math.round(720 * ar)}"></canvas>${c.bg?.vd ? '<div class="gvb"><canvas class="bgv"></canvas></div>' : ''}`;
   syncText(el);
@@ -287,7 +287,7 @@ function texOf(el) {
   el._lk = k; return el._tx;
 }
 function paint(el, t = 0) {
-  const cv = el.querySelector('.gcv'); if (!cv || el._c.bg?.vd) return;
+  const cv = el.querySelector('.gcv'); if (!cv) return;   // 181차: 영상 카드도 커버 사진으로 정지 그림 (영상이 멈추거나 시작될 때 바탕색 대신)
   const t0 = performance.now(), W = cv.width, H = cv.height, x = cv.getContext('2d');
   const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, 0, el._lv);
   if (out && !G?.g?.isContextLost?.()) { x.drawImage(out, 0, 0); cv._drawn = 1; }
