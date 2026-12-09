@@ -31,8 +31,9 @@ const P = {
   clear: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
-  tfx: '<path d="M4 19 9.5 5h2L17 19M6.4 14h8.2"/><path d="M19.5 3.5v4M17.5 5.5h4"/>',   // 148차 글자 효과
-  tmo: '<path d="M9.5 19 14 5h2l4.5 14M11.3 14h7.4"/><path d="M2.5 8.5h5M3.5 12.5h4.5M4.5 16.5h3.5"/>',   // 148차 글자 모션
+  tfx: '<path d="M4 5h10v2"/><path d="M7.5 5v14"/><path d="M7.5 12h5"/><path d="M12.5 10.5v3"/><path d="M5 19h5"/><path d="M19 3.5v4M17 5.5h4"/>',   // 174차 폰트 이펙트 (F)
+  tmo: '<path d="M10 5h10v2"/><path d="M13.5 5v14"/><path d="M13.5 12h5"/><path d="M18.5 10.5v3"/><path d="M11 19h5"/><path d="M2.5 8.5h5M3.5 12.5h5M4.5 16.5h4"/>',   // 174차 폰트 모션 (F)
+  loc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h2.5M13.5 7H16M8 17h2.5M13.5 17H16" stroke-width="2.4"/>',   // 174차 위치 탭 (날짜 · 장소 · 서명)
   bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
   mark: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
   head: '<path d="M5 5v14M15 5v14M5 12h10"/><path d="M19 10l2-1v10"/>',
