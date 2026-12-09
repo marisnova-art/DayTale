@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '178', BUILD_TAG = '12-09 178차';
+const BUILD = '178-1', BUILD_TAG = '12-09 178-1차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2234,7 +2234,7 @@ function viewWrite({ fmt, id, like }) {
   const T1 = [['kb', ''], ['ratio', 's'], ...(f.tools.look ? [] : [['fmt', 's']]), ...(imgTab ? [] : [['font', 's']]), ['bg', 's'], ...(imgTab ? [['img', 's'], ...(f.tools.look ? [['lay', 's']] : []), ['shuf', 's']] : [[f.tools.filter ? 'img' : 'shuf', 's']]), ['emo', 'w'], ['page', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']];   // 11-27 앤드류: 키보드 줄 = 키보드 · 이모티콘 · 장 나누기 · 인용 · AI · ↶ · ↷ · 삭제(01:01 앤드류: 맨 끝, 동그라미 X) (사진은 키보드 내린 배경 줄에서)   // ai = AI 글쓰기 (11-20, 모든 포맷)
   // 153차: 단계 쓰기 1줄 = 2단계 탭(비율 · 서식 · 글꼴 · 컬러 · 사진 · 영상 · ↶ · ↷) / 1단계 도구(이모티콘 · 인용 · AI · ↶ · ↷ · 모두 지우기)
   const B4 = stp;   // 178차: 이펙트도 / 177차: 포스터도 같은 틀   // 174차: 일반 · 포토 · 영상 4뎁스 꾸미기 / 175차: 디자인도 같은 틀
-  const NOK = new Set(!B4 ? [] : efS ? ['font', 'loc', 'col', 'flt'] : posS ? ['ratio', 'fmt', 'font', 'loc', 'col', 'tfx', 'tmo', 'delph'] : artS ? ['pick', 'vpick', 'filter'] : dsg ? ['font', 'loc', 'emo', 'quote', 'tpos', 'bold', 'ink', ...(f.tools.al === false ? ['al'] : []), 'pick', 'vpick', 'flt', 'aiD', 'tfx', 'mo'] : ['shuf', 'aiD']);   // 175차: 이 템플릿에서 못 쓰는 칸 (흐리게)
+  const NOK = new Set(!B4 ? [] : efS ? ['loc', 'col', 'flt'] : posS ? ['ratio', 'fmt', 'font', 'loc', 'col', 'tfx', 'tmo', 'delph', 'emo', 'quote'] : artS ? ['pick', 'vpick', 'filter'] : dsg ? ['font', 'loc', 'emo', 'quote', 'tpos', 'bold', 'ink', ...(f.tools.al === false ? ['al'] : []), 'pick', 'vpick', 'flt', 'aiD', 'tfx', 'mo'] : ['shuf', 'aiD']);   // 175차: 이 템플릿에서 못 쓰는 칸 (흐리게)
   const T1S = false && efS ? [['ratio', 's'], ['fmt', 's'], ['img', 's'], ['efx', 's'], ['shuf', 's'], ['aid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]   // 173차 이펙트
     : false && posS ? [['img', 's'], ['vid', 's'], ['plo', 's'], ['shuf', 's'], ['aid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]   // 177차: 포스터도 새 틀   // 166차 포스터: 사진 · 배치 · 룩 · 셔플 · AI 꾸미기
     : false ? []   // 161차 아트: 셔플 = 바로, AI 꾸미기 = 탭(고르고 만들어 보기)   // 158차 디자인: 셔플은 탭이 아니라 누를 때마다 바로
@@ -2681,7 +2681,7 @@ function viewWrite({ fmt, id, like }) {
   /* 카드 그리기. 글만 바뀌면 그 자리에서 바꾸고(키보드가 내려가지 않게), 장 수·배경·날짜 같은 틀이 바뀔 때만 새로 그려요 */
   let el = null, shape = '';
   const look = () => [card.ratio, card.lh, card.bold, card.ink, card.showDate, card.placeOff, card.sg, card.signTxt, card.dh, card.plOn, card.sgOn, card.ttl, card.tOn, card.nOn];
-  const shapeOf = () => stp && st.step === 1 ? 'S1' : JSON.stringify(rich ? [card.pages.length, card.bg, card.align, card.pst, card.datePos, card.date, card.place, card.font, card.size, card.filter, card.leak, card.tfx, card.tmo, card.tmp, ...look()] : [card.date, card.place, card.size, card.align, card.datePos, card.seed, card.pal, card.bg?.ph, card.bg?.src, card.bg?.vd, card.filter, card.layout, card.tink, card.tmp, ...look()]);   // 셔플(seed)하면 종이색까지 새로 (11-20)
+  const shapeOf = () => stp && st.step === 1 ? 'S1' : JSON.stringify(rich ? [card.pages.length, card.bg, card.align, card.pst, card.datePos, card.date, card.place, card.font, card.size, card.filter, card.leak, card.tfx, card.tmo, card.tmp, ...look()] : [card.date, card.place, card.size, card.align, card.datePos, card.seed, card.pal, card.bg?.ph, card.bg?.src, card.bg?.vd, card.filter, card.layout, card.tink, card.font, card.tmp, ...look()]);   // 셔플(seed)하면 종이색까지 새로 (11-20)
   const bodies = () => $$('.body', el);
   // 글 칸의 값: 장(글 · 아트) · 한 덩어리 글(디자인) · 따로 쓰는 칸(data-f, 잡지 표지 제목 = 글자만)
   const valOf = (c, b, i) => b.dataset.f ? esc(c[b.dataset.f] ?? '') : rich ? (c.pages[i] ?? '') : c.html;
@@ -2877,7 +2877,7 @@ function viewWrite({ fmt, id, like }) {
     if (k === 'photo' || k === 'emo' || k === 'page') return !!f.tools[k];
     if (k === 'ai') return true;   // AI 글쓰기: 모든 포맷
     if (k === 'clear') return hasText();   // 모두 지우기: 글이 있을 때만
-    if (k === 'quote') return cap || !!(rich && f.tools.page);   // 아트 · 포스터 = 좋은글 칸   // 문장 넣기: 글포맷 · 아트
+    if (k === 'quote') return cap || efS || !!(rich && f.tools.page);   // 178-1차: 이펙트도 (내용에 "문장 — 출처")   // 아트 · 포스터 = 좋은글 칸   // 문장 넣기: 글포맷 · 아트
     if (k === 'fmt') return !!f.tools.style;
     if (k === 'font') return !!(f.tools.style && f.tools.font);
     if (k === 'img') return !!f.tools.filter || imgTab;
@@ -2961,6 +2961,13 @@ function viewWrite({ fmt, id, like }) {
       if (k === 'quote' && cap) {   // 146차: 좋은글 칸을 열고 커서 (비워 두고 나가면 칸이 사라져요)
         if (!card.quote) { card.quote = { t: '', src: '' }; push(); }
         paintCap(); st.capF = 'qt'; caretEnd(0); st.hold = true; return mode();
+      }
+      if (k === 'quote' && efS) {   // 178-1차 (12-09 앤드류): 이펙트 = 내용에 "문장 — 출처" (짧은 본문이라 인용 모양 없이)
+        flush(); const q = quoteText(), html = `${esc(q.t)}${q.by ? ` — ${esc(q.by)}` : ''}`, cur = card.html || '';
+        const plain = cur.replace(/<br\s*\/?>/g, '').replace(/<[^>]+>/g, '').trim();
+        card.html = !plain || cur === st.lastQ ? html : `${cur}<br>${html}`; st.lastQ = card.html; capH?.();
+        const kbUp = typingNow() || !!st.waitKb || !!st.hold;
+        push(); draw(); count(); tools(); if (kbUp) { caretEnd(st.pg); requestAnimationFrame(() => { if (!typingNow()) caretEnd(st.pg); }); } return pop(q.by || '문장');
       }
       if (k === 'quote') {   // 문장 넣기 (11-04): 빈 장이거나 방금 넣은 문장이면 다른 문장으로 바꾸고, 쓴 글이 있으면 그 뒤에 붙여요
         flush(); ps();

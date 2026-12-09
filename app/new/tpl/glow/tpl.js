@@ -6,6 +6,7 @@
 // 빛: 작은 그림(48px)에 원뿔 그라데이션을 그리고 두 번 키워 번지게 한 뒤(블러 없이) 돌리기만 → 한 장면 그리기가 가벼워요
 import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
 import { addFilter, srcOf } from '../../js/filters.js';
+import { fontOf, fontCssOf } from '../../js/fonts.js';
 
 const U = f => new URL(f, import.meta.url).href;
 const SAMPLE_PH = 'tpl/glow/sample.webp';   // 기본 샘플 (앤드류 12-04 173-2차: 앤드류가 보낸 사진 · 금붕어 대신)
@@ -86,7 +87,7 @@ const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .11
 function textHtml(c) {
   const tt = c.tOn !== false ? titleOf(c) : '', bd = c.nOn !== false || (!tt && c.tOn !== false) ? plain(htmlOf(c)) : '', a = c.align || {}, k = SZK[c.size] || 1, lk = LHK[c.lh] || 1;
   const ink = /^#[0-9a-f]{6}$/i.test(c.ink || '') ? c.ink : '#ffffff', fa = ` data-fx="${c.tfx || ''}" data-mo="${c.tmo || ''}"`;
-  const st = `${a.x != null ? `--dx:${+a.x || 0};--dy:${+a.y || 0};` : ''}--gk:${k};--glk:${lk};color:${ink};text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']}${c.bold ? ';font-weight:700' : ''};--tg:${PAL[parse(c)[0]][2]}`;
+  const st = `${a.x != null ? `--dx:${+a.x || 0};--dy:${+a.y || 0};` : ''}--gk:${k};--glk:${lk};${c.font ? `font-family:${fontCssOf(fontOf(c.font))};` : ''}color:${ink};text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']}${c.bold ? ';font-weight:700' : ''};--tg:${PAL[parse(c)[0]][2]}`;
   return `<section class="pg" data-i="0"><div class="tx${lumOf(ink) < .45 ? ' dk' : ''}" data-v="${a.v || 'b'}" style="${st}">${tt ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}<div class="body"${fa}>${esc(bd).replace(/\n/g, '<br>')}</div></div></section>`;
 }
 // 글이 바뀌면 글자 층만 다시 (빛 캔버스는 그대로)
@@ -207,7 +208,7 @@ const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 896, h: 1195, x: 50, y:
 
 export default {
   id: 'glow', name: '컬러 글로우', info: '내 사진 · 영상 + 두 가지 색의 번진 빛 · 섞는 방식 5', paid: true, css: true,
-  tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: false, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
+  tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: true, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   sample: SAMPLE,
   datePos: 'none',
   blank: () => ({ html: '', title: null, seed: Math.floor(Math.random() * 1e9), filter: fid(Math.floor(Math.random() * PAL.length), 0), bg: blankBg(), align: { h: 'l', v: 'b' }, datePos: 'none', showDate: false, ratio: '45' }),
