@@ -1184,7 +1184,7 @@ html.csnap .days .dh { scroll-snap-align: start; scroll-margin-top: calc(var(--c
 
 /* 글 자유 배치 (11-04): 끌어 놓은 만큼 옮겨요 (카드 폭 % 단위라 저장 이미지도 같아요). 붙을 때만 안내 선 */
 .cd .pg:not(.long) .tx { transform: translate(calc(var(--dx, 0) * 1cqw), calc(var(--dy, 0) * 1cqw)); }
-.wr:not(.typ) .cd .pg:not(.long) .tx .body { touch-action: none; cursor: grab; }
+.wr:not(.typ) .cd .pg:not(.long) .tx .body, .wr:not(.typ) .cd .pg:not(.long) .tx .ttl { touch-action: none; cursor: grab; }   /* 176-1차: 제목만 있는 카드(아트)도 손가락으로 끌기 */
 .wr.drag .cd .pg:not(.long) .tx .body { cursor: grabbing; }
 .gds { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .gds i { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(255,255,255,.8); opacity: 0; transition: opacity .12s; }
@@ -2674,3 +2674,9 @@ html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2�
 
 /* 175차: 못 쓰는 1줄 탭 · 키도 흐리게 */
 .wr.stp .tb .t.dimd { opacity: .3; }
+/* 176-1차: AI 꾸미기 3줄 — [만들기 · 만드는 중 · 다시] 폭 고정, 원래대로는 글 폭 */
+.wr.stp.s2 .wzsb > .wzg > .c.go { flex: 0 0 104px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; }
+.wr.stp.s2 .wzsb > .wzg > .c.go .ic { width: 18px; height: 18px; flex: none; }
+.wr.stp.s2 .wzsb > .wzg > .c[data-s=Aback] { flex: 0 0 auto; padding: 0 14px; }
+.wr.stp.s2 .wzsb > .wzg > .sep { flex: none; width: 1px; margin: 10px 2px; background: var(--line); }
+.wr.stp.s2 .wzsb > .wzg > .c.atg { flex: 1 0 46px; }   /* 넘치면 옆으로 밀어요 */

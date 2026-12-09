@@ -2294,11 +2294,13 @@ function drawGshape(cv, seed, t) {
   x.restore();
 }
 let gsNoise = null;
-function grainOver(x, W, H, a) {   // 노이즈 칩: 약 · 중 · 강 (기본 끔)
+function grainOver(x, W, H, a, op = 'overlay') {   // 노이즈 칩: 약 · 중 · 강 (기본 끔)
   if (!gsNoise) { gsNoise = document.createElement('canvas'); gsNoise.width = gsNoise.height = 256; const g = gsNoise.getContext('2d'), d = g.createImageData(256, 256), r = rng(77); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
-  x.globalAlpha = a; x.globalCompositeOperation = 'overlay'; x.fillStyle = x.createPattern(gsNoise, 'repeat'); x.fillRect(0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = a; x.globalCompositeOperation = op; x.fillStyle = x.createPattern(gsNoise, 'repeat'); x.fillRect(0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
 }
 // 161-2차 (12-03 앤드류): 아트 노이즈 칩 = 끔 · 약(템플릿 원래) · 중(2배) · 강(3배). 값이 없으면 원래대로 (예전 카드)
+// 176-1차: 자체 노이즈가 없던 아트 9개도 노이즈 칩이 먹게 (그린 뒤 위에 한 겹)
+const grAfter = (cv, r, dark) => { const k = +cv.dataset.gr || 0; if (k && !(r instanceof Promise)) { const x = cv.getContext('2d'); if (x) grainOver(x, cv.width, cv.height, dark ? .045 * k : .07 * k, dark ? 'screen' : 'overlay'); } return r; };   // dark: 어두운 바탕은 overlay가 안 보여서 screen
 const grK = cv => { const g = cv.dataset.gr; return g === '0' ? 0 : g === '2' ? 2 : g === '3' ? 3 : 1; };
 // 168차: 아트 모션 성능 측정 (정보 박스 길게 누르면 표시 · 출시 전 삭제)
 export const PERF = { code: '', ms: 0, fps: 0, w: 0, h: 0 };
@@ -2315,21 +2317,21 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'slit') return drawSlit(cv, seed, shift, t, .035 * grK(cv));
   if (cv.dataset.code === 'swirl') return drawSwirl(cv, seed, t, .05 * grK(cv));
   if (cv.dataset.code === 'neon') return drawNeon(cv, seed, t, .05 * grK(cv));
-  if (cv.dataset.code === 'fractal') return drawFractal(cv, seed, t);
+  if (cv.dataset.code === 'fractal') return grAfter(cv, drawFractal(cv, seed, t));
   if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, .025 * grK(cv));
-  if (cv.dataset.code === 'valley') return drawValley(cv, seed, t);
-  if (cv.dataset.code === 'glyph') return drawGlyph(cv, seed, t);
-  if (cv.dataset.code === 'gshape') return drawGshape(cv, seed, t);
-  if (cv.dataset.code === 'orb') return drawOrb(cv, seed, t);
-  if (cv.dataset.code === 'crain') return drawCrain(cv, seed, t);
-  if (cv.dataset.code === 'fold') return drawFold(cv, seed, t);
-  if (cv.dataset.code === 'swarm') return drawSwarm(cv, seed, t);
-  if (cv.dataset.code === 'dotw') return drawDotw(cv, seed, t);
+  if (cv.dataset.code === 'valley') return grAfter(cv, drawValley(cv, seed, t));
+  if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
+  if (cv.dataset.code === 'gshape') return grAfter(cv, drawGshape(cv, seed, t));
+  if (cv.dataset.code === 'orb') return grAfter(cv, drawOrb(cv, seed, t));
+  if (cv.dataset.code === 'crain') return grAfter(cv, drawCrain(cv, seed, t), 1);
+  if (cv.dataset.code === 'fold') return grAfter(cv, drawFold(cv, seed, t));
+  if (cv.dataset.code === 'swarm') return grAfter(cv, drawSwarm(cv, seed, t));
+  if (cv.dataset.code === 'dotw') return grAfter(cv, drawDotw(cv, seed, t));
   if (cv.dataset.code === 'cloud') return drawCloud(cv, seed, t, .12 * grK(cv));
-  if (cv.dataset.code === 'float') return drawFloat(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'float') return drawFloat(cv, seed, t, .25 * grK(cv));   // 176-1차: 밝은 바탕이라 2.5배
   if (cv.dataset.code === 'liquid') return drawLiquid(cv, seed, t, .14 * grK(cv));
   if (cv.dataset.code === 'field') return drawField(cv, seed, t, .1 * grK(cv));
-  if (cv.dataset.code === 'lens') return drawLens(cv, seed, t, .1 * grK(cv));
+  if (cv.dataset.code === 'lens') return drawLens(cv, seed, t, .25 * grK(cv));   // 176-1차: 어두운 바탕이라 2.5배
   if (cv.dataset.code === 'blob') return drawBlob(cv, seed, t, .1 * grK(cv));
   if (cv.dataset.code === 'city') return drawCity(cv, seed, t, .1 * grK(cv));
   if (cv.dataset.code === 'spec') return drawSpec(cv, seed, t, .1 * grK(cv));
@@ -2338,7 +2340,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'ccomp') return drawCcomp(cv, seed, t, .25 * grK(cv));
   if (cv.dataset.code === 'cube') return drawCube(cv, seed, t, .3 * grK(cv));
   if (cv.dataset.code === 'gband') return drawGband(cv, seed, t, .35 * grK(cv));
-  if (cv.dataset.code === 'retro') return drawRetro(cv, seed, t, .03 * grK(cv));
+  if (cv.dataset.code === 'retro') return grAfter(cv, drawRetro(cv, seed, t, .03 * grK(cv)), 1);
   if (cv.dataset.code === 'pixel') return drawPixel(cv, seed, t, .03 * grK(cv));
   if (cv.dataset.code === 'mesh') return drawMesh(cv, seed, t, .04 * grK(cv));
   if (cv.dataset.code === 'eclipse') return drawEclipse(cv, seed, t, .05 * grK(cv));
