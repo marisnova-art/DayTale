@@ -339,6 +339,7 @@ function multiPg(el, c) {
   if (ed) { if (live) c.mpg = 1; else delete c.mpg; }
   const m = live || (!ed && !!c.mpg);
   el.classList.toggle('mpg', m); if (m) el.querySelectorAll('[data-fx],[data-mo]').forEach(e => { e.dataset.fx = ''; e.dataset.mo = ''; });
+  if (m) el.querySelectorAll('.tx').forEach(t => { t.dataset.v = 't'; t.classList.remove('fr'); t.style.removeProperty('--dx'); t.style.removeProperty('--dy'); });   // 176-6차: 글이 2장 이상이면 위에서 시작 (골라 둔 위치는 카드에 그대로)
 }
 // 줄(div·h2·h3·li)과 <br>은 줄바꿈으로: 요약 글에서 줄끼리 붙지 않게
 const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<br\s*\/?>|<\/(div|h2|h3|li|p)>/gi, m => m + '\n'); return d.textContent; };

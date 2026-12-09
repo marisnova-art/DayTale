@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '176-5', BUILD_TAG = '12-09 176-5차';
+const BUILD = '176-6', BUILD_TAG = '12-09 176-6차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3418,7 +3418,7 @@ function viewWrite({ fmt, id, like }) {
     };
     stage.addEventListener('pointerdown', e => {
       if (typingNow() || st.panel || !el || (stp && st.step !== 2)) return;
-      if (B4 && ps().align?.x == null) return;   // 176-2차: 자유를 고른 뒤에만 끌어요
+      if (B4 && (ps().align?.x == null || mpgNow())) return;   // 176-2차: 자유를 고른 뒤에만 끌어요
       const b = e.target.closest?.('.body') || e.target.closest?.('.ttl')?.parentElement?.querySelector('.body'), pg = b?.closest('.pg'); if (!b || !pg || !el.contains(pg) || pg.classList.contains('long')) return;
       if (!b.textContent.trim() && !b.querySelector('.stk') && !pg.querySelector('.ttl')) return;
       e.stopPropagation();   // 사진 끌기보다 글이 먼저
@@ -3844,7 +3844,8 @@ function viewWrite({ fmt, id, like }) {
       else if (it === 'tmo' && B4) h = st.mp ? G('c3', TMP.map(([id, nm]) => C('Q' + id, nm, (card.tmp || '') === id)).join('')) : G('lst nm', TMO.map(([id, nm]) => C('M' + id, nm, (card.tmo || '') === id)).join(''));
       else if (it === 'tmo') h = G('lst nm', `<button class="c mp" data-v="P" aria-label="재생 방식">${TMP.find(o => o[0] === (card.tmp || ''))[1]}</button><span class="sep"></span>` + TMO.map(([id, nm]) => C('M' + id, nm, (card.tmo || '') === id)).join(''));
       if (it === 'ink') h = `<div class="wzhue"><button class="c wzau${card.ink ? '' : ' on'}" data-v="auto">자동</button><div class="hbar" data-w="ink"><i ${card.inkPos == null ? 'hidden' : ''} style="left:${(card.inkPos ?? .5) * 100}%"></i></div></div>`;
-      if (it === 'tpos') h = G('c4', [['t', '위'], ['m', '가운데'], ['b', '아래']].map(([v, l]) => C('P' + v, l, a.x == null && (a.v || 'm')[0] === v && (a.v || 'm').length === 1)).join('') + C('PF', '자유', a.x != null));   // 174차: 글 위치 = 위 · 가운데 · 아래 · 자유(끌어서)
+      if (it === 'tpos' && mpgNow()) h = G('c4', [['t', '위'], ['m', '가운데'], ['b', '아래'], ['F', '자유']].map(([v, l]) => C('P' + v, l, v === 't', { cls: v === 't' ? 'c' : 'c dimd' })).join(''));   // 176-6차 (12-09 앤드류): 글이 2장 이상이면 위만
+      else if (it === 'tpos') h = G('c4', [['t', '위'], ['m', '가운데'], ['b', '아래']].map(([v, l]) => C('P' + v, l, a.x == null && (a.v || 'm')[0] === v && (a.v || 'm').length === 1)).join('') + C('PF', '자유', a.x != null));   // 174차: 글 위치 = 위 · 가운데 · 아래 · 자유(끌어서)
       if (it === 'lay' && B4) {
         const any = dateOn(card) || card.plOn || card.sgOn, cur = POSN.findIndex(p => p[0] === infoPos(card) && p[1] === (card.dh || 'l'));
         h = G('c8 lay', POSN.map((p, i) => C(i, ic(p[2]), any && i === cur, { cls: 'k pos' + (any ? '' : ' dimd'), al: p[3] })).join(''));
@@ -4039,6 +4040,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'look' && v[0] === 'k') { const o = f.looks.find(l => l.id === v.slice(1)); card.filter = f.lookFid ? f.lookFid(card, o.id) : 'mag-' + o.id; did2(); return pop(o.name, null, ITEM_L.look); }
       if (it === 'spd' && v[0] === 'g') { card.gsp = +v.slice(1); did2(); return pop(f.speeds[card.gsp].name, null, '속도'); }
       if (it === 'mix' && v[0] === 'x') { const o = f.mixes.find(l => l.id === v.slice(1)); card.filter = f.mixFid(card, o.id); did2(); return pop(o.name, null, '섞는 방식'); }
+      if (it === 'tpos' && mpgNow()) { if (x.classList.contains('dimd')) shake(x); return pop(x.classList.contains('dimd') ? '글이 카드 2장 이상이면 쓸 수 없어요' : '글이 2장 이상이면 위에서 시작해요', null, '글 위치'); }   // 176-6차: 고른 위치는 그대로 두고, 1장이 되면 돌아와요
       if (it === 'tpos') {
         const a = ps().align || { h: 'l', v: 'm' };
         if (v === 'PF') { if (a.x == null) { ps().align = { ...a, x: 0, y: 0 }; syncFirst(); did2(); } else paintStp(); hintGrid(); return pop('카드의 글을 끌어서 옮겨요', null, '글 위치 · 자유'); }   // 176-2차 (12-09 앤드류): 자유를 눌러야 끌기가 켜져요

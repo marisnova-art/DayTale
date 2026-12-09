@@ -2649,6 +2649,7 @@ html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2�
 .wr.stp.s2 .wz3 > .wzg.c8.lay { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .wr.stp.s2 .wz3 > .wzg.c8.lay > .k { aspect-ratio: auto; height: 42px; }
 .wr.stp.s2 .wz3 > .wzg.c8.lay > .k.dimd { opacity: .3; }
+.wr.stp.s2 .wz3 > .wzg > .c.dimd { opacity: .3; }   /* 176-6차: 긴 글 · 글 위치 가운데 · 아래 · 자유 */
 /* 글 끌기: 3등분 격자 + 가운데 십자, 만나는 점에만 붙어요 */
 .gds .gl { position: absolute; border: 0 solid rgba(255,255,255,.55); }
 .gds .gl.v { top: 0; bottom: 0; width: 0; border-left-width: 1px; }
