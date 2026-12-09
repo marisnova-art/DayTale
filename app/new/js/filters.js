@@ -13,7 +13,9 @@ export const FILTERS = [
 // 템플릿이 가진 보정 (141차 잡지 표지 영화 룩): run(캔버스) → 보정한 캔버스. 영상 장면마다도 같은 걸 써요
 const EXT = new Map();
 export const addFilter = (id, o) => EXT.set(id, { id, m: -1, d: 0, ...o });
-export const filterOf = id => { if (EXT.has(id)) return EXT.get(id); const m = /^leak([0-3])$/.exec(id || ''); if (m) return { ...FILTERS.find(f => f.id === 'leak'), d: +m[1] }; return FILTERS.find(f => f.id === id) || FILTERS[0]; };
+const RES = [];   // 179차: 이름 모양으로 정해지는 필터 (패턴 아스키 'pat-…' = 색 × 섞기 × 패턴 × 칸)
+export const addResolver = fn => RES.push(fn);
+export const filterOf = id => { if (EXT.has(id)) return EXT.get(id); for (const r of RES) { const o = r(id); if (o) return o; } const m = /^leak([0-3])$/.exec(id || ''); if (m) return { ...FILTERS.find(f => f.id === 'leak'), d: +m[1] }; return FILTERS.find(f => f.id === id) || FILTERS[0]; };
 export const fidOf = c => c?.filter === 'leak' ? 'leak' + ((c.leak | 0) % 4) : c?.filter;
 // 노이즈: 끔 · 약 · 중 · 강 (b.grain 0~3, 예전 true = 약)
 export const grainLv = b => b?.grain === true ? 1 : Math.max(0, Math.min(3, b?.grain | 0));
