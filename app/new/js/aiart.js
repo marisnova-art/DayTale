@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL } from './bg.js';
+import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -269,6 +269,16 @@ export const AIART = {
     scenes: [
       ['심해', '심해색, 크게, 느리게'], ['숲', '숲색, 보통'], ['노을', '노을색, 잘게'], ['자두', '자두색, 색 뒤집기'],
       ['금빛 자수', '금빛, 잘게 여러 번'], ['밤하늘', '밤하늘색, 크게'], ['종이', '종이색, 보통, 아주 느리게'], ['먹', '먹색, 크게, 가장 느리게'],
+    ],
+  },
+  // ── 182차: 웨이브 스미어 ──
+  smear: {
+    kv: true, pal: nm(SMEAR_PAL),
+    params: [['dir', '방향 (0 가로 · 1 세로 · 2 둘 다)', 0, 2, '물결이 미는 방향', 1], ['edge', '가장자리 (0 찢어진 빈 끝 · 1 늘어난 끝 · 2 거울)', 0, 2, '그림 끝 모양', 1], ['src', '원본 (0 색 띠 · 1 빛 덩어리 · 2 그라데이션)', 0, 2, '밀리는 그림의 모양', 1],
+      ['lay', '물결 겹 수', 1, 3, '1이면 단순하게, 3이면 복잡하게', 1], ['amp', '물결 세기', .05, .3, '작으면 살짝 일렁이고, 크면 크게 찢어져요'], ['fq', '물결 촘촘함', .03, .2, '작으면 촘촘한 물결, 크면 큰 굽이'], ['nz', '흔들림', 0, .6, '높을수록 불규칙하게'], V],
+    scenes: [
+      ['잔잔한 바다', '바다 · 금빛, 가로, 물결 약하게, 느리게'], ['네온 밤', '네온 · 시안, 둘 다, 세게, 빠르게'], ['노을', '선셋 · 보라, 빛 덩어리, 늘어난 끝'], ['꿈', '라일락 · 민트, 그라데이션, 흔들림 많이'],
+      ['폭풍', '코발트 · 오렌지, 둘 다, 세게, 흔들림 많이'], ['빈티지', '테라코타 · 베이지, 색 띠, 거울'], ['미니멀', '모노 실버, 가로, 겹 1, 약하게'], ['봄', '연한 살구 또는 연한 하늘, 빛 덩어리, 느리게'],
     ],
   },
   // ── 167차: 그라데이션 셰이프 ──

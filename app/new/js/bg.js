@@ -33,6 +33,7 @@ export const PAID = [
   { id: 'stars', img: './bg/stars.webp', tone: '#3a3f7a', ink: '#F3E6C8', dim: ['center', '0,0,0', .55] },
   { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
+  { id: 'smear', code: 'smear', tone: '#1E6E78', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 웨이브 스미어 (182차)
   { id: 'gshape', code: 'gshape', tone: '#8338EC', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 그라데이션 셰이프 (167차)
   { id: 'glyph', code: 'glyph', tone: '#5c4a9c', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 글리프 콜라주 (143차): 글자색은 바탕 밝기로 (formats.js)
   { id: 'valley', code: 'valley', tone: '#2A6AC0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 앱스트랙트 밸리 (132차): 글자색은 바탕 밝기로 (formats.js)
@@ -90,7 +91,7 @@ const PAL = ['#3fd35a', '#ff4d6d', '#ff6ad5', '#8a5cff', '#e8d84a', '#ff8a3d', '
 // 9:16 원본에서 카드(4:5)만큼 잘라 보여 주고, shift(0~1)로 장마다 아래로 옮겨가요. t = 초(0이면 멈춘 그림)
 const MAXR = 9;
 // 162차 (12-03 앤드류): AI 꾸미기 조절값 'k:v,k:v' (aiart.js). apP = 그림 값 P의 같은 이름 칸을 바꿔요 (P는 캐시라 복사본). v = 속도 배수 (drawCode)
-const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb', 'sh', 'inv', 'reps', 'gm']);
+const AP_INT = new Set(['n', 'nb', 'pk', 'rings', 'arm', 'st', 'lt', 'N', 'lay', 'n0', 'nf', 'zoom', 'form', 'np', 'look', 'kind', 'cs', 'flow', 'dense', 'ma', 'mb', 'sh', 'inv', 'reps', 'gm', 'dir', 'edge', 'src']);
 export const apKV = s => { if (!s || !String(s).includes(':')) return null; const o = {}; String(s).split(',').forEach(x => { const [k, v] = x.split(':'); if (k && Number.isFinite(+v)) o[k] = AP_INT.has(k) ? Math.round(+v) : +v; }); return Object.keys(o).length ? o : null; };
 const apP = (P, cv) => { const A = apKV(cv.dataset.ap); if (!A) return P; const o = Object.assign({}, P); for (const k in A) if (k !== 'v' && k in P) o[k] = A[k]; return o; };
 // 오로라 커튼 색 (162차, 처음엔 무지개 프리즘만): [이름, 색 가운데(색상환 0~1), 퍼짐, 위 바탕, 아래 바탕, 칩 미리보기 3]
@@ -2285,6 +2286,117 @@ function gsGrad(x, g, r, cols, reps, ca, ph) {   // ph 0~1: 원은 바깥으로 
   }
   return G;
 }
+// ── 웨이브 스미어 (182차, 12-09 앤드류 레퍼런스: 그림의 줄을 물결로 옆으로 밀어 늘이는 효과 · 사진 없이, 느낌만 · 식과 코드는 새로) ──
+// 원본(색 띠 · 빛 덩어리 · 그라데이션 + 가는 줄 · 빛 점)을 셰이더 안에서 수식으로 그리고, 줄마다(또는 칸마다) 물결만큼 밀어요.
+// 가장자리 = 찢어진 빈 끝(바탕이 보임) · 늘어난 끝 · 거울. 마감 = 색 번짐 · 주사선을 가끔만. GPU 한 번, 텍스처 없음.
+// 셔플 = 방향 · 가장자리 · 원본 · 겹 수 · 세기 · 촘촘함 · 흔들림 (+ 칩을 안 골랐으면 색 12가지 중). AI: dir edge src lay amp fq nz
+export const SMEAR_PAL = [   // [이름, 바탕, 색 4]
+  ['바다 · 금빛', '#07121A', '#E9E4DA', '#1E6E78', '#D9A441', '#0B3B4A'], ['선셋 · 보라', '#140716', '#FF7A45', '#FFC46B', '#8E3BD8', '#2A0F4A'],
+  ['네온 · 시안', '#05060D', '#22E4FF', '#FF2BD6', '#F7F7FF', '#3A2BD9'], ['숲 · 라임', '#06120A', '#C6FF3A', '#1F7A4A', '#EAF5D8', '#0F3D2E'],
+  ['체리 · 크림', '#12050A', '#FFE7C2', '#D6143C', '#FF8FAB', '#5A0A22'], ['코발트 · 오렌지', '#050A24', '#1F4BFF', '#FF8F2A', '#F2F2F2', '#0E1F6B'],
+  ['모노 실버', '#0B0B0D', '#F4F4F6', '#8E8E93', '#3A3A3E', '#C7C7CC'], ['라일락 · 민트', '#100C1C', '#C79BFF', '#7FF0C8', '#F3EEFF', '#3B2A6B'],
+  ['레몬 · 블루', '#040B18', '#FFF23A', '#4FB6FF', '#FFFFFF', '#103A7A'], ['테라코타 · 베이지', '#140A06', '#F3E0D3', '#B5532F', '#E7A977', '#4A1E10'],
+  ['연한 하늘', '#E9EEF6', '#7FA3E0', '#FF9CC2', '#FFFFFF', '#2C3E8F'], ['연한 살구', '#F6ECE2', '#FFB48A', '#B99BFF', '#FFFFFF', '#8A3B2A'],
+];
+export const smearPal = (seed, pal) => pal != null && pal !== '' && SMEAR_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % SMEAR_PAL.length;
+export const smearLight = (seed, pal) => { const [r, g, b] = hx3(SMEAR_PAL[smearPal(seed, pal)][1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
+const smCache = new Map();
+function smearOf(seed) {
+  if (smCache.has(seed)) return smCache.get(seed);
+  const r = rng((seed ^ 0x5e3a11) >>> 0), d = r();
+  const p = { dir: d < .55 ? 0 : d < .75 ? 1 : 2, edge: r() < .5 ? 0 : r() < .6 ? 1 : 2, src: Math.floor(r() * 3), lay: 1 + Math.floor(r() * 3),
+    amp: .07 + r() * .2, fq: .06 + r() * .13, nz: r() < .4 ? 0 : r() * .5, sp: .25 + r() * .55, m: .08 + r() * .1,
+    ch: r() < .3 ? .003 + r() * .006 : 0, sc: r() < .15 ? .1 : 0, s: (seed >>> 0) % 97, t0: r() * 40 };
+  if (p.dir === 2) p.amp *= .65;   // 둘 다 밀면 잘게 부서져 보여서 조금 약하게
+  if (smCache.size > 60) smCache.delete(smCache.keys().next().value);
+  smCache.set(seed, p); return p;
+}
+const SM_GLSL = `precision highp float;
+uniform vec2 uRes; uniform float uT, uS, uDir, uEdge, uSrc, uLay, uAmp, uFq, uNz, uM, uCh, uSc; uniform vec3 uBg, uC0, uC1, uC2, uC3;
+float h(float x) { return fract(sin(x * 78.233 + uS * 12.9898) * 43758.5453); }
+float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(i + 1.), f) * 2. - 1.; }
+vec3 ramp(float t) { t = fract(t) * 4.; return t < 1. ? mix(uC0, uC1, t) : t < 2. ? mix(uC1, uC2, t - 1.) : t < 3. ? mix(uC2, uC3, t - 2.) : mix(uC3, uC0, t - 3.); }
+// 원본: 0 색 띠 · 1 빛 덩어리 · 2 그라데이션. 모두 가는 줄 · 빛 점으로 잔무늬
+vec3 src(vec2 p) {
+  vec3 c;
+  if (uSrc < .5) c = ramp(p.x * (1.2 + h(3.) * 1.6) + sin(p.y * 2.4 + h(4.) * 6.) * .18 + h(5.));
+  else if (uSrc < 1.5) {
+    c = mix(uC3, uBg, .35);
+    for (int i = 0; i < 5; i++) { float fi = float(i); vec2 q = vec2(h(fi + 10.), h(fi + 20.)) * vec2(1., 1.25); float r = .18 + .2 * h(fi + 30.);
+      vec3 k = i == 0 ? uC0 : i == 1 ? uC1 : i == 2 ? uC2 : i == 3 ? uC0 : uC1; c = mix(c, k, exp(-dot(p - q, p - q) / (r * r)) * .9); }
+  } else c = ramp(p.y * .55 + p.x * .35 + h(6.));
+  float ln = smoothstep(.82, 1., sin(p.x * (70. + h(7.) * 60.)) * .5 + .5);
+  c = mix(c, c * 1.25 + .06, ln * .35);
+  float dt = smoothstep(.985, 1., h(floor(p.x * 90.) + floor(p.y * 110.) * 131.)); c += dt * .25;
+  return clamp(c, 0., 1.);
+}
+float wave(float y, float ph) {
+  float v = 0.;
+  for (int L = 0; L < 3; L++) { float fl = float(L); if (fl >= uLay) break; float lf = uFq * (fl + 1.) * .7; v += sin(y * 6.2832 / lf + ph * (1. + fl * .3)) * pow(.6, fl); }
+  v /= uLay; return v + n1(y * 3. + ph * .1) * uNz;
+}
+vec4 at(vec2 p) {   // p = 0..1 (y 아래로), 물결로 민 자리의 원본 + 바깥이면 a = 0
+  float ar = uRes.y / uRes.x, ph = uT;
+  vec2 q = p;
+  if (uDir != 1.) q.x += wave(p.y * ar, ph) * uAmp;
+  if (uDir != 0.) q.y += wave(p.x / ar + 7.3, ph + 1.57) * uAmp / ar;
+  float lo = uEdge < .5 ? uM : 0., hi = 1. - lo;
+  vec2 r = (q - lo) / (hi - lo);
+  float inside = 1.;
+  if (uEdge < .5) inside = step(0., r.x) * step(r.x, 1.) * step(0., r.y) * step(r.y, 1.);
+  else if (uEdge < 1.5) r = clamp(r, 0., 1.);
+  else r = 1. - abs(1. - mod(r, 2.));
+  return vec4(src(vec2(r.x, r.y * ar)), inside);
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x / uRes.x, 1. - gl_FragCoord.y / uRes.y);
+  vec4 c = at(p);
+  if (uCh > 0.) { c.r = at(p + vec2(uCh, 0.)).r; c.b = at(p - vec2(uCh, 0.)).b; }
+  vec3 col = mix(uBg, c.rgb, c.a);
+  if (uSc > 0.) col *= 1. - uSc * step(.5, fract(gl_FragCoord.y / 4.));
+  float v = length(p - .5); col *= 1. - .25 * smoothstep(.45, .8, v);
+  gl_FragColor = vec4(col, 1.);
+}`;
+let SMG = null;
+function smGl() {
+  if (SMG !== null) return SMG;
+  SMG = false;
+  try {
+    const cv = document.createElement('canvas'), g = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!g) return SMG;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); SMG = null; });   // 180차 규칙: 끊기면 다음 그리기에서 새로
+    const sh = (type, src) => { const o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram();
+    g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'));
+    g.attachShader(pr, sh(g.FRAGMENT_SHADER, SM_GLSL)); g.linkProgram(pr); g.useProgram(pr);
+    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+    const u = {}; ['uRes', 'uT', 'uS', 'uDir', 'uEdge', 'uSrc', 'uLay', 'uAmp', 'uFq', 'uNz', 'uM', 'uCh', 'uSc', 'uBg', 'uC0', 'uC1', 'uC2', 'uC3'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
+    SMG = { cv, g, u };
+  } catch (e) { console.warn('smear gl', e); SMG = false; }
+  return SMG;
+}
+// WebGL이 없을 때: 색 띠를 줄마다 옆으로 밀어 그려요 (가볍게, 4px 줄)
+function smearCpu(cv, P, pal, t) {
+  const W = cv.width, H = cv.height, g = cv.getContext('2d'), C = SMEAR_PAL[pal];
+  g.fillStyle = C[1]; g.fillRect(0, 0, W, H);
+  const gr = g.createLinearGradient(0, 0, W, 0); [2, 3, 4, 5].forEach((k, i) => gr.addColorStop(i / 3, C[k]));
+  const m = P.edge ? 0 : P.m * W, ph = P.t0 + t * P.sp;
+  for (let y = 0; y < H; y += 4) { let v = 0; for (let L = 0; L < P.lay; L++) v += Math.sin(y / H * 6.2832 / (P.fq * (L + 1) * .7) + ph * (1 + L * .3)) * Math.pow(.6, L); const o = v / P.lay * P.amp * W; g.fillStyle = gr; g.save(); g.translate(-o, 0); g.fillRect(m, y, W - 2 * m, 4); g.restore(); }
+}
+function drawSmear(cv, seed, t) {
+  const W = cv.width, H = cv.height, P = apP(smearOf(seed), cv), pal = smearPal(seed, cv.dataset.pal), R = smGl();
+  if (!R) return smearCpu(cv, P, pal, t);
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k), C = SMEAR_PAL[pal];   // 움직일 땐 폭 540까지만
+  if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+  g.viewport(0, 0, w, h);
+  g.uniform2f(u.uRes, w, h); g.uniform1f(u.uT, P.t0 + t * P.sp); g.uniform1f(u.uS, P.s);
+  g.uniform1f(u.uDir, Math.max(0, Math.min(2, Math.round(P.dir)))); g.uniform1f(u.uEdge, Math.max(0, Math.min(2, Math.round(P.edge)))); g.uniform1f(u.uSrc, Math.max(0, Math.min(2, Math.round(P.src)))); g.uniform1f(u.uLay, Math.max(1, Math.min(3, Math.round(P.lay))));
+  g.uniform1f(u.uAmp, Math.max(.02, Math.min(.35, P.amp))); g.uniform1f(u.uFq, Math.max(.05, Math.min(.25, P.fq))); g.uniform1f(u.uNz, Math.max(0, Math.min(.8, P.nz))); g.uniform1f(u.uM, P.m); g.uniform1f(u.uCh, P.ch); g.uniform1f(u.uSc, P.sc);
+  ['uBg', 'uC0', 'uC1', 'uC2', 'uC3'].forEach((n, i) => g.uniform3fv(u[n], hx3(C[i + 1])));
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  cv.getContext('2d').drawImage(gc, 0, 0, W, H);
+}
 function drawGshape(cv, seed, t) {
   const W = cv.width, H = cv.height, P = GSHAPE_PAL[gshapePal(seed, cv.dataset.pal)], x = cv.getContext('2d'), m = Math.min(W, H);
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
@@ -2330,6 +2442,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, .025 * grK(cv));
   if (cv.dataset.code === 'valley') return grAfter(cv, drawValley(cv, seed, t));
   if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
+  if (cv.dataset.code === 'smear') return grAfter(cv, drawSmear(cv, seed, t), !smearLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'gshape') return grAfter(cv, drawGshape(cv, seed, t));
   if (cv.dataset.code === 'orb') return grAfter(cv, drawOrb(cv, seed, t));
   if (cv.dataset.code === 'crain') return grAfter(cv, drawCrain(cv, seed, t), 1);
