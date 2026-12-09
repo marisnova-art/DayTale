@@ -7,6 +7,7 @@
 import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
 import { addFilter, srcOf } from '../../js/filters.js';
 import { fontOf, fontCssOf } from '../../js/fonts.js';
+import { hydrate } from '../../js/stickers.js';
 
 const U = f => new URL(f, import.meta.url).href;
 const SAMPLE_PH = 'tpl/glow/sample.webp';   // 기본 샘플 (앤드류 12-04 173-2차: 앤드류가 보낸 사진 · 금붕어 대신)
@@ -80,7 +81,7 @@ function fitPhoto(o, W, H, b) {
 }
 
 // ── 글 (173-3차 앤드류: 다른 템플릿처럼 글자 층 = 끌어서 옮기기 · 효과 · 모션 · 제목/내용 켜고 끄기) ──
-const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return d.textContent.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); };
+const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<span[^>]*class="stk"[^>]*data-st="([^"]+)"(?:[^>]*data-v="(l)")?[^>]*>.*?<\/span>/gi, (m, n, v) => `\u0001${n}${v ? '|l' : ''}\u0002`).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return d.textContent.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); };
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 const SZK = { xs: .7, s: .85, m: 1, l: 1.18, xl: 1.36 }, LHK = { s: .88, m: 1, l: 1.18 };
 const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .114 * b) / 255; };
@@ -88,13 +89,14 @@ function textHtml(c) {
   const tt = c.tOn !== false ? titleOf(c) : '', bd = c.nOn !== false || (!tt && c.tOn !== false) ? plain(htmlOf(c)) : '', a = c.align || {}, k = SZK[c.size] || 1, lk = LHK[c.lh] || 1;
   const ink = /^#[0-9a-f]{6}$/i.test(c.ink || '') ? c.ink : '#ffffff', fa = ` data-fx="${c.tfx || ''}" data-mo="${c.tmo || ''}"`;
   const st = `${a.x != null ? `--dx:${+a.x || 0};--dy:${+a.y || 0};` : ''}--gk:${k};--glk:${lk};${c.font ? `font-family:${fontCssOf(fontOf(c.font))};` : ''}color:${ink};text-align:${{ l: 'left', c: 'center', r: 'right' }[a.h || 'l']}${c.bold ? ';font-weight:700' : ''};--tg:${PAL[parse(c)[0]][2]}`;
-  return `<section class="pg" data-i="0"><div class="tx${lumOf(ink) < .45 ? ' dk' : ''}" data-v="${a.v || 'b'}" style="${st}">${tt ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}<div class="body"${fa}>${esc(bd).replace(/\n/g, '<br>')}</div></div></section>`;
+  return `<section class="pg" data-i="0"><div class="tx${lumOf(ink) < .45 ? ' dk' : ''}" data-v="${a.v || 'b'}" style="${st}">${tt ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}<div class="body"${fa}>${esc(bd).replace(/\n/g, '<br>').replace(/\u0001([^\u0002|]+)(\|l)?\u0002/g, (m, n, v) => `<span class="stk" data-st="${n}"${v ? ' data-v="l"' : ''}></span>`)}</div></div></section>`;
 }
 // 글이 바뀌면 글자 층만 다시 (빛 캔버스는 그대로)
 function syncText(el) {
   const c = el._c, h = textHtml(c); if (h === el._th) return; el._th = h;
   const pg = el.querySelector('.pg'), t = document.createElement('div'); t.innerHTML = h;
   if (pg) pg.replaceWith(t.firstElementChild); else el.appendChild(t.firstElementChild);
+  hydrate(el);   // 178-2차: 이모티콘 그림
   el.classList.toggle('hast', !!el.querySelector('.ttl')); el.classList.toggle('non', c.nOn === false && (!!titleOf(c) && c.tOn !== false || c.tOn === false));   // 173-5차: 꺼 둔 내용은 3/3 · 고치기에서도 숨겨요 (편집기가 글 칸을 다시 채워도) if (c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
   if (c.bg?.vd) VSP = spdOf(c)[2];
 }
