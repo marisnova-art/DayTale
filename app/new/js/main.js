@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '176-1', BUILD_TAG = '12-09 176-1차';
+const BUILD = '176-2', BUILD_TAG = '12-09 176-2차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3397,6 +3397,12 @@ function viewWrite({ fmt, id, like }) {
   }
   // 글 자유 배치 (11-04): 스타일 보기에서 글을 끌면 어디든 놓여요 (가장자리 6%는 비워요). 가운데 선 근처에선 자석처럼 붙고,
   // 9:16은 안전 영역 선(위 13% · 아래 78%)에도 살짝 붙어요. 붙을 때만 안내 선이 보여요. 서식의 좌우 · 위아래를 누르면 정해진 자리로 돌아가요
+  function hintGrid() {   // 176-2차: 자유를 누르면 격자를 잠깐 보여 줘요
+    const pg = el && $(`.pg[data-i="${st.pg || 0}"]`, el) || el && $('.pg', el); if (!pg) return;
+    $('.gds.hint', pg)?.remove(); const g = document.createElement('div'); g.className = 'gds hint'; const GP = [33.333, 50, 66.667];
+    g.innerHTML = GP.map(x => `<span class="gl v${x === 50 ? ' c' : ''}" style="left:${x}%"></span><span class="gl h${x === 50 ? ' c' : ''}" style="top:${x}%"></span>`).join('');
+    pg.appendChild(g); setTimeout(() => g.classList.add('out'), 900); setTimeout(() => g.remove(), 1400);
+  }
   function textDrag() {
     let d = null;
     const textRect = b => {   // 174-2차: 글자만 감싼 상자 (줄 div · 제목 블록 폭이 카드 폭이라 오른쪽으로 못 가던 것)
@@ -3409,6 +3415,7 @@ function viewWrite({ fmt, id, like }) {
     };
     stage.addEventListener('pointerdown', e => {
       if (typingNow() || st.panel || !el || (stp && st.step !== 2)) return;
+      if (B4 && ps().align?.x == null) return;   // 176-2차: 자유를 고른 뒤에만 끌어요
       const b = e.target.closest?.('.body') || e.target.closest?.('.ttl')?.parentElement?.querySelector('.body'), pg = b?.closest('.pg'); if (!b || !pg || !el.contains(pg) || pg.classList.contains('long')) return;
       if (!b.textContent.trim() && !b.querySelector('.stk') && !pg.querySelector('.ttl')) return;
       e.stopPropagation();   // 사진 끌기보다 글이 먼저
@@ -4028,7 +4035,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'mix' && v[0] === 'x') { const o = f.mixes.find(l => l.id === v.slice(1)); card.filter = f.mixFid(card, o.id); did2(); return pop(o.name, null, '섞는 방식'); }
       if (it === 'tpos') {
         const a = ps().align || { h: 'l', v: 'm' };
-        if (v === 'PF') { paintStp(); return pop(a.x != null ? '카드의 글을 끌어서 옮겨요' : '카드의 글을 끌어서 놓아요', null, '글 위치 · 자유'); }
+        if (v === 'PF') { if (a.x == null) { ps().align = { ...a, x: 0, y: 0 }; syncFirst(); did2(); } else paintStp(); hintGrid(); return pop('카드의 글을 끌어서 옮겨요', null, '글 위치 · 자유'); }   // 176-2차 (12-09 앤드류): 자유를 눌러야 끌기가 켜져요
         const { x: _x, y: _y, ...rest } = a; ps().align = { ...rest, v: v.slice(1) }; syncFirst(); did2(); return pop({ t: '위', m: '가운데', b: '아래' }[v.slice(1)], null, '글 위치');
       }
       if (it === 'size' && v[0] === 'L') { card.lh = v.slice(1); did2(); return pop(LH_L[card.lh], null, '줄간격'); }
