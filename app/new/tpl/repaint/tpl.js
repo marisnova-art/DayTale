@@ -40,9 +40,10 @@ const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .11
 const VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;
 varying vec2 vUv;
-uniform sampler2D T; uniform vec2 R; uniform float M, TM, LO, HI; uniform vec3 C0, C1, C2, C3;
+uniform sampler2D T; uniform vec2 R; uniform float M, TM, LO, HI, NP; uniform vec3 C0, C1, C2, C3;
 vec3 pm(float x){x=clamp(x,0.,1.);return x<.333?mix(C0,C1,x*3.):x<.666?mix(C1,C2,x*3.-1.):mix(C2,C3,x*3.-2.);}
-vec3 ph(vec2 u){return texture2D(T,clamp(u,0.,1.)).rgb;}
+vec3 blob(vec2 u){float t=TM*.35;float g=.5+.26*sin(u.x*3.1+t)*cos(u.y*2.3-t*.8)+.2*sin((u.x+u.y)*4.2-t*1.3)+.12*cos(u.x*7.-u.y*5.+t*.6);return vec3(clamp(g,0.,1.));}   // 185차: 사진이 없으면 천천히 움직이는 빛 덩어리
+vec3 ph(vec2 u){return NP>.5?blob(u):texture2D(T,clamp(u,0.,1.)).rgb;}
 float L(vec2 u){return clamp((dot(ph(u),vec3(.299,.587,.114))-LO)/max(.05,HI-LO),0.,1.);}   // 사진마다 밝기 범위를 펴요
 vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
 float by(vec2 p){vec2 q=mod(floor(p),4.);float a=q.x,b=q.y;
@@ -83,7 +84,7 @@ function gl() {
     const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); g.useProgram(pr);
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
     const l = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
-    const u = {}; ['T', 'R', 'M', 'TM', 'LO', 'HI', 'C0', 'C1', 'C2', 'C3'].forEach(k => u[k] = g.getUniformLocation(pr, k));
+    const u = {}; ['T', 'R', 'M', 'TM', 'LO', 'HI', 'NP', 'C0', 'C1', 'C2', 'C3'].forEach(k => u[k] = g.getUniformLocation(pr, k));
     G = { cv, g, u, vt: g.createTexture() };
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   } catch (e) { console.warn('repaint gl', e); G = false; }
@@ -92,14 +93,14 @@ function gl() {
 const newTex = g => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(([k, v]) => g.texParameteri(g.TEXTURE_2D, k, v)); return t; };
 const col = h => hex(h).map(v => v / 255);
 // src 텍스처(또는 그림)로 한 장면을 GL 캔버스에 그려요 → GL 캔버스를 돌려줘요
-function draw(W, H, q, t, tex, img, lv = [0, 1]) {
+function draw(W, H, q, t, tex, img, lv = [0, 1], np = 0) {
   const R = gl(); if (!R) return null;
   const { cv, g, u } = R; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   g.viewport(0, 0, W, H); g.activeTexture(g.TEXTURE0);
   if (tex) g.bindTexture(g.TEXTURE_2D, tex);
   else { if (!R.vt._init) { R.vt = newTex(g); R.vt._init = 1; } g.bindTexture(g.TEXTURE_2D, R.vt); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img); }
   const [pi, mi] = q, P = PAL[pi];
-  g.uniform1i(u.T, 0); g.uniform2f(u.R, W, H); g.uniform1f(u.M, mi); g.uniform1f(u.TM, t); g.uniform1f(u.LO, lv[0]); g.uniform1f(u.HI, lv[1]);
+  g.uniform1i(u.T, 0); g.uniform2f(u.R, W, H); g.uniform1f(u.M, mi); g.uniform1f(u.TM, t); g.uniform1f(u.LO, np ? 0 : lv[0]); g.uniform1f(u.HI, np ? 1 : lv[1]); g.uniform1f(u.NP, np);
   ['C0', 'C1', 'C2', 'C3'].forEach((n, i) => g.uniform3fv(u[n], col(P[i + 1])));
   g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
   return cv;
@@ -119,6 +120,7 @@ function levels(src) {
 const IM = new Map();
 const load = src => { if (!IM.has(src)) { const o = { img: new Image(), ok: false, p: null }; o.p = new Promise(r => { o.img.onload = () => { o.ok = true; r(o); }; o.img.onerror = () => r(o); }); o.img.src = src; IM.set(src, o); } return IM.get(src); };
 const photoSrc = c => c?.bg?.id === 'photo' ? srcOf(c.bg) : '';
+const noPh = c => !photoSrc(c) && !c?.bg?.vd ? 1 : 0;   // 185차: 효과만 = 셰이더가 빛 덩어리를 그려요
 function fitPhoto(o, W, H, b) {
   const im = o.img, iw = im.naturalWidth, ih = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
@@ -199,7 +201,7 @@ function texOf(el) {
 function paint(el, t = 0) {
   const cv = el.querySelector('.gcv'); if (!cv) return;   // 181차: 영상 카드도 커버 사진으로 정지 그림 (영상이 멈추거나 시작될 때 바탕색 대신)
   const t0 = performance.now(), W = cv.width, H = cv.height, x = cv.getContext('2d');
-  const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, el._lv);
+  const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, el._lv, noPh(el._c));
   if (out && !G?.g?.isContextLost?.()) { x.drawImage(out, 0, 0); cv._drawn = 1; }
   else if (!G) { const s = photoSrc(el._c), o = s && load(s); if (o?.ok) x.drawImage(fitPhoto(o, W, H, el._c.bg), 0, 0); else { x.fillStyle = PAL[parse(el._c)[0]][2]; x.fillRect(0, 0, W, H); } cv._drawn = 1; }   // GL이 아예 없으면 사진만 (잠깐 끊긴 것이면 이전 그림 그대로)
   el._ms = performance.now() - t0;
@@ -263,6 +265,7 @@ export default {
   id: 'repaint', name: '리페인트', info: '내 사진 · 영상을 색 조합으로 다시 칠해요 · 섞는 방식 20 · 색 조합 20', paid: true, css: true,
   tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: true, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   sample: SAMPLE,
+  sampleBg: () => blankBg(),   // 185차: [샘플 사진]
   datePos: 'none',
   blank: () => ({ html: '', title: null, seed: Math.floor(Math.random() * 1e9), filter: fid(rnd(PAL.length), rnd(MIX.length)), bg: blankBg(), align: { h: 'l', v: 'b' }, datePos: 'none', showDate: false, ratio: '45' }),
   render: c => repaint(c),

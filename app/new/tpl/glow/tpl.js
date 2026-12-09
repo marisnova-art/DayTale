@@ -228,7 +228,7 @@ export default {
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
-  samplePh: SAMPLE_PH,
+  samplePh: SAMPLE_PH, sampleBg: () => blankBg(),   // 185차: [샘플 사진]
   noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; },
   tone: c => PAL[parse(c)[0]][2],
   perf: el => el._ms,

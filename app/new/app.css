@@ -2415,6 +2415,7 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { display: block; height: var(--kbh
 .wzar { flex: none; }
 .wzg > .c.wzpk .ic { width: 20px; height: 20px; }
 .wzg.c3 > .c.wzpk { grid-column: span 3; height: 52px; font-size: var(--fs-m); }
+.wzg.c3.efp > .c { height: 52px; font-size: var(--fs-m); }   /* 185차 이펙트: 사진 바꾸기 · 효과만 · 샘플 사진 */
 
 /* ===== 154차 (12-02 앤드류): 글쓰기 1/3 = 영역마다 라운드 박스 (정보 · 제목 · 내용 · 입력 도구 판 · 키보드 자리) ===== */
 .cd .ttl { font-size: 1.4em; line-height: 1.3; margin-bottom: .55em; flex: none; }
