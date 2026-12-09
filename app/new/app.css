@@ -2597,7 +2597,9 @@ body { background: transparent !important; }
 html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: color-mix(in srgb, var(--edge, var(--bg)), #000 55%) !important; }
 
 /* 158차 (12-03 앤드류): 디자인 템플릿 3단계 쓰기 — 틀은 기본과 같고 칩만 디자인에 맞게 */
-.wr.stp.dsg .wtt { display: none !important; }   /* 제목 칸 없음 (내용만) */
+.wr.stp.dsg .wtt, .wr.stp.dsg .wzc .wck { opacity: .35; }
+.wr.stp.dsg .wtt * { pointer-events: none; }   /* 175차: 제목 칸은 보이되 흐리게 (디자인은 내용만) */
+.wr.stp.dsg.aiw2 .wtt { display: none; }
 .wr.stp.dsg .wnh i { display: none; }
 .wr.stp.dsg .wnh { pointer-events: none; }
 .wr.stp .wzrow.wzw { justify-content: flex-start; gap: 10px; padding: 0 0 0 14px; overflow: hidden; }
@@ -2669,3 +2671,6 @@ html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2�
 .cd.r916 .pg:not(.long) .tx.fr .dt { right: 12cqw; }
 .cd .pg.hsg:not(.long) .tx.fr .dt.ddn { bottom: calc(9.63cqw + 1.2 * var(--dl) + 4.5cqw); }
 .cd.r916 .pg.hsg:not(.long) .tx.fr .dt.ddn { bottom: calc(39.1cqw + 1.2 * var(--dl) + 4.5cqw); }
+
+/* 175차: 못 쓰는 1줄 탭 · 키도 흐리게 */
+.wr.stp .tb .t.dimd { opacity: .3; }

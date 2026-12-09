@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '174-2', BUILD_TAG = '12-09 174-2차';
+const BUILD = '175', BUILD_TAG = '12-09 175차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2233,21 +2233,21 @@ function viewWrite({ fmt, id, like }) {
   const imgTab = f.tools.photo === 'tab';
   const T1 = [['kb', ''], ['ratio', 's'], ...(f.tools.look ? [] : [['fmt', 's']]), ...(imgTab ? [] : [['font', 's']]), ['bg', 's'], ...(imgTab ? [['img', 's'], ...(f.tools.look ? [['lay', 's']] : []), ['shuf', 's']] : [[f.tools.filter ? 'img' : 'shuf', 's']]), ['emo', 'w'], ['page', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']];   // 11-27 앤드류: 키보드 줄 = 키보드 · 이모티콘 · 장 나누기 · 인용 · AI · ↶ · ↷ · 삭제(01:01 앤드류: 맨 끝, 동그라미 X) (사진은 키보드 내린 배경 줄에서)   // ai = AI 글쓰기 (11-20, 모든 포맷)
   // 153차: 단계 쓰기 1줄 = 2단계 탭(비율 · 서식 · 글꼴 · 컬러 · 사진 · 영상 · ↶ · ↷) / 1단계 도구(이모티콘 · 인용 · AI · ↶ · ↷ · 모두 지우기)
-  const B4 = stp && !efS && !posS && !dsg && !artS;   // 174차: 일반 · 포토 · 영상 4뎁스 꾸미기
+  const B4 = stp && !efS && !posS && !artS;   // 174차: 일반 · 포토 · 영상 4뎁스 꾸미기 / 175차: 디자인도 같은 틀
+  const NOK = new Set(!B4 ? [] : dsg ? ['font', 'loc', 'emo', 'quote', 'tpos', 'bold', 'ink', ...(f.tools.al === false ? ['al'] : []), 'pick', 'vpick', 'flt', 'aiD', 'tfx', 'mo'] : ['shuf', 'aiD']);   // 175차: 이 템플릿에서 못 쓰는 칸 (흐리게)
   const T1S = efS ? [['ratio', 's'], ['fmt', 's'], ['img', 's'], ['efx', 's'], ['shuf', 's'], ['aid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]   // 173차 이펙트
     : posS ? [['img', 's'], ['vid', 's'], ['plo', 's'], ['shuf', 's'], ['aid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]   // 166차 포스터: 사진 · 배치 · 룩 · 셔플 · AI 꾸미기
-    : dsg ? [['ratio', 's'], ['fmt', 's'], ['bg', 's'], ['shuf', 's'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]
     : artS ? [['ratio', 's'], ['fmt', 's'], ['font', 's'], ['bg', 's'], ['shuf', 's'], ['aid', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']]   // 161차 아트: 셔플 = 바로, AI 꾸미기 = 탭(고르고 만들어 보기)   // 158차 디자인: 셔플은 탭이 아니라 누를 때마다 바로
     : [['ratio', 's'], ['fmt', 's'], ['font', 's'], ['bgx', 's'], ['fx', 's'], ['loc', 's'], ['emo', 'w'], ['quote', 'w'], ['ai', 'w'], ['undo', ''], ['redo', ''], ['clear', 'w']];   // 174차 (12-04 앤드류): 일반 · 포토 · 영상 = 비율 · 서식 · 폰트 · 배경 · 효과 · 위치 · ↶ · ↷ (최대 4줄)
   const TIC = { vid: 'video', aid: 'ai', plo: 'lay', look: 'filter', bgx: 'img', fx: 'spark', loc: 'loc' }, TAB_L = { efx: '이펙트', plo: '배치', look: '룩', aid: 'AI 꾸미기', shuf: '셔플', ratio: '비율', fmt: '서식', font: '글꼴', bg: '컬러', img: '사진', vid: '영상', emo: '이모티콘', quote: '인용', ai: 'AI 글쓰기', undo: '되돌리기', redo: '다시 하기', clear: '모두 지우기' };
   if (efS) TAB_L.img = '사진 · 영상';   // 173-2차
   if (B4) Object.assign(TAB_L, { font: '폰트', bgx: '배경', fx: '효과', loc: '위치' });
-  const tbHtml = L => L.map(([k, m]) => k ? `<button class="k t ${m} ${k === 'ratio' ? 'rt' : ''}" data-t="${k}" aria-label="${stp ? TAB_L[k] || k : k}">${k === 'ratio' ? '' : stp && (k === 'ai' || k === 'aid') ? '<b class="ait">AI</b>' : ic(TIC[k] || k)}</button>` : `<span class="${m}"></span>`).join('');
+  const tbHtml = L => L.map(([k, m]) => k ? `<button class="k t ${m} ${k === 'ratio' ? 'rt' : ''}" data-t="${k}"${NOK.has(k) ? ' data-no="1"' : ''} aria-label="${stp ? TAB_L[k] || k : k}">${k === 'ratio' ? '' : stp && (k === 'ai' || k === 'aid') ? '<b class="ait">AI</b>' : ic(TIC[k] || k)}</button>` : `<span class="${m}"></span>`).join('');
   app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}${dsg ? ' dsg' : ''}${posS ? ' pos' : ''}${efS ? ' efs' : ''}">
     ${stp ? `<header class="top wzt"><button class="cb" data-a="back" aria-label="닫기">${ic('close')}</button><div class="wzn"><button class="wzp" data-a="prev">이전</button><button class="wzp w" data-a="ok">다음</button></div></header>
     <div class="wzi"><b class="l1"></b><span class="l2 stt"></span></div>`
     : `<header class="top"><button class="cb" data-a="back" aria-label="뒤로">${ic('back')}</button><div class="nm stt"></div><button class="cb w" data-a="ok" aria-label="완료">${ic('check')}</button></header>`}
-    ${stp ? `<div class="wtt"><button class="whd" data-k="t"><i></i><span>제목</span></button><input class="wzti" maxlength="40" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="제목 · 카드에 크게 들어가요"></div>` : ''}
+    ${stp ? `<div class="wtt"><button class="whd" data-k="t"><i></i><span>제목</span></button><input class="wzti" maxlength="40" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="${dsg ? '이 템플릿은 제목 없이 내용만 써요' : '제목 · 카드에 크게 들어가요'}"${dsg ? ' readonly tabindex="-1"' : ''}></div>` : ''}
     <div class="area">${stp ? `<button class="whd wnh" data-k="n"><i></i><span>내용</span></button>` : ''}<section class="stage"></section>${stp ? `<div class="wza"><div class="wzrows"></div>
       <div class="wzbot"><label class="wzal"><span>추가 입력</span><input class="wzin" maxlength="80" enterkeyhint="go" autocomplete="off" spellcheck="false"></label><button class="okp wzgo" data-w="go">만들기</button></div><div class="wzab"></div></div>` : ''}</div>
     ${stp ? `<div class="wzc"><button class="wck" data-c="d"><i></i><span></span></button><button class="wck" data-c="p"><i></i><span></span></button><button class="wck" data-c="s"><i></i><span></span></button>
@@ -2889,6 +2889,7 @@ function viewWrite({ fmt, id, like }) {
       const k = b.dataset.t;
       if (k === 'undo') return b.classList.toggle('off', st.hi <= 0 && !st.timer);
       if (k === 'redo') return b.classList.toggle('off', st.hi >= st.hist.length - 1);
+      if (NOK.has(k)) { b.classList.remove('hid'); b.classList.add('dimd'); return; }
       b.classList.toggle('hid', !enabled(k));
       if (k === 'ratio') b.textContent = RATIOS.find(r => r[0] === (card.ratio || '45'))[1];
       const tab = { ink: 'fmt', tfx: 'fmt', tmo: 'fmt', hue: 'bg', filter: 'img' }[st.tab] || st.tab;   // 150차: 서식 아래 줄(글자색 · 효과 · 모션)에서도 T 켜짐
@@ -2902,6 +2903,7 @@ function viewWrite({ fmt, id, like }) {
     b.addEventListener('pointerdown', e => { e.preventDefault(); st.toolAt = Date.now(); });   // 눌러도 키보드 · 커서가 그대로
     b.onclick = () => {
       const k = b.dataset.t; st.toolAt = Date.now();
+      if (b.classList.contains('dimd')) { shake(b); return pop(NOPE, null, TAB_L[k] || ''); }   // 175차
       if (b.classList.contains('off') || b.classList.contains('hid')) return shake(b);
       flush();
       if (stp && STABS.includes(k)) { covEnd(); st.tab = k; st.item = defItem(k); paintStp(); paintInfo(); return tools(); }   // 153차: 꾸미기 탭 → 2줄 항목 · 3줄 선택
@@ -3612,12 +3614,12 @@ function viewWrite({ fmt, id, like }) {
   const bgKind = pb => pb?.id === 'photo' ? (pb.vd ? 'vid' : 'img') : pb?.id === 'hex' ? (pb.pos != null ? 'hue' : 'sol') : findBg(pb?.id || '').kind === 's' ? 'sol' : 'gra';
   const FGRP = ['고딕', '명조', '손글씨', '개성'];
   const hasPh = () => { const pb = ps().bg || {}; return pb.id === 'photo' && !!srcOf(pb); };
-  const leafOf = g => g === 'col' ? (b => b === 'img' || b === 'vid' ? 'gra' : b)(bgKind(ps().bg)) : g === 'flt' ? (hasPh() ? 'filter' : 'dim') : g === 'vpick' ? (ps().bg?.vd && hasPh() ? 'tl' : 'vpick') : g === 'pick' ? 'pick' : g === 'tfx' ? 'tfx' : g === 'tmo' ? 'tmo' : null;
+  const leafOf = g => g === 'col' && dsg ? (isHex(card.pal) ? 'hue' : 'cmb') : g === 'col' ? (b => b === 'img' || b === 'vid' ? 'gra' : b)(bgKind(ps().bg)) : g === 'flt' ? (hasPh() ? 'filter' : 'dim') : g === 'vpick' ? (ps().bg?.vd && hasPh() ? 'tl' : 'vpick') : g === 'pick' ? 'pick' : g === 'tfx' ? 'tfx' : g === 'tmo' ? 'tmo' : null;
   function defItem(k) {
     if (B4) {   // 174차: 2줄 묶음(st.g) → 3줄 고르기(st.item) → 4줄
       st.mp = false;
-      if (k === 'bgx') { const pb = ps().bg || {}; st.g = hasPh() ? (pb.vd ? 'vpick' : 'flt') : 'col'; return leafOf(st.g); }
-      if (k === 'fx') { st.g = 'tfx'; return 'tfx'; }
+      if (k === 'bgx') { const pb = ps().bg || {}; st.g = dsg || !hasPh() ? 'col' : hasPh() ? (pb.vd ? 'vpick' : 'flt') : 'col'; return leafOf(st.g); }
+      if (k === 'fx') { if (dsg) { st.g = 'tmo'; st.mp = true; return 'tmo'; } st.g = 'tfx'; return 'tfx'; }   // 175차 디자인: 재생 방식
       if (k === 'loc') { st.g = null; return 'lay'; }
       if (k === 'font') { st.g = fontOf(card.font).grp || '고딕'; return null; }
       st.g = null;
@@ -3726,13 +3728,13 @@ function viewWrite({ fmt, id, like }) {
   if (stp) {
     [$('.whd', wtt), wnh].forEach(b => {
       b.addEventListener('pointerdown', e => e.preventDefault());   // 눌러도 키보드 · 커서 그대로
-      b.onclick = () => ttlChk(b.dataset.k);
+      b.onclick = () => dsg ? (shake(wtt), pop(NOPE, null, '제목')) : ttlChk(b.dataset.k);
     });
     wti.addEventListener('input', () => { card.ttl = wti.value; draw(); paintInfo(); pushLater(); });
     wti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); caretEnd(st.pg); } });
     wti.addEventListener('focus', () => { if (st.panel) closePanel(false); chkDone(true); paintInfo(); });
     wti.addEventListener('blur', () => { flush(); setTimeout(paintInfo, 0); });
-    wtt.addEventListener('click', e => { if (!e.target.closest('.whd') && e.target !== wti) wti.focus(); });
+    wtt.addEventListener('click', e => { if (dsg) { shake(wtt); return pop(NOPE, null, '제목'); } if (!e.target.closest('.whd') && e.target !== wti) wti.focus(); });   // 175차 디자인: 제목 칸 흐리게 + 안내
     $('.wzk').addEventListener('click', () => caretEnd(st.pg));   // "눌러서 쓰기" 자리
   }
   if (stp) {
@@ -3740,6 +3742,7 @@ function viewWrite({ fmt, id, like }) {
       b.addEventListener('pointerdown', e => e.preventDefault());   // 눌러도 키보드 · 커서 그대로
       b.onclick = e => {
         const k = b.dataset.c;
+        if (dsg) { shake(b); return pop(NOPE, null, { d: '날짜', p: '장소', s: '서명' }[k]); }   // 175차 (12-09 앤드류): 디자인은 날짜 · 장소 · 서명 없음
         if (e.target.closest('i')) return chkToggle(k);
         if (k === 'd') { flush(); st.calM = card.date.slice(0, 7); return st.panel === 'date' ? closePanel(true) : (openPanel('date'), paintInfo()); }
         chkEdit(k);
@@ -3876,7 +3879,7 @@ function viewWrite({ fmt, id, like }) {
     tools();
   }
   // 174차 일반 · 포토 · 영상: 2줄(묶음) · 3줄(고르기 칩) 그리기. 4줄 = 예전 3줄(wz3)
-  const SUBS = { col: [['sol', '단색'], ['gra', '그라데이션'], ['hue', '선택 컬러']], flt: [['filter', '필터'], ['dim', '딤'], ['grain', '노이즈']], vpick: [['tl', '타임라인'], ['cover', '커버'], ['vpick', '바꾸기'], ['delph', '지우기']], tmo: [['mo', '모션'], ['mp', '재생 방식']] };
+  const SUBS = { col: dsg ? [['cmb', '색 조합'], ['hue', '선택 컬러']] : [['sol', '단색'], ['gra', '그라데이션'], ['hue', '선택 컬러']], flt: [['filter', '필터'], ['dim', '딤'], ['grain', '노이즈']], vpick: [['tl', '타임라인'], ['cover', '커버'], ['vpick', '바꾸기'], ['delph', '지우기']], tmo: [['mo', '모션'], ['mp', '재생 방식']] };
   const NOPE = '이 템플릿에서 쓸 수 없는 기능이에요';
   function paintB4(K, iconOf, vid) {
     const tab = st.tab, it = st.item, g = st.g;
@@ -3888,11 +3891,11 @@ function viewWrite({ fmt, id, like }) {
       const L = tab === 'fmt' ? ['size', 'lh', 'al', 'tpos', 'bold', 'ink'] : tab === 'bgx' ? ['col', 'pick', 'vpick', 'flt'] : ['shuf', 'aiD', 'tfx', 'tmo', '_', '_', '_', '_'];
       const ICO = { tpos: ic('lay'), col: ic('bg'), pick: ic('album'), vpick: ic('video'), flt: ic('filter'), shuf: ic('shuf'), aiD: '<b class="ait">AI</b>' };
       row2.className = 'st2 g6 wzr';
-      row2.innerHTML = L.map(k => k === '_' ? '<span class="k bl" aria-hidden="true"></span>' : K(k, ICO[k] || iconOf(k), { on: tab === 'fmt' ? k === it : k === g, cls: [k === 'ink' ? '' : '', k === 'shuf' || k === 'aiD' ? 'dimd' : ''].join(' ').trim(), st: k === 'ink' ? `--ink:${card.ink || '#F4B860'}` : '' })).join('');
+      row2.innerHTML = L.map(k => k === '_' ? '<span class="k bl" aria-hidden="true"></span>' : K(k, ICO[k] || iconOf(k), { on: tab === 'fmt' ? k === it : k === g, cls: NOK.has(k) ? 'dimd' : '', st: k === 'ink' ? `--ink:${card.ink || '#F4B860'}` : '' })).join('');
     }
     const sub = tab === 'bgx' && (g === 'col' || g === 'flt' || g === 'vpick' && vid) || tab === 'fx' && g === 'tmo' ? SUBS[g] : null;
     wzs.classList.toggle('on', !!sub);
-    wzs.innerHTML = sub ? `<div class="wzg">${sub.map(([k, l]) => `<button class="c${(g === 'tmo' ? (k === 'mp') === !!st.mp : k === it) ? ' on' : ''}${k === 'filter' && !hasPh() ? ' dimd' : ''}" data-s="${k}">${l}</button>`).join('')}</div>` : '';
+    wzs.innerHTML = sub ? `<div class="wzg">${sub.map(([k, l]) => `<button class="c${(g === 'tmo' ? (k === 'mp') === !!st.mp : k === it) ? ' on' : ''}${k === 'filter' && !hasPh() || NOK.has(k) ? ' dimd' : ''}" data-s="${k}">${l}</button>`).join('')}</div>` : '';
   }
   const did2 = () => { push(); draw(); paintStp(); paintInfo(); };
   // 161차 AI 꾸미기: 바꿀 것(색 · 모션 · 구도 · 효과) · 템플릿 낱말 · 감성 → 서버가 조절값을 골라 주고, 그리기는 코드
@@ -3962,7 +3965,7 @@ function viewWrite({ fmt, id, like }) {
     wzs.addEventListener('click', e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
       const k = b.dataset.s; covEnd();
-      if (b.classList.contains('dimd')) { shake(b); return pop('사진이나 영상을 넣으면 쓸 수 있어요', null, '필터'); }
+      if (b.classList.contains('dimd')) { shake(b); return NOK.has(k) ? pop(NOPE, null, k === 'mo' ? '모션' : '') : pop('사진이나 영상을 넣으면 쓸 수 있어요', null, '필터'); }
       if (k === 'vpick') { picker.accept = 'video/*'; return pickPhoto(); }
       if (k === 'delph') return delMedia();
       if (st.g === 'tmo') st.mp = k === 'mp'; else st.item = k;
@@ -3983,7 +3986,8 @@ function viewWrite({ fmt, id, like }) {
       if (B4) {
         covEnd();
         if (k[0] === 'G') { st.g = k.slice(1); paintStp(); return paintInfo(); }
-        if (['col', 'flt', 'tfx', 'tmo', 'pick', 'vpick'].includes(k)) { st.g = k; st.item = leafOf(k); st.mp = false; paintStp(); return paintInfo(); }
+        if (['col', 'flt', 'tfx', 'tmo', 'pick', 'vpick'].includes(k)) { st.g = k; st.item = leafOf(k); st.mp = dsg && k === 'tmo'; paintStp(); return paintInfo(); }
+        if (k === 'shuf') { flush(); f.shuffle?.(card); card.seed = newSeed(); push(); draw(); paintStp(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 260); return pop(card.pal == null ? '표시 · 색 조합' : '표시 자리', null, '셔플'); }   // 175차 디자인: 누를 때마다 바로
       }
       if (k === 'pick' || k === 'vpick') { picker.accept = k === 'vpick' ? 'video/*' : 'image/*'; return pickPhoto(); }
       if (k === 'noph' && f.noPhoto) { flush(); f.noPhoto(card); st.tab = 'img'; tools(); return did2(), pop('빛만 남겼어요', null, '지우기'); }   // 173차 이펙트: 사진 없이 빛만

@@ -161,7 +161,7 @@ function text(c, { edit = false } = {}) {
   const fo = fontOf(c.font);
   const pages = (c.pages?.length ? c.pages : ['']).map(h => soft(h, edit));
   const dp = infoPos(c), sg = signOf(c), dl = ((DL[c.size] || DL.m) * fo.k).toFixed(3);
-  const info = esc([dateOn(c) ? dateLine(c.date) : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).join(' · '));
+  const info = FORMATS[c.fmt]?.tools?.bg === 'combo' ? '' : esc([dateOn(c) ? dateLine(c.date) : '', placeOn(c) ? c.place.trim() : '', grpSign(c)].filter(Boolean).join(' · '));
   const ff = fontCssOf(fo).replace(/"/g, '&quot;'), ls = fo.id === 'sans' ? '' : ';letter-spacing:.04em';
   shape(el, arOf(c));
   const ex = c.ex?.t || (FORMATS[c.fmt] || FORMATS.text).sample.pages[0].replace(/<[^>]+>/g, '');
