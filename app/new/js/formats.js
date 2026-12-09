@@ -178,7 +178,7 @@ function text(c, { edit = false } = {}) {
     const date = info ? `<div class="dt ${dp === 'top' ? 'dup' : 'ddn'}" style="text-align:${dhOf(c)};font-size:${dl}cqw;font-family:${ff}${ls}">${info}</div>` : '';   // 날짜 줄도 카드 글꼴 · 글자 크기를 따라가요 (글꼴마다 크기 보정)
     const sig = sg ? `<div class="sgn" data-h="${sg}" style="font-size:${dl}cqw;font-family:${ff}${ls}">${esc(c.signTxt)}</div>` : '';   // 서명: 모든 장 맨 아래
     return `<section class="pg${sg ? ' hsg' : ''}" data-i="${i}" style="color:${c.ink || ink};--dl:${dl}cqw${bink && !c.ink ? `;--bink:${bink}` : ''}">${html}
-      <div class="tx" data-k="${fo.k}" data-sz="${SIZES[c.size] || SIZES.m}" data-szk="${c.size || 'm'}" data-v="${pageAlign(c, i).v || 'm'}" style="${pageAlign(c, i).x != null ? `--dx:${+pageAlign(c, i).x || 0};--dy:${+pageAlign(c, i).y || 0};` : ''}font-family:${ff};line-height:${(fo.lh * (LH[c.lh] || 1)).toFixed(3)};letter-spacing:${fo.ls || 'normal'};text-align:${{ l: 'left', c: 'center', r: 'right' }[pageAlign(c, i).h || 'l']}${c.bold ? ';font-weight:700' : ''}">
+      <div class="tx${pageAlign(c, i).x != null ? ' fr' : ''}" data-k="${fo.k}" data-sz="${SIZES[c.size] || SIZES.m}" data-szk="${c.size || 'm'}" data-v="${pageAlign(c, i).v || 'm'}" style="${pageAlign(c, i).x != null ? `--dx:${+pageAlign(c, i).x || 0};--dy:${+pageAlign(c, i).y || 0};` : ''}font-family:${ff};line-height:${(fo.lh * (LH[c.lh] || 1)).toFixed(3)};letter-spacing:${fo.ls || 'normal'};text-align:${{ l: 'left', c: 'center', r: 'right' }[pageAlign(c, i).h || 'l']}${c.bold ? ';font-weight:700' : ''}">
         ${dp === 'top' && i === 0 ? date : ''}${tt && i === 0 ? `<div class="ttl"${fa}>${esc(tt)}</div>` : ''}
         <div class="body" ${edit ? 'contenteditable="true" spellcheck="false" autocapitalize="off"' : ''} data-ph="${i === 0 ? esc(ex) : '이어서 써 보세요'}"${mov ? `${fa} style="--tg:${toneOf(c)}"` : ''}>${h}</div>
         ${dp === 'bottom' && i === pages.length - 1 ? date : ''}
@@ -246,13 +246,14 @@ function fitText(el, c) {
     pg.classList.remove('long', 'over'); pg.querySelectorAll('.brk').forEach(b => b.remove());
     // 가운데 정렬은 위로 넘친 부분이 재지지 않아서, 잴 때만 위에서부터 놓아요
     const jc = tx.style.justifyContent; tx.style.justifyContent = 'flex-start';
+    tx.classList.add('msr');   // 174-1차: 자유 위치로 옮긴 만큼(변형)은 넘침으로 재지 않아요 (전엔 긴 장으로 바뀌어 위치가 풀렸어요)
     const over = () => tx.scrollHeight > tx.clientHeight + 1;
     // 글자 크기는 고른 그대로(중간 = 카드 폭의 6%). 저절로 줄이지 않고, 넘치면 장이 길어져 저장할 때 나뉘어요
     tx.style.fontSize = px((+tx.dataset.sz || 65) * (+tx.dataset.k || 1));
     if (el.classList.contains('capc')) bigTitle(tx, over);
     else if (el.classList.contains('bigt')) bigTitle(tx, over, tx.querySelector('.ttl'));
     if (over()) pg.classList.add('long');
-    tx.style.justifyContent = jc;
+    tx.style.justifyContent = jc; tx.classList.remove('msr');
     photoTiles(pg, tx);
     // 쓰는 화면: 저장할 때 나뉠 자리(줄 사이)에 점선. 저장과 같은 방법으로 재서 장 수가 같아요
     if (pg.classList.contains('long') && el.classList.contains('edit')) {

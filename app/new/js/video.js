@@ -53,10 +53,12 @@ export async function add(file) {
   return { ...cover, w: v.videoWidth, h: v.videoHeight, vd, dur, t0: 0 };
 }
 // 지금 장면(또는 t초 장면)을 커버 사진으로
-export async function capture(b, t) {
-  const v = videoOf(b.vd); await prime(v);
-  const src = t != null ? await shown(v, t, b.dur) : v;
-  return { ...(await P.addCanvas(src, v.videoWidth, v.videoHeight)), w: v.videoWidth, h: v.videoHeight };
+export async function capture(b, t, own = false) {   // own: 따로 된 영상 요소로 떠요 (재생 중인 요소를 옮기지 않아서 아이폰에서도 계속 움직여요)
+  const v = own ? mk(P.url(b.vd)) : videoOf(b.vd); await prime(v); if (own) v.pause();
+  try {
+    const src = t != null ? await shown(v, t, b.dur) : v;
+    return { ...(await P.addCanvas(src, v.videoWidth, v.videoHeight)), w: v.videoWidth, h: v.videoHeight };
+  } finally { if (own) { v.removeAttribute('src'); v.load(); v.remove(); } }
 }
 // 거의 검은 그림인지 (8×8로 줄여서 밝기 평균)
 const probe = document.createElement('canvas'); probe.width = probe.height = 8;

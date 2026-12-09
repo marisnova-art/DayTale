@@ -2655,3 +2655,17 @@ html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2�
 .gds .gp { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.6); transition: transform .12s; }
 .gds .gp.on { background: #fff; transform: scale(2); box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 .wr.stp.s2 .st2.aidr ~ .wz3 > .wzg.fnt { grid-template-rows: 42px; grid-auto-columns: 96px; }   /* 174차: 폰트 = 그룹 칩 아래 한 줄 */
+/* 174-1차: 비율 칸 = 한 줄 (그림 왼쪽 · 이름 오른쪽) */
+.wr.stp.s2 .st2.none + .wzsb + .wz3 > .wzg.rto > .c { flex-direction: row; gap: 8px; }
+.wr.stp.s2 .st2.none + .wzsb + .wz3 > .wzg.rto > .c i { height: 22px; }
+/* 174-1차: 글을 자유 위치로 옮긴 카드 — 날짜 줄은 글을 따라 움직이지 않고 카드 위 · 아래 끝에 그대로 (전엔 글과 같이 밀려 위쪽 자리가 카드 밖으로 나갔어요) */
+.cd .pg:not(.long) .tx.fr .dt { position: absolute; left: 9.63cqw; right: 9.63cqw; margin: 0; transform: translate(calc(var(--dx, 0) * -1cqw), calc(var(--dy, 0) * -1cqw)); }
+.cd .pg:not(.long) .tx.fr .dt.dup { top: 9.63cqw; }
+.cd .pg:not(.long) .tx.fr .dt.ddn { bottom: 9.63cqw; }
+.cd .tx.msr, .cd .tx.msr .dt { transform: none !important; }
+.cd .pg:not(.long) .tx.fr { overflow: visible; }
+.cd.r916 .pg:not(.long) .tx.fr .dt.dup { top: 28cqw; }
+.cd.r916 .pg:not(.long) .tx.fr .dt.ddn { bottom: 44cqw; }
+.cd.r916 .pg:not(.long) .tx.fr .dt { right: 12cqw; }
+.cd .pg.hsg:not(.long) .tx.fr .dt.ddn { bottom: calc(9.63cqw + 1.2 * var(--dl) + 4.5cqw); }
+.cd.r916 .pg.hsg:not(.long) .tx.fr .dt.ddn { bottom: calc(39.1cqw + 1.2 * var(--dl) + 4.5cqw); }

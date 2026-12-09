@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '174', BUILD_TAG = '12-04 174차';
+const BUILD = '174-1', BUILD_TAG = '12-09 174-1차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3340,7 +3340,7 @@ function viewWrite({ fmt, id, like }) {
       flush(); clearPhoto(pb); Object.assign(pb, { id: 'photo', ...p, x: 50, y: 50 }); if (!pb.dim || stp) pb.dim = stp ? 'd0' : 'dark';   // 155차: 단계 쓰기는 딤 끔으로 시작
       if (f.tools.filter && st.tab !== 'filter') st.tab = 'img';
       if (stp) { st.tab = vid ? 'vid' : 'img'; st.item = vid ? 'tl' : 'filter'; }
-      if (B4) { st.tab = 'bgx'; st.g = vid ? 'vpick' : 'flt'; st.item = vid ? 'tl' : 'filter'; st.mp = false; }
+      if (B4) { st.tab = 'bgx'; st.g = vid ? 'vpick' : st.g === 'pick' ? 'pick' : 'flt'; st.item = vid ? 'tl' : st.g === 'pick' ? 'pick' : 'filter'; st.mp = false; }   // 174-1차: 사진 칸에서 골랐으면 사진 칸에 그대로
       if (f.tools.look) { st.tab = posS && vid && !efS ? 'vid' : 'img'; if (stp) st.item = efS ? (vid ? 'mvd' : 'mph') : vid ? 'tl' : 'look'; }   // 잡지 표지: 사진 · 룩 줄 (166차 단계 쓰기: 영상이면 타임라인)   // 고른 뒤엔 이미지 줄 (필터 · 영상 칸)
       if (vid) st.vpause = false;
       syncFirst(); push(); draw(); paintRow2(); pop(vid ? '내 영상' : '내 사진', null, pgLab());
@@ -3412,6 +3412,7 @@ function viewWrite({ fmt, id, like }) {
       if (!d.on) {
         if (Math.hypot(mx, my) < 8) return;
         d.on = true; stage.setPointerCapture?.(e.pointerId);
+        d.tx.classList.add('fr');   // 174-1차: 날짜 줄을 먼저 빼고 재요 (옮기는 동안 글 자리가 날짜만큼 튀지 않게)
         const pr = d.pg.getBoundingClientRect(), t0 = textRect(d.b), tq = $('.ttl', d.tx)?.getBoundingClientRect(), on1 = d.b.textContent.trim() && !el.classList.contains('non');   // 157차: 제목 + 내용 한 덩어리
         const tr = tq ? (on1 ? { left: Math.min(t0.left, tq.left), top: Math.min(t0.top, tq.top), width: Math.max(t0.right, tq.right) - Math.min(t0.left, tq.left), height: Math.max(t0.bottom, tq.bottom) - Math.min(t0.top, tq.top) } : tq) : t0;
         d.pr = pr; d.base = { l: tr.left - pr.left - d.dx * d.W / 100, t: tr.top - pr.top - d.dy * d.W / 100, w: tr.width, h: tr.height };   // 옮기기 전 자리 (px)
@@ -3424,13 +3425,14 @@ function viewWrite({ fmt, id, like }) {
       e.preventDefault();
       const W = d.W, H = d.pr.height, m = W * .06, bs = d.base, k = 100 / W;
       let l = bs.l + d.dx * W / 100 + mx, t = bs.t + d.dy * W / 100 + my;
-      l = Math.max(m, Math.min(W - m - bs.w, l)); t = Math.max(m, Math.min(H - m - bs.h, t));
+      const dq = d.dq ??= (() => { const e = $('.dt', d.tx); if (!e) return { t: 0, b: 0 }; const r = e.getBoundingClientRect(), pr = d.pr, g = W * .03; return { t: e.classList.contains('dup') ? r.bottom - pr.top + g : 0, b: e.classList.contains('ddn') ? pr.bottom - r.top + g : 0 }; })();   // 174-1차: 날짜 줄과 겹치지 않게
+      l = Math.max(m, Math.min(W - m - bs.w, l)); t = Math.max(Math.max(m, dq.t), Math.min(H - Math.max(m, dq.b) - bs.h, t));
       // 174차 (12-04 앤드류): 선이 아니라 만나는 점에만, 아주 가까울 때만 붙어요 (전엔 폭 3% 안이면 가운데 선에 끌려갔어요)
       const thr = Math.max(4, W * .015), cx = l + bs.w / 2, cy = t + bs.h / 2; let hit = '';
       for (const px of [1 / 3, .5, 2 / 3]) for (const py of [1 / 3, .5, 2 / 3]) if (Math.abs(cx - W * px) < thr && Math.abs(cy - H * py) < thr) { l = W * px - bs.w / 2; t = H * py - bs.h / 2; hit = [px, py].map(v => (v * 100).toFixed(3).replace(/\.?0+$/, '')).join(','); }
       $$('.gp', d.g).forEach(g => g.classList.toggle('on', !!hit && g.dataset.p.split(',').map(Number).every((v, i) => Math.abs(v - +hit.split(',')[i]) < .01)));
       d.nx = +((l - bs.l) * k).toFixed(2); d.ny = +((t - bs.t) * k).toFixed(2);
-      d.tx.style.setProperty('--dx', d.nx); d.tx.style.setProperty('--dy', d.ny);
+      d.tx.style.setProperty('--dx', d.nx); d.tx.style.setProperty('--dy', d.ny); d.tx.classList.add('fr');   // 174-1차: 날짜 줄은 제자리
     }, { passive: false });
     const end = e => {
       if (!d) return; const x = d; d = null;
@@ -3603,7 +3605,7 @@ function viewWrite({ fmt, id, like }) {
   const bgKind = pb => pb?.id === 'photo' ? (pb.vd ? 'vid' : 'img') : pb?.id === 'hex' ? (pb.pos != null ? 'hue' : 'sol') : findBg(pb?.id || '').kind === 's' ? 'sol' : 'gra';
   const FGRP = ['고딕', '명조', '손글씨', '개성'];
   const hasPh = () => { const pb = ps().bg || {}; return pb.id === 'photo' && !!srcOf(pb); };
-  const leafOf = g => g === 'col' ? (b => b === 'img' || b === 'vid' ? 'gra' : b)(bgKind(ps().bg)) : g === 'flt' ? (hasPh() ? 'filter' : 'dim') : g === 'vpick' ? 'tl' : g === 'tfx' ? 'tfx' : g === 'tmo' ? 'tmo' : null;
+  const leafOf = g => g === 'col' ? (b => b === 'img' || b === 'vid' ? 'gra' : b)(bgKind(ps().bg)) : g === 'flt' ? (hasPh() ? 'filter' : 'dim') : g === 'vpick' ? (ps().bg?.vd && hasPh() ? 'tl' : 'vpick') : g === 'pick' ? 'pick' : g === 'tfx' ? 'tfx' : g === 'tmo' ? 'tmo' : null;
   function defItem(k) {
     if (B4) {   // 174차: 2줄 묶음(st.g) → 3줄 고르기(st.item) → 4줄
       st.mp = false;
@@ -3758,7 +3760,7 @@ function viewWrite({ fmt, id, like }) {
   function paintStp() {
     if (!stp || !wz3) return;
     const pb = ps().bg || {}, has = pb.id === 'photo' && !!srcOf(pb), vid = has && !!pb.vd, it = st.item;
-    const t = !B4 ? st.tab : ({ fmt: 'fmt', font: 'font', ratio: 'ratio', fx: 'fmt', loc: 'fmt' })[st.tab] || (st.g === 'col' ? 'bg' : st.g === 'vpick' ? 'vid' : vid ? 'vid' : has ? 'img' : 'bg');   // 174차: 새 탭 → 예전 줄 그리기
+    const t = !B4 ? st.tab : ({ fmt: 'fmt', font: 'font', ratio: 'ratio', fx: 'fmt', loc: 'fmt' })[st.tab] || (st.g === 'col' ? 'bg' : st.g === 'vpick' ? 'vid' : st.g === 'pick' ? 'img' : vid ? 'vid' : has ? 'img' : 'bg');   // 174차: 새 탭 → 예전 줄 그리기
     const K = (k, inner, o = {}) => `<button class="k${o.on ? ' on' : ''}${o.cls ? ' ' + o.cls : ''}" data-i="${k}" aria-label="${o.l || ITEM_L[k] || k}"${o.st ? ` style="${o.st}"` : ''}>${inner}</button>`;
     const items = {
       fmt: efS ? ['size', 'lh', 'al', 'bold', 'ink', 'tfx', 'tmo'] : dsg ? ['size', 'lh', ...(f.tools.al === false ? [] : ['al']), 'lay', 'tmo'] : ['size', 'lh', 'al', 'bold', 'ink', 'lay', 'tfx', 'tmo'],   // 157차: 서식 8칸 = 크기 · 줄간격 · 정렬 · 굵게 · 글자색 · 배치 · 효과 · 모션 / 158차 디자인: 크기 · 줄간격 · 정렬(쓰는 틀만) · 배치 · 모션(재생 방식)
@@ -3846,6 +3848,8 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'tl') h = !vid ? pickB : `<div class="wztl"><button class="k" data-v="play" aria-label="재생 정지">${st.vpause ? PLAY : PAUSE}</button><div class="tlc" aria-label="구간"><div class="trk"></div><div class="sh2 l"></div><div class="sh2 r"></div><div class="wn"><div class="fl"></div><b></b></div></div></div>`;
       if (it === 'cover') h = !vid ? pickB : `<div class="wztl"><button class="k cap" data-v="cap" aria-label="캡처해서 커버로" style="background-image:url(${P.url(pb.ph)})"><span>${ic('cover')}</span></button><div class="tlc one" aria-label="커버 장면"><div class="trk"></div><div class="sh2 l"></div><div class="sh2 r"></div><div class="wn"></div></div></div>`;   // 155차: 1칸 창을 옮겨 보고 왼쪽 캡처로 커버
     }
+    if (B4 && it === 'pick') h = `<div class="wzg c3"><button class="c wzpk" data-v="pick">${ic('album')}${has && !vid ? '사진 바꾸기' : '사진 불러오기'}</button>${has && !vid ? '<button class="c" data-v="delph">지우기</button>' : ''}</div>`;   // 174-1차: 사진 탭 안에서 불러오기 · 바꾸기 · 지우기
+    if (B4 && it === 'vpick') h = `<div class="wzg c3"><button class="c wzpk" data-v="vpick">${ic('video')}영상 불러오기</button></div>`;
     if (B4 && it === 'filter' && !has) h = `<div class="wzg c3"><button class="c wzpk" data-v="pick">${ic('album')}사진 선택</button></div>`;
     if (it === 'dim' && !dis('dim')) h = G('c4', [0, 1, 2, 3].map(n => C(n, ['끔', '약', '중', '강'][n], (pb.dim ? dimLv(pb.dim) : 1) === n)).join(''));   // 155차: 딤도 끔 · 약 · 중 · 강
     if (it === 'grain' && !dis('grain')) h = G('c4', [0, 1, 2, 3].map(n => C(n, ['끔', '약', '중', '강'][n], grainLv(pb) === n)).join(''));
@@ -3865,7 +3869,7 @@ function viewWrite({ fmt, id, like }) {
     tools();
   }
   // 174차 일반 · 포토 · 영상: 2줄(묶음) · 3줄(고르기 칩) 그리기. 4줄 = 예전 3줄(wz3)
-  const SUBS = { col: [['sol', '단색'], ['gra', '그라데이션'], ['hue', '선택 컬러']], flt: [['filter', '필터'], ['dim', '딤'], ['grain', '노이즈']], vpick: [['tl', '타임라인'], ['cover', '커버'], ['vpick', '바꾸기']], tmo: [['mo', '모션'], ['mp', '재생 방식']] };
+  const SUBS = { col: [['sol', '단색'], ['gra', '그라데이션'], ['hue', '선택 컬러']], flt: [['filter', '필터'], ['dim', '딤'], ['grain', '노이즈']], vpick: [['tl', '타임라인'], ['cover', '커버'], ['vpick', '바꾸기'], ['delph', '지우기']], tmo: [['mo', '모션'], ['mp', '재생 방식']] };
   const NOPE = '이 템플릿에서 쓸 수 없는 기능이에요';
   function paintB4(K, iconOf, vid) {
     const tab = st.tab, it = st.item, g = st.g;
@@ -3935,6 +3939,11 @@ function viewWrite({ fmt, id, like }) {
     push(); draw(); paintStp(); paintInfo();
     pop(d.why ? String(d.why).slice(0, 40) : '꾸몄어요', null, 'AI 꾸미기');
   }
+  function delMedia() {   // 174-1차: 사진 · 영상 지우기 → 그라데이션으로
+    flush(); const pb = ps().bg || (ps().bg = {}); clearPhoto(pb); delete pb.hex; delete pb.pos;
+    pb.id = FREE.find(b => b.kind === 'g').id; if (!pb.seed) pb.seed = newSeed(); syncFirst();
+    st.item = leafOf(st.g); did2(); pop('지웠어요', null, ITEM_L[st.g] || '배경');
+  }
   function chkTap(k) {
     flush();
     if (!chkVal(k)) return pop('1단계에서 적어 주세요', null, k === 'p' ? '장소' : '서명');
@@ -3948,6 +3957,7 @@ function viewWrite({ fmt, id, like }) {
       const k = b.dataset.s; covEnd();
       if (b.classList.contains('dimd')) { shake(b); return pop('사진이나 영상을 넣으면 쓸 수 있어요', null, '필터'); }
       if (k === 'vpick') { picker.accept = 'video/*'; return pickPhoto(); }
+      if (k === 'delph') return delMedia();
       if (st.g === 'tmo') st.mp = k === 'mp'; else st.item = k;
       paintStp(); paintInfo();
     });
@@ -3966,8 +3976,7 @@ function viewWrite({ fmt, id, like }) {
       if (B4) {
         covEnd();
         if (k[0] === 'G') { st.g = k.slice(1); paintStp(); return paintInfo(); }
-        if (k === 'vpick' && pb?.vd && srcOf(pb)) { st.g = 'vpick'; st.item = 'tl'; paintStp(); return paintInfo(); }
-        if (['col', 'flt', 'tfx', 'tmo'].includes(k)) { st.g = k; st.item = leafOf(k); st.mp = false; paintStp(); return paintInfo(); }
+        if (['col', 'flt', 'tfx', 'tmo', 'pick', 'vpick'].includes(k)) { st.g = k; st.item = leafOf(k); st.mp = false; paintStp(); return paintInfo(); }
       }
       if (k === 'pick' || k === 'vpick') { picker.accept = k === 'vpick' ? 'video/*' : 'image/*'; return pickPhoto(); }
       if (k === 'noph' && f.noPhoto) { flush(); f.noPhoto(card); st.tab = 'img'; tools(); return did2(), pop('빛만 남겼어요', null, '지우기'); }   // 173차 이펙트: 사진 없이 빛만
@@ -3985,6 +3994,7 @@ function viewWrite({ fmt, id, like }) {
       const x = e.target.closest('[data-v]'); if (!x) return;
       const v = x.dataset.v, t = st.tab, it = st.item, pb = ps().bg || (ps().bg = {});
       if (v === 'pick' || v === 'vpick') { picker.accept = v === 'vpick' ? 'video/*' : 'image/*'; return pickPhoto(); }
+      if (v === 'delph') return delMedia();
       if (v === 'noph' && f.noPhoto) { if (x.classList.contains('off')) return shake(x); flush(); f.noPhoto(card); return did2(), pop('빛만 남겼어요', null, '지우기'); }   // 173-1차
       flush();
       if (t === 'font') { const o = fontOf(v); card.font = o.id; did2(); return pop(o.name, null, '글꼴'); }
@@ -4003,7 +4013,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'al') { const hv = v.slice(1); ps().align = { ...(ps().align || { h: 'l', v: 'm' }), h: hv }; syncFirst(); did2(); return pop({ l: '왼쪽', c: '가운데', r: '오른쪽' }[hv] + ' 정렬', null, '정렬'); }
       if (it === 'cover' && v === 'cap') {   // 155차: 창이 멈춘 장면을 커버로
         const t = st.covT ?? pb.cvt ?? pb.t0 ?? 0;
-        return V.capture(pb, t).then(c => { flush(); Object.assign(pb, { ph: c.ph, tone: c.tone }); pb.cvt = t; st.covT = null; syncFirst(); did2(); pop('커버', null, '영상'); }).catch(console.error);
+        return V.capture(pb, t, true).then(c => { flush(); Object.assign(pb, { ph: c.ph, tone: c.tone }); pb.cvt = t; st.covT = t; syncFirst(); push(); paintStp(); paintInfo(); pop('커버로 담았어요 · 옮겨서 다시 담을 수 있어요', null, '영상'); }).catch(console.error);   // 174-1차: 재생 중인 영상 요소는 건드리지 않고 (아이폰에서 담은 뒤 멈추던 것)
       }
       if (it === 'h' || it === 'v') { const { x: _x, y: _y, ...rest } = ps().align || { h: 'l', v: 'm' }; ps().align = { ...rest, [it]: v }; syncFirst(); did2(); return; }
       if (it === 'bold') { card.bold = v === '1'; return did2(); }
