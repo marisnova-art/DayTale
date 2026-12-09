@@ -328,6 +328,6 @@ export default {
   // 셔플: 배치 · 제목 색은 seed로, 룩은 다른 것으로 (main.js가 seed를 바꾼 뒤 불러요)
   shuffle: c => { c.layout = layoutOf(c);   // 배치는 그대로 (셔플 전 씨앗으로 정해진 것도 고정)
     const cur = lookOf(c).id, l = LOOKS.filter(x => x.id !== cur); c.filter = 'mag-' + l[Math.floor(Math.random() * l.length)].id; },
-  looks: LOOKS, lookOf, lookThumb, layoutOf, layoutName: LAYOUT_NAME,
+  looks: LOOKS, lookOf, lookThumb, layoutOf, layoutName: LAYOUT_NAME, inkOf, inks: INKS,
   tone: c => ({ cred: '#5a1712', teal: '#1d3a40', bleach: '#3a3a38', neon: '#2a1040', vint: '#4a3a28', noir: '#202020', vhs: '#2b2840', disp: '#3a3020', pola: '#36423f', warm70: '#4d3216', y2k: '#1d2a48', xpro: '#2a4020' })[lookOf(c).id] || '#3a2a26',
 };

@@ -2597,7 +2597,9 @@ body { background: transparent !important; }
 html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: color-mix(in srgb, var(--edge, var(--bg)), #000 55%) !important; }
 
 /* 158차 (12-03 앤드류): 디자인 템플릿 3단계 쓰기 — 틀은 기본과 같고 칩만 디자인에 맞게 */
-.wr.stp.dsg .wtt, .wr.stp.dsg .wzc .wck { opacity: .35; }
+.wr.stp.dsg .wtt, .wr.stp.dsg .wzc .wck, .wr.stp.pos .wzc .wck { opacity: .35; }   /* 177차: 포스터도 날짜 · 장소 · 서명 없음 */
+.wr.stp.s2 .wz3 > .wzg.rto.plo4 > .c { flex-direction: row; gap: 8px; }   /* 177차: 배치 칸 = 그림 · 이름 한 줄 */
+.wr.stp.s2 .wz3 > .wzg.rto.plo4 > .c i { height: 22px; }
 .wr.stp.dsg .wtt * { pointer-events: none; }   /* 175차: 제목 칸은 보이되 흐리게 (디자인은 내용만) */
 .wr.stp.dsg.aiw2 .wtt { display: none; }
 .wr.stp.dsg .wnh i { display: none; }
