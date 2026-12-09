@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '176-2', BUILD_TAG = '12-09 176-2차';
+const BUILD = '176-3', BUILD_TAG = '12-09 176-3차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2890,6 +2890,7 @@ function viewWrite({ fmt, id, like }) {
       if (k === 'undo') return b.classList.toggle('off', st.hi <= 0 && !st.timer);
       if (k === 'redo') return b.classList.toggle('off', st.hi >= st.hist.length - 1);
       if (NOK.has(k)) { b.classList.remove('hid'); b.classList.add('dimd'); return; }
+      if (stp && (k === 'emo' || k === 'quote')) b.classList.toggle('dimd', wr.classList.contains('aiw2'));   // 176-3차: AI 글쓰기 중엔 흐리게
       b.classList.toggle('hid', !enabled(k));
       if (k === 'ratio') b.textContent = RATIOS.find(r => r[0] === (card.ratio || '45'))[1];
       const tab = { ink: 'fmt', tfx: 'fmt', tmo: 'fmt', hue: 'bg', filter: 'img' }[st.tab] || st.tab;   // 150차: 서식 아래 줄(글자색 · 효과 · 모션)에서도 T 켜짐
@@ -2904,9 +2905,11 @@ function viewWrite({ fmt, id, like }) {
     b.addEventListener('pointerdown', e => { e.preventDefault(); st.toolAt = Date.now(); });   // 눌러도 키보드 · 커서가 그대로
     b.onclick = () => {
       const k = b.dataset.t; st.toolAt = Date.now();
-      if (b.classList.contains('dimd')) { shake(b); return pop(NOPE, null, TAB_L[k] || ''); }   // 175차
+      if (b.classList.contains('dimd')) { shake(b); return pop(!NOK.has(k) && wr.classList.contains('aiw2') ? 'AI 글쓰기 중에는 쓸 수 없어요 · AI를 다시 누르면 글쓰기로' : NOPE, null, TAB_L[k] || ''); }   // 175차
       if (b.classList.contains('off') || b.classList.contains('hid')) return shake(b);
       flush();
+      if (stp && (k === 'emo' || k === 'quote') && wr.classList.contains('aiw2')) { shake(b); return pop('AI 글쓰기 중에는 쓸 수 없어요 · AI를 다시 누르면 글쓰기로', null, TAB_L[k]); }   // 176-3차 (12-09 앤드류)
+      if (stp && k !== 'ai' && wr.classList.contains('aiw2')) aiClose(true);   // ↶ · ↷ · 지우기는 AI를 닫고 그대로
       if (stp && STABS.includes(k)) { covEnd(); st.tab = k; st.item = defItem(k); paintStp(); paintInfo(); return tools(); }   // 153차: 꾸미기 탭 → 2줄 항목 · 3줄 선택
       if (stp && k === 'ai') return wr.classList.contains('aiw2') ? aiClose() : aiOpenW(st.aiLast?.res ? 'act' : 'set');
       if (k === 'ratio') {   // 4:5 → 9:16 → 1:1. 카드 자체가 그 비율로 (저장 이미지도 그대로)
@@ -3743,7 +3746,7 @@ function viewWrite({ fmt, id, like }) {
     wti.addEventListener('focus', () => { if (st.panel) closePanel(false); chkDone(true); paintInfo(); });
     wti.addEventListener('blur', () => { flush(); setTimeout(paintInfo, 0); });
     wtt.addEventListener('click', e => { if (dsg) { shake(wtt); return pop(NOPE, null, '제목'); } if (!e.target.closest('.whd') && e.target !== wti) wti.focus(); });   // 175차 디자인: 제목 칸 흐리게 + 안내
-    $('.wzk').addEventListener('click', () => caretEnd(st.pg));   // "눌러서 쓰기" 자리
+    $('.wzk').addEventListener('click', () => wr.classList.contains('aiw2') ? aiClose() : caretEnd(st.pg));   // 176-3차: AI 중이면 '눌러서 쓰기'도 글쓰기로   // "눌러서 쓰기" 자리
   }
   if (stp) {
     $$('.wck', wzc).forEach(b => {
@@ -3889,6 +3892,7 @@ function viewWrite({ fmt, id, like }) {
   // 174차 일반 · 포토 · 영상: 2줄(묶음) · 3줄(고르기 칩) 그리기. 4줄 = 예전 3줄(wz3)
   const SUBS = { col: artS ? null : dsg ? [['cmb', '색 조합'], ['hue', '선택 컬러']] : [['sol', '단색'], ['gra', '그라데이션'], ['hue', '선택 컬러']], flt: [['filter', '필터'], ['dim', '딤'], ['grain', '노이즈']], vpick: [['tl', '타임라인'], ['cover', '커버'], ['vpick', '바꾸기'], ['delph', '지우기']], tmo: [['mo', '모션'], ['mp', '재생 방식']] };
   const NOPE = '이 템플릿에서 쓸 수 없는 기능이에요';
+  const mpgNow = () => !!el && el.classList.contains('mpg');   // 176-3차: 일반 글 카드 2장 이상
   function paintB4(K, iconOf, vid) {
     const tab = st.tab, it = st.item, g = st.g;
     const chips = h => { row2.className = 'st2 wzr aidr'; row2.innerHTML = `<div class="wzg">${h}</div>`; };
@@ -3899,7 +3903,7 @@ function viewWrite({ fmt, id, like }) {
       const L = tab === 'fmt' ? ['size', 'lh', 'al', 'tpos', 'bold', 'ink'] : tab === 'bgx' ? ['col', 'pick', 'vpick', 'flt'] : ['shuf', 'aiD', 'tfx', 'tmo', '_', '_', '_', '_'];
       const ICO = { tpos: ic('lay'), col: ic('bg'), pick: ic('album'), vpick: ic('video'), flt: ic('filter'), shuf: ic('shuf'), aiD: '<b class="ait">AI</b>' };
       row2.className = 'st2 g6 wzr';
-      row2.innerHTML = L.map(k => k === '_' ? '<span class="k bl" aria-hidden="true"></span>' : K(k, ICO[k] || iconOf(k), { on: tab === 'fmt' ? k === it : k === g, cls: NOK.has(k) ? 'dimd' : '', st: k === 'ink' ? `--ink:${card.ink || '#F4B860'}` : '' })).join('');
+      row2.innerHTML = L.map(k => k === '_' ? '<span class="k bl" aria-hidden="true"></span>' : K(k, ICO[k] || iconOf(k), { on: tab === 'fmt' ? k === it : k === g, cls: NOK.has(k) || ((k === 'tfx' || k === 'tmo') && mpgNow()) ? 'dimd' : '', st: k === 'ink' ? `--ink:${card.ink || '#F4B860'}` : '' })).join('');
     }
     if (tab === 'fx' && g === 'aiD') {   // 176차 아트: 3줄 = 만들기 · 원래대로 + 색 · 모션 · 구도 · 효과, 4줄 = 장면
       const keep = $('.wzg', wzs)?.scrollLeft || 0;
@@ -3999,7 +4003,7 @@ function viewWrite({ fmt, id, like }) {
       if (r) { flush(); card.ratio = r.dataset.r; push(); sizeCard(); draw(); paintStp(); paintInfo(); return; }
       const ck2 = B4 && e.target.closest('[data-ck]'); if (ck2) return chkTap(ck2.dataset.ck);
       const b = e.target.closest('[data-i]'); if (!b) return;
-      if (b.classList.contains('dimd')) { shake(b); return pop(NOPE, null, ITEM_L[b.dataset.i] || ''); }   // 174차: 못 쓰는 칸 = 흐리게 + 안내
+      if (b.classList.contains('dimd')) { shake(b); return pop((b.dataset.i === 'tfx' || b.dataset.i === 'tmo') && !NOK.has(b.dataset.i) && mpgNow() ? '글이 카드 2장 이상이면 쓸 수 없어요' : NOPE, null, ITEM_L[b.dataset.i] || ''); }   // 174차: 못 쓰는 칸 = 흐리게 + 안내
       if (b.classList.contains('off')) return shake(b);
       const k = b.dataset.i, pb = ps().bg;
       if (B4) {

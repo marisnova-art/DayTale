@@ -2681,3 +2681,4 @@ html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2�
 .wr.stp.s2 .wzsb > .wzg > .sep { flex: none; width: 1px; margin: 10px 2px; background: var(--line); }
 .wr.stp.s2 .wzsb > .wzg > .c.atg { flex: 1 0 46px; }   /* 넘치면 옆으로 밀어요 */
 .gds.hint { transition: opacity .5s; } .gds.hint.out { opacity: 0; }
+.wr.stp.s1 .wzb .tb .k.on { color: var(--bg); }   /* 176-3차: AI 켜짐이 잘 보이게 (흰 바탕 + 검은 글자) */
