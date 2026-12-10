@@ -2691,3 +2691,26 @@ html:has(.tiv) { --edge: #000; background-color: #000 !important; }   /* 167-2�
 .wr.stp.s2 .wzsb > .wzg > .c.atg { flex: 1 0 46px; }   /* 넘치면 옆으로 밀어요 */
 .gds.hint { transition: opacity .5s; } .gds.hint.out { opacity: 0; }
 .wr.stp.s1 .wzb .tb .k.on { color: var(--bg); }   /* 176-3차: AI 켜짐이 잘 보이게 (흰 바탕 + 검은 글자) */
+
+/* 198차 (12-10 앤드류): 템플릿 홈 — 글쓰기 칸 예시 글 · 슬라이드 판(오늘 무료 1 · 새로 나온 3 · 인기 3) · 줄 제목 크게 + 설명 · 개수 · 모두 보기 › · 이름 14 안쪽 */
+.tmv .wq .wsx { position: absolute; inset: 0 0 40px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px; color: #fff; font-size: var(--fs-s); line-height: 1.5; z-index: 3; pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.tmv .ths { border-radius: 24px; box-shadow: 0 12px 32px rgba(0,0,0,.22); }
+.tmv .tday { position: relative; overflow: hidden; isolation: isolate; padding: 20px 16px; gap: 8px; justify-content: center; align-items: center; }
+.tmv .tday .hbg { position: absolute; inset: -48px; z-index: -2; filter: blur(30px) saturate(1.3); pointer-events: none; }
+.tmv .tday .hbg .cd { width: 100% !important; }
+.tmv .tday::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,10,14,.12), rgba(10,10,14,.38)); }
+.tmv .tday .th { width: calc((100% + 32px) * .4); box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.tmv .tday .tdx { flex: 0 0 calc((100% + 32px) * .4); padding-left: 8px; }
+.tmv .tday .tdx em { background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.tmv .tday .tdx b { font-size: var(--fs-l); margin: 14px 0 8px; color: #fff; white-space: normal; }
+.tmv .tday .tdx p { color: rgba(255,255,255,.85); -webkit-line-clamp: 3; }
+html.lite #app .tmv .tday .tdx em { color: #fff; }
+html.lite #app .tmv .tday .tdx p { color: rgba(255,255,255,.85); }
+.tsec2 { display: flex; align-items: flex-end; justify-content: space-between; margin: 40px var(--gut) 14px; cursor: pointer; }
+.tmv .tlist > .tsec2:first-child { margin-top: 8px; }
+.tsec2 b { display: block; font-size: var(--fs-l); font-weight: var(--fw); letter-spacing: -.02em; line-height: 1.2; }
+.tsec2 small { display: block; margin-top: 6px; font-size: var(--fs-s); color: rgba(255,255,255,.6); }
+.tsec2 .gt { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-s); color: rgba(255,255,255,.7); white-space: nowrap; padding-bottom: 1px; }
+.tsec2 .gt .ic { width: 20px; height: 20px; }
+html.lite #app .tsec2 small, html.lite #app .tsec2 .gt { color: rgba(20,20,22,.55); }
+.tt .nm { padding-left: var(--nmi, 14px); }

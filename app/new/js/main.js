@@ -1871,12 +1871,15 @@ function viewTpl() {
   picker.onchange = () => { const fl = picker.files?.[0]; if (!fl) return; writeIntent = { photo: fl }; go('#/write/text'); };
   // 11-13 v4: 큰 판 하나. 바탕 = 마지막에 쓴 카드의 바탕(사진 · 색)을 크게 흐리게, 위 = 날짜 · 날씨 + 오늘의 질문(두 줄)
   const quick = () => `<section class="wbx wq" data-b="b1"><div class="qbg"></div><div class="qh"><small class="qd">${dayLine()}</small><b>${esc(dayQuestion()).replace('\n', '<br>')}</b></div><div class="trow b1">
-      <button class="wt wk" data-k="color"><div class="wc"></div><div class="wl">${ic('pen')}글쓰기</div></button>
+      <button class="wt wk" data-k="color"><div class="wc"></div><div class="wsx"></div><div class="wl">${ic('pen')}글쓰기</div></button>
       <button class="wt wk" data-k="photo"><div class="wc"><div class="phs"></div></div><div class="wl">${ic('img')}포토·영상쓰기</div></button>
       ${S.drafts().map(d => `<button class="wt wd" data-d="${d.id}"><div class="wc"></div><span class="pd">${whenOf(d.at)}</span><span class="x" data-x="${d.id}" role="button" aria-label="지우기">${ic('close')}</span><div class="wl">${ic('pen')}이어쓰기</div></button>`).join('')}</div></section>`;
   const fillQuick = body => {
     const q = $('.wq', body); if (!q) return;
-    mount($('[data-k=color] .wc', q), { ...blank('text', S.today()), bg: lastColor(), pages: [''], showDate: false });
+    { const SMPL = ['오늘은 바람이 좋았다', '커피 한 잔,\n조금 느린 오후', '퇴근길 하늘이\n유난히 예뻤다', '오늘의 나에게\n수고했어', '작은 일에\n크게 웃은 날', '비 냄새가 나는 저녁'];
+      const fc = FREE.filter(b => b.kind === 'g'), b = fc[Math.floor(Math.random() * fc.length)], w = $('.wsx', q);
+      mount($('[data-k=color] .wc', q), { ...blank('text', S.today()), bg: { id: b.id }, pages: [''], showDate: false });
+      w.innerHTML = esc(SMPL[Math.floor(Math.random() * SMPL.length)]).replace('\n', '<br>'); w.style.color = b.ink; if (b.ink !== '#fff') w.style.textShadow = 'none'; }
     $$('.wt[data-d]', q).forEach(b => { const d = S.draft(b.dataset.d); if (d) mount($('.wc', b), { ...d.card, ratio: '45' }); });
     const pbg = c => c.pst?.[0]?.bg || c.bg;
     const last = S.cards().find(c => pbg(c) && !c.sample);
@@ -1893,7 +1896,7 @@ function viewTpl() {
   };
   bindNav();
   const stopMood = paintMood($('.amb'));
-  const tile = t => `<button class="tt" data-t="${t.id}"><div class="tc"></div><div class="nm"><span>${lock(t) ? `<i class="lkp" aria-label="잠김">${ic('lock')}</i>` : ''}${esc(t.name)}</span>${T.isFav(t.id) ? HEART : ''}</div></button>`;
+  const tile = t => `<button class="tt" data-t="${t.id}"><div class="tc"></div><div class="nm"><span>${esc(t.name)}</span>${T.isFav(t.id) ? HEART : ''}</div></button>`;
   // 11-11: 견본 칸은 화면 가까이(가로 줄 포함) 온 것만 그려요. 쓰기 탭이 바로 떠요
   const tq = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; tq.unobserve(e.target); const b = e.target; if (b.isConnected && !$('.tc .cd', b)) tplTile($('.tc', b), T.tpl(b.dataset.t)); }), { rootMargin: '600px 400px' });
   let timer = 0;
@@ -1901,10 +1904,12 @@ function viewTpl() {
   const cardOf = t => T.exCard(t, 0, true, newSeed());
   const top = () => {
     const box = $('.ttop');
-    const hs = T.heroes().map(h => ({ ...h, label: h.k === 'free' ? (paid ? '오늘 추천' : '오늘 무료') : h.k === 'now' ? '지금 추천' : '새로 나온' }));
-    box.innerHTML = `${quick()}<div class="thero"><div class="ths gls">${hs.map(h => `<button class="tday" data-t="${h.t.id}"><div class="th"></div><div class="tdx"><em class="gls">${h.label}</em><b>${esc(h.t.name)}</b><p>${esc(T.line(h.t.desc[0]))}</p></div></button>`).join('')}</div><div class="mdots" data-for="ths"></div></div>`;
+    const fr = T.heroes().find(h => h.k === 'free'), used = new Set(fr ? [fr.t] : []);
+    const pick3 = l => l.filter(t => !used.has(t)).slice(0, 3).map(t => (used.add(t), t));
+    const hs = [...(fr ? [{ k: 'free', t: fr.t, label: paid ? '오늘 추천' : '오늘 무료' }] : []), ...pick3(T.newest()).map(t => ({ k: 'new', t, label: '새로 나온' })), ...pick3(T.sorted('pop')).map(t => ({ k: 'pop', t, label: '인기' }))];
+    box.innerHTML = `${quick()}<div class="thero"><div class="ths gls">${hs.map(h => `<button class="tday" data-t="${h.t.id}"><div class="hbg"></div><div class="th"></div><div class="tdx"><em class="gls">${h.label}</em><b>${esc(h.t.name)}</b><p>${esc(T.line(h.t.desc[0]))}</p></div></button>`).join('')}</div><div class="mdots" data-for="ths"></div></div>`;
     fillQuick(box);
-    hs.forEach((h, i) => mount($$('.tday .th', box)[i], cardOf(h.t)));
+    hs.forEach((h, i) => { const c = cardOf(h.t); mount($$('.tday .th', box)[i], c); mount($$('.tday .hbg', box)[i], { ...c, title: '', pages: [''], html: '' }); });
     const ths = $('.ths', box), dots = $('[data-for=ths]', box), n = hs.length;
     const k = () => Math.round(ths.scrollLeft / Math.max(1, ths.clientWidth));
     const pd = () => { dots.innerHTML = dotsHtml(n, k()); };
@@ -1923,17 +1928,20 @@ function viewTpl() {
       const seen = new Set(), rows = [];
       const row = (title, list, c) => { const l = list.filter(t => !seen.has(t)).slice(0, 8); if (l.length >= 2) { l.forEach(t => seen.add(t)); rows.push({ title, l, c }); } };
       // 11-27 (앤드류): 테마 줄은 날마다 새로 섞어요 (그날은 그대로) — 예전엔 올린 차례 앞 8개라 늘 같은 템플릿
-      T.tagOrder().slice(0, 2).forEach(g => row(g, T.daily(T.TEMPLATES.filter(t => t.tags.includes(g)), g), g));
+      T.tagOrder().slice(0, 4).forEach(g => row(g, T.daily(T.TEMPLATES.filter(t => t.tags.includes(g)), g), g));
       T.kinds().forEach(k => row(k, T.daily(T.TEMPLATES.filter(t => t.kind === k), k), k));   // 종류마다 한 줄 (관리자 순서)
       // 첫 줄: 새로 나온 · 인기 · 자주 쓴 탭 (아래 줄만 바뀌어요). 다른 줄과 겹쳐도 돼요
       const SORTS = [['new', '새로 나온'], ['pop', '인기'], ...(Object.keys(T.mineCount()).length ? [['mine', '자주 쓴']] : [])];
       if (!SORTS.some(x => x[0] === tstate.sort)) tstate.sort = 'new';
-      const first = `<div class="tsec tabs"><span class="tbs">${SORTS.map(([k, n]) => `<button data-s="${k}" class="${k === tstate.sort ? 'on' : ''}">${n}</button>`).join('')}</span><button data-c="s:${tstate.sort}">모두 보기</button></div><div class="trow" data-row="sort">${T.sorted(tstate.sort).slice(0, 8).map(t => tile(t)).join('')}</div><div class="mdots"></div>`;
-      body.innerHTML = `${first}${rows.map(r => `<div class="tsec"><b>${esc(r.title)}</b><button data-c="${esc(r.c)}">모두 보기</button></div><div class="trow">${r.l.map(t => tile(t)).join('')}</div><div class="mdots"></div>`).join('')}
-        <div class="tsec"><b>모든 템플릿</b></div><div class="tg2">${T.newest().map(t => tile(t)).join('')}</div>`;
+      const first = '';
+      const DS = T.TAG_DESC;
+      const cnt = c => T.kinds().includes(c) ? T.TEMPLATES.filter(t => t.kind === c).length : T.TEMPLATES.filter(t => t.tags.includes(c)).length;
+      const hd = (b, sm, c) => `<div class="tsec2"${c ? ` data-c="${esc(c)}"` : ''}><div><b>${esc(b)}</b><small>${esc(sm)}</small></div>${c ? `<span class="gt">모두 보기${ic('next')}</span>` : ''}</div>`;
+      body.innerHTML = `${rows.map(r => `${hd(r.title, `${DS[r.c] ? DS[r.c] + ' · ' : ''}${cnt(r.c)}`, r.c)}<div class="trow">${r.l.map(t => tile(t)).join('')}</div>`).join('')}
+        ${hd('모든 템플릿', `최근에 올린 순서 · ${T.TEMPLATES.length}`)}<div class="tg2">${T.newest().map(t => tile(t)).join('')}</div>`;
       $$('.tt', body).forEach(b => tq.observe(b));
       // 줄마다 점 · 대시 (밀어서 볼 쪽 수)
-      $$('.trow', body).forEach(r => { const d = r.nextElementSibling; const p = () => { const m = Math.max(1, Math.ceil(r.scrollWidth / r.clientWidth - .05)); d.innerHTML = dotsHtml(m, Math.round(r.scrollLeft / Math.max(1, r.scrollWidth - r.clientWidth) * (m - 1)) || 0); }; p(); r.addEventListener('scroll', p, { passive: true }); });
+      $$('.trow.__x', body).forEach(r => { const d = r.nextElementSibling; const p = () => { const m = Math.max(1, Math.ceil(r.scrollWidth / r.clientWidth - .05)); d.innerHTML = dotsHtml(m, Math.round(r.scrollLeft / Math.max(1, r.scrollWidth - r.clientWidth) * (m - 1)) || 0); }; p(); r.addEventListener('scroll', p, { passive: true }); });
     } else {   // 칩 · 즐겨찾기 · 모두 보기: 3열 전부
       let l = T.newest();
       if (f === 'fav') { const fv = T.favs(); l = fv.map(T.tpl).filter(Boolean); }
@@ -1956,7 +1964,7 @@ function viewTpl() {
     if (k === 'color') { writeIntent = { color: true }; primeKb(); return go('#/write/text'); }
     if (k === 'photo') { picker.value = ''; return picker.click(); }
     const x = e.target.closest('.wq [data-x]');
-    if (x) { e.stopPropagation(); return ask('쓰다 만 글을 지울까요?', '지우기').then(ok => { if (!ok) return; S.clearDraft(x.dataset.x); x.closest('.wt').remove(); pill('지웠어요', 'check'); }); }
+    if (x) { e.stopPropagation(); return ask('쓰다 만 글을 지울까요?', '지우기').then(ok => { if (!ok) return; S.clearDraft(x.dataset.x); const q = x.closest('.wq'), r = $('.trow', q); x.closest('.wt').remove(); q.classList.toggle('two', $$('.wt', q).length === 2); r.scrollTo({ left: 0, behavior: 'smooth' }); pill('지웠어요', 'check'); }); }
     const dr = e.target.closest('.wq .wt[data-d]'); if (dr) return go('#/write/draft-' + dr.dataset.d);
     const sb = e.target.closest('.tbs [data-s]');
     if (sb) {   // 탭: 그 줄만 다시 (위 판 · 다른 줄은 그대로)
@@ -1965,7 +1973,7 @@ function viewTpl() {
       const r = $('[data-row=sort]'); r.innerHTML = T.sorted(tstate.sort).slice(0, 8).map(t => tile(t)).join(''); r.scrollLeft = 0;
       $$('.tt', r).forEach(b => tq.observe(b)); r.dispatchEvent(new Event('scroll')); return;
     }
-    const c = e.target.closest('.tsec [data-c]'); if (c) { $(`.tch [data-c="${c.dataset.c}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return setF(c.dataset.c); }
+    const c = e.target.closest('.tsec [data-c], .tsec2[data-c]'); if (c) { $(`.tch [data-c="${c.dataset.c}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return setF(c.dataset.c); }
     const t = e.target.closest('[data-t]'); if (t) go('#/ti/' + t.dataset.t);
   };
   top(); paint();
@@ -2028,7 +2036,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '197', BUILD_TAG = '12-10 197차';
+const BUILD = '198', BUILD_TAG = '12-10 198차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -2091,7 +2099,7 @@ function viewPick(sub) {
   const row = box => L[pickTab[box]].slice(0, 8).map(tile).join('');
   app.innerHTML = `${MOOD}<main class="wmn"><header class="shtop"><div class="tl"><h1>쓰기</h1></div></header>
     <section class="wbx gls" data-b="b1"><div class="bxh"><span class="tbs"><button class="on">기본</button></span></div><div class="trow b1">
-      <button class="wt wk" data-k="color"><div class="wc"></div><div class="wl">${ic('pen')}글쓰기</div></button>
+      <button class="wt wk" data-k="color"><div class="wc"></div><div class="wsx"></div><div class="wl">${ic('pen')}글쓰기</div></button>
       <button class="wt wk" data-k="photo"><div class="wc"><div class="phs"></div></div><div class="wl">${ic('img')}포토·영상쓰기</div></button>
       ${drafts()}</div></section>
     ${t2 ? `<section class="wbx gls" data-b="b2">${head('b2', t2)}<div class="trow">${row('b2')}</div></section>` : ''}
@@ -2116,7 +2124,7 @@ function viewPick(sub) {
     if (k === 'color') { writeIntent = { color: true }; primeKb(); return go('#/write/text'); }
     if (k === 'photo') { picker.value = ''; return picker.click(); }
     const x = e.target.closest('[data-x]');
-    if (x) { e.stopPropagation(); return ask('쓰다 만 글을 지울까요?', '지우기').then(ok => { if (!ok) return; S.clearDraft(x.dataset.x); x.closest('.wt').remove(); pill('지웠어요', 'check'); }); }
+    if (x) { e.stopPropagation(); return ask('쓰다 만 글을 지울까요?', '지우기').then(ok => { if (!ok) return; S.clearDraft(x.dataset.x); const q = x.closest('.wq'), r = $('.trow', q); x.closest('.wt').remove(); q.classList.toggle('two', $$('.wt', q).length === 2); r.scrollTo({ left: 0, behavior: 'smooth' }); pill('지웠어요', 'check'); }); }
     const d = e.target.closest('.wt[data-d]'); if (d) return go('#/write/draft-' + d.dataset.d);
     const s = e.target.closest('.tbs [data-s]');
     if (s) { const box = s.closest('[data-b]').dataset.b; pickTab[box] = s.dataset.s; $$('.tbs button', s.parentNode).forEach(b => b.classList.toggle('on', b === s)); const r = $(`[data-b=${box}] .trow`); r.innerHTML = row(box); r.scrollLeft = 0; fill(r); return; }
