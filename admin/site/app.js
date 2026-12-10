@@ -895,7 +895,7 @@ const thumbSrc = p => p ? (/^https:\/\//.test(p) ? p : APP_URL + String(p).repla
 const thumbImg = (p, cls = '') => p ? `<img class="th ${cls}" src="${esc(thumbSrc(p))}" alt="">` : `<span class="th none ${cls}"></span>`;
 // 그림이 없으면 빗금 칸 (CSP 때문에 onerror 속성 대신)
 const fixThumbs = () => document.querySelectorAll('img.th').forEach(i => { const bad = () => { i.removeAttribute('src'); i.classList.add('none'); }; if (i.complete && !i.naturalWidth) bad(); else i.addEventListener('error', bad); });
-const MISS = { thumb: '정지 그림', ex: '예시 3개', descr: '설명 3줄', tags: '태그 2~3개', words: '관련 검색어 10개 이상' };
+const MISS = { thumb: '정지 그림', ex: '예시 3개', descr: '설명 3줄', tags: '태그 3~5개', words: '관련 검색어 10개 이상' };
 const tplBadge = t => t.state === 'public' ? '<span class="badge active">공개</span>' : '<span class="badge">비공개</span>';
 const sw = (on, attrs = '') => `<button type="button" class="sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" ${attrs}><i></i></button>`;
 // 태그 '이때 앞으로' (앱 templates.js fit과 같은 값)
@@ -1106,7 +1106,7 @@ async function viewTax() {
       <div class="box pad"><div class="row between"><p class="label">태그</p><span class="muted xs">${num(x.tags.length)}개</span></div>
         <ul class="ord" id="ot">${x.tags.map(g => row('tag', g.id, g.n, own ? `<span class="when">${sel(condKey(g.cond), `data-cond="${esc(g.id)}"`)}</span>` : `<span class="when">이때 앞으로: ${esc(whenLabel(g.cond))}</span>`)).join('')}</ul>
         ${own ? `<form class="addrow" id="at"><input name="name" maxlength="20" required placeholder="새 태그 (예: 레트로)">${sel('', 'name="cond"')}<button class="btn sm">${I.plus}넣기</button></form>` : ''}
-        <p class="muted xs">쓰는 템플릿이 0개일 때만 뺄 수 있어요. '이때 앞으로'를 고르면 그 날씨 · 시간 · 계절에 앱 칩 앞쪽에 와요.</p></div>
+        <p class="muted xs">맨 위 5개 = 앱 칩 앞자리에 늘 있는 고정 칩이에요. 나머지는 이 순서대로 뒤에 와요 (출시 후엔 많이 쓰는 순서로 매일 바뀌어요). 쓰는 템플릿이 0개일 때만 뺄 수 있어요.</p></div>
     </div>`);
   if (!own) return;
   const run = async (action, args, msg) => { try { await api(action, args); if (msg) toast(msg); viewTax(); } catch (e) { toast(e.message, true); viewTax(); } };
