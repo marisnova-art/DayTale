@@ -1932,6 +1932,15 @@ function viewTpl() {
     start();
     wxNow().then(() => { const d = $('.wq .qd'); if (d) d.textContent = dayLine(); });   // 날씨가 늦게 오면 그때 채워요
   };
+  // 201차 (12-10 앤드류): 3열 격자는 24개씩, 아래로 내리면 이어서 (끝에 닿기 전에 미리)
+  const PAGE = 24; let moreIO = null;
+  const more = (box, list) => {
+    moreIO?.disconnect(); if (!box) return;
+    let i = 0; const tail = document.createElement('i'); tail.className = 'tmore';
+    const add = () => { const h = list.slice(i, i + PAGE).map(t => tile(t)).join(''); i += PAGE; tail.remove(); box.insertAdjacentHTML('beforeend', h); $$('.tt', box).forEach(b => b.dataset.o || (b.dataset.o = 1, tq.observe(b))); if (i < list.length) { box.after(tail); moreIO.observe(tail); } };
+    moreIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { moreIO.unobserve(tail); add(); } }, { rootMargin: '900px 0px' });
+    add();
+  };
   // 칩부터 아래 (목록): 전체 = 줄들 + 모든 템플릿, 다른 칩 = 그 칩 템플릿 3열
   const paint = () => {
     const f = tstate.f, q = tstate.q.trim();
@@ -1951,8 +1960,8 @@ function viewTpl() {
       const cnt = c => T.kinds().includes(c) ? T.TEMPLATES.filter(t => t.kind === c).length : T.TEMPLATES.filter(t => t.tags.includes(c)).length;
       const hd = (b, sm, c) => `<div class="tsec2"${c ? ` data-c="${esc(c)}"` : ''}><div><b>${esc(b)}</b><small>${esc(sm)}</small></div>${c ? `<span class="gt">모두 보기${ic('next')}</span>` : ''}</div>`;
       body.innerHTML = `${rows.map(r => `${hd(r.title, [DS[r.c], SHOW_N && cnt(r.c)].filter(Boolean).join(' · '), r.c)}<div class="trow">${r.l.map(t => tile(t)).join('')}</div>`).join('')}
-        ${hd('모든 템플릿', ['최근에 올린 순서', SHOW_N && T.TEMPLATES.length].filter(Boolean).join(' · '))}<div class="tg2">${T.newest().map(t => tile(t)).join('')}</div>`;
-      $$('.tt', body).forEach(b => tq.observe(b));
+        ${hd('모든 템플릿', ['최근에 올린 순서', SHOW_N && T.TEMPLATES.length].filter(Boolean).join(' · '))}<div class="tg2" data-more="all"></div>`;
+      $$('.tt', body).forEach(b => tq.observe(b)); more($('[data-more=all]', body), T.newest());
       // 줄마다 점 · 대시 (밀어서 볼 쪽 수)
       $$('.trow.__x', body).forEach(r => { const d = r.nextElementSibling; const p = () => { const m = Math.max(1, Math.ceil(r.scrollWidth / r.clientWidth - .05)); d.innerHTML = dotsHtml(m, Math.round(r.scrollLeft / Math.max(1, r.scrollWidth - r.clientWidth) * (m - 1)) || 0); }; p(); r.addEventListener('scroll', p, { passive: true }); });
     } else {   // 칩 · 즐겨찾기 · 모두 보기: 3열 전부
@@ -1964,9 +1973,9 @@ function viewTpl() {
       l = l.filter(t => T.hit(t, q));
       // 80차: 칩 결과 위에 제목 (이름 · 개수)
       const nm = f.startsWith('s:') ? ({ new: '새로 나온', pop: '인기', mine: '자주 쓴' }[f.slice(2)] || '') : (chips.find(x => x[0] === f)?.[1] || f);
-      body.innerHTML = l.length ? `<div class="tsec"><b>${esc(nm)}${SHOW_N ? ` · ${l.length}` : ''}</b></div><div class="tg2 solo">${l.map(t => tile(t)).join('')}</div>`
+      body.innerHTML = l.length ? `<div class="tsec"><b>${esc(nm)}${SHOW_N ? ` · ${l.length}` : ''}</b></div><div class="tg2 solo" data-more="sel"></div>`
         : `<div class="tempty"><span class="i">${f === 'fav' && !q ? HEART : ic('search')}</span><b>${f === 'fav' && !q ? '하트 누른 템플릿이 여기 모여요' : '맞는 템플릿이 없어요'}</b></div>`;
-      $$('.tt', body).forEach(b => tq.observe(b));
+      $$('.tt', body).forEach(b => tq.observe(b)); more($('[data-more=sel]', body), l);
     }
   };
   // 칩을 누르면 목록만 바뀌고, 칩이 맨 위에 붙는 자리로 가요 ('전체'는 이미 아래에 있을 때만)
@@ -1998,7 +2007,7 @@ function viewTpl() {
   const tick = now => { anim = requestAnimationFrame(tick); if (still) return; const h = $('.thero'); if (!h || h.getBoundingClientRect().bottom < 0) return; $$('canvas.bgc', h).forEach(cv => cv.width && drawCode(cv, +cv.dataset.seed, +cv.dataset.shift || 0, (now - t0) / 1000 + .01)); };
   anim = requestAnimationFrame(tick);
   const live = liveMid(() => $$('.tbody .tt'), { video: false });   // 60: 견본 칸도 가운데 하나만 움직여요
-  cleanup = () => { tq.disconnect(); clearInterval(timer); cancelAnimationFrame(anim); live(); stopMood(); removeEventListener('scroll', keep); };
+  cleanup = () => { tq.disconnect(); moreIO?.disconnect(); clearInterval(timer); cancelAnimationFrame(anim); live(); stopMood(); removeEventListener('scroll', keep); };
 }
 
 // 템플릿 소개: 큰 미리보기(아트는 흐르는 빛이 움직여요). 옆으로 넘기면 같은 템플릿의 다른 예시, X 왼쪽에 '예시 1/3'
@@ -2049,7 +2058,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '201', BUILD_TAG = '12-10 201차';
+const BUILD = '202', BUILD_TAG = '12-10 202차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;

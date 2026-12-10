@@ -2717,3 +2717,4 @@ html.lite #app .tsec2 small, html.lite #app .tsec2 .gt { color: rgba(20,20,22,.5
 /* 199차: 슬라이드 판 — 넘길 때 흰 틈 없이 (판 바탕 어둡게, 장마다 둥근 모서리 없음) */
 .tmv .ths, html.lite #app .tmv .ths.gls { background: #2a2a30; }
 .tmv .tday { border-radius: 0; }
+.tmore { display: block; height: 1px; }
