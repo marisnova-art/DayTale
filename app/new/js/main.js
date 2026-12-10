@@ -1915,6 +1915,9 @@ function viewTpl() {
     const cs = hs.map(h => cardOf(h.t)), cx = hs.length > 1 ? [cs[cs.length - 1], ...cs, cs[0]] : cs;
     cx.forEach((c, i) => { mount($$('.tday .th', box)[i], c); mount($$('.tday .hbg', box)[i], { ...c, title: '', pages: [''], html: '' }); });
     const ths = $('.ths', box), dots = $('[data-for=ths]', box), n = hs.length, loop = n > 1, W = () => Math.max(1, ths.clientWidth);
+    // 203차: 카드 · 글 칸을 정수 픽셀에 (소수 자리에 놓이면 카드 가장자리에 뒤 바탕이 1px 선처럼 비쳐요)
+    const snap = () => { const w = ths.clientWidth, tw = Math.floor(w * .4 / 4) * 4; ths.style.setProperty('--hw', tw + 'px'); ths.style.setProperty('--hp', Math.floor((w - tw * 2 - 8) / 2) + 'px'); };
+    snap(); addEventListener('resize', snap);
     const raw = () => Math.round(ths.scrollLeft / W());
     const k = () => loop ? (raw() - 1 + n) % n : raw();   // 진짜 몇 번째 (점 · 자동 넘김)
     const jump = i => { ths.style.scrollSnapType = 'none'; ths.scrollLeft = i * W(); requestAnimationFrame(() => { ths.style.scrollSnapType = ''; }); };
@@ -2058,7 +2061,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '202', BUILD_TAG = '12-10 202차';
+const BUILD = '203', BUILD_TAG = '12-10 203차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;

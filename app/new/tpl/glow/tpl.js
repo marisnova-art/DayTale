@@ -76,7 +76,7 @@ function fitPhoto(o, W, H, b) {
   const im = o.img, iw = im.naturalWidth, ih = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
   if (o.cut) { const s = Math.min(W * 1.02 / iw, H * .72 / ih), w = iw * s, h = ih * s; x.drawImage(im, (W - w) / 2, (H - h) / 2 - H * .04, w, h); }
-  else { const s = Math.max(W / iw, H / ih) * Math.max(1, Math.min(2, +b?.z || 1)), w = iw * s, h = ih * s; x.drawImage(im, (W - w) * (b?.x ?? 50) / 100, (H - h) * (b?.y ?? 50) / 100, w, h); }
+  else { const s = Math.max(W / iw, H / ih) * Math.max(1, Math.min(2, +b?.z || 1)), w = iw * s, h = ih * s; x.drawImage(im, Math.floor((W - w) * (b?.x ?? 50) / 100) - 1, Math.floor((H - h) * (b?.y ?? 50) / 100) - 1, Math.ceil(w) + 2, Math.ceil(h) + 2); }
   return c;
 }
 

@@ -2718,3 +2718,7 @@ html.lite #app .tsec2 small, html.lite #app .tsec2 .gt { color: rgba(20,20,22,.5
 .tmv .ths, html.lite #app .tmv .ths.gls { background: #2a2a30; }
 .tmv .tday { border-radius: 0; }
 .tmore { display: block; height: 1px; }
+/* 203차: 슬라이드 판 카드 = 정수 픽셀 자리 · 크기 (가장자리 1px 선 없음) */
+.tmv .ths[style*="--hw"] .tday { justify-content: flex-start; align-items: flex-start; padding: 20px 0 20px var(--hp); }
+.tmv .ths[style*="--hw"] .tday .th { width: var(--hw); }
+.tmv .ths[style*="--hw"] .tday .tdx { flex: 0 0 var(--hw); align-self: center; }
