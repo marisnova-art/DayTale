@@ -212,7 +212,7 @@ function paint(me) {
   if (work.width !== W || work.height !== H) { work.width = W; work.height = H; }
   const s = Math.max(W / v.videoWidth, H / v.videoHeight) * Math.max(1, Math.min(2, +b.z || 1)), dw = v.videoWidth * s, dh = v.videoHeight * s;
   wc.drawImage(v, (W - dw) * (b.x ?? 50) / 100, (H - dh) * (b.y ?? 50) / 100, dw, dh);
-  const out = apply(work, f, grainLv(b), me.lv.lo, me.lv.hi);
+  const out = apply(work, f, grainLv(b), me.lv.lo, me.lv.hi, me);
   cv.getContext('2d').drawImage(out || work, 0, 0);
 }
 

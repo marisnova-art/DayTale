@@ -135,6 +135,7 @@ const HW = 540;   // 무거운 패스 최대 가로
 // 칠해지기 → 살랑: 시간(초, 속도 곱한 값) → 칠해진 정도
 const ez = x => x < .5 ? 2 * x * x : -1 + (4 - 2 * x) * x, cl = x => Math.max(0, Math.min(1, x));
 const revOf = t => ez(cl((t - .4) / 2.2));
+const SKIP = () => 2.6;   // 다 칠해질 때까지 (초)
 
 // ── 사진 · 사진이 없을 때의 그라데이션 ─────────────────────────
 // 밝기 범위 (아래 3% · 위 3%): 작은 그림으로 재요
@@ -188,19 +189,19 @@ function fitTitle(el) {
   for (let i = 0; i < 6 && t.offsetHeight > lh * 2.2 && f > f0 * .65; i++) { f *= .9; t.style.fontSize = f + 'px'; }
 }
 
-// 영상: 장면마다 같은 효과를 거는 필터 ('atl-…' 이름이면 무엇이든, filters.js addResolver). 영상은 가로 360으로 그리고 (붓 뭉침 3까지), 늘 다 칠한 채로 붓결만 살랑
+// 영상: 장면마다 같은 효과를 거는 필터 ('atl-…' 이름이면 무엇이든, filters.js addResolver). 영상은 가로 360으로 그리고 (붓 뭉침 3까지), 시작할 때 한 번 칠해진 뒤 붓결이 살랑 (190차)
 const VF = new Map();
-function vrun(q, src) {
+function vrun(q, src, ctx) {
   const R = gl(); if (!R) return null; const g = R.g;
   if (!R.vt) { R.vt = newTex(g); R.vt2 = newTex(g); R.vp = newTex(g); }
   upload(g, R.vt, src); upload(g, R.vt2, small(src));
   const pw = Math.min(360, src.width), ph = Math.max(1, Math.round(pw * src.height / src.width));
   paintTo(R, R.vp, pw, ph, q[1], R.vt, R.vt2, 0, 3);
-  return compose(R, src.width, src.height, q, R.vp, R.vt, 1, performance.now() / 1000, 0);
+  const t = vT(q, ctx); return compose(R, src.width, src.height, q, R.vp, R.vt, revOf(t), t, 0);   // 190차: 영상도 시작할 때 한 번 칠해져요
 }
 addResolver(id => {
   const q = parseId(id); if (!q) return null;
-  if (!VF.has(id)) VF.set(id, { id, m: -1, d: 0, name: MIX[q[1]], run: src => vrun(q, src) || src });
+  if (!VF.has(id)) VF.set(id, { id, m: -1, d: 0, name: MIX[q[1]], run: (src, ctx) => vrun(q, src, ctx) || src });
   return VF.get(id);
 });
 void addFilter;
@@ -242,6 +243,19 @@ function paint(el, t = null) {   // t = null: 정지 그림 (다 칠한 그림) 
   el._ms = performance.now() - t0;
 }
 
+// 190차 전개형 (앤드류): 사진에서 효과로 펼쳐지는 건 카드마다 처음 한 번만. 같은 카드 · 같은 값이면 다음부터는 펼쳐진 채로 이어가요.
+// 꾸미기에서 값(색 · 섞는 방식 · 사진)을 바꾸면 다시 한 번 펼쳐요. 3/3에 들어가면 replay()로 한 번 더. 영상도 시작할 때 한 번
+const DEV = new Map(), DEVV = new WeakMap(), REP = new Map();
+const cardKey = c => c?.id || c;
+const devKey = c => JSON.stringify([parse(c), photoSrc(c), c?.bg?.x, c?.bg?.y, c?.bg?.z, REP.get(cardKey(c)) || 0]);
+const tOf = (el, now) => { const k = spdOf(el._c)[2] || 1; return (el._t0 ? (now - el._t0) / 1000 : el._acc || 0) + (el._sk || 0) / k; };
+function devCheck(el, now) {
+  const c = el._c, dk = devKey(c); if (el._dk === dk) return;
+  el._dk = dk; el._sk = DEV.get(cardKey(c)) === dk ? SKIP(c) : 0; DEV.set(cardKey(c), dk); el._t0 = now; el._acc = 0;
+}
+// 영상: 이 영상(ctx)이 시작된 뒤 몇 초인지 (처음 본 영상이면 0부터, 이미 펼친 영상이면 펼쳐진 뒤부터)
+const vT = (q, ctx) => { if (!ctx) return SKIP({}, q); const now = performance.now(); if (ctx._a0 == null) { const id = JSON.stringify(q); ctx._a0 = now; ctx._sk = DEVV.get(ctx.b || ctx) === id ? SKIP({ filter: '' }, q) : 0; DEVV.set(ctx.b || ctx, id); } return (now - ctx._a0) / 1000 + ctx._sk; };
+
 // 모션: 피드 가운데 카드 · 꾸미기 (.play) 인 카드만 (초당 30번). 멈추면 처음 장면으로
 const LIVE = new Set(); let raf = 0, lastT = 0;
 function tick(now) {
@@ -253,9 +267,10 @@ function tick(now) {
       const on = !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
       if (!on) { if (el._t0) { el._acc = (now - el._t0) / 1000; el._t0 = 0; } continue; }   // 180차: 멈추면 그 장면 그대로 (첫 장면으로 다시 그리지 않아요)
       if (!el._t0) el._t0 = now - (el._acc || 0) * 1000;
+      devCheck(el, now);   // 190차
       if (!spdOf(el._c)[2] && el._t1) continue;
       el._t1 = 1;
-      paint(el, (now - el._t0) / 1000);
+      paint(el, tOf(el, now));
     }
   }
   if (LIVE.size) raf = requestAnimationFrame(tick);
@@ -276,7 +291,7 @@ function fit(el, c0) {
   const cv = el.querySelector('.gcv'); if (!cv) return;
   const want = Math.min(1080, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
   if (Math.abs(cv.width - want) / want > .15 || Math.abs(cv.height / cv.width - ar) > .01) resize(cv, want, Math.round(want * ar));
-  if (ready(el._c)) paint(el, el._t0 ? (performance.now() - el._t0) / 1000 : el._acc ?? null);
+  if (ready(el._c)) paint(el, el._t0 || el._acc != null ? tOf(el, performance.now()) : null);
 }
 
 // 칩 미리보기 (작은 정사각형): 색 조합 · 섞는 방식 = 내 사진(없으면 샘플)에 그 값만 바꿔서
@@ -317,4 +332,6 @@ export default {
   noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; }, noPhotoMsg: '물감만 남겼어요', noPhotoTag: '물감만',
   tone: () => '#2a2420',
   perf: el => el._ms,
+  replay: c => { REP.set(cardKey(c), (REP.get(cardKey(c)) || 0) + 1); },   // 190차: 3/3에서 전개를 한 번 더
+  intro: c => SKIP(c),   // 190차: 펼쳐지는 데 걸리는 시간 (초, 보통 속도) — 나중 MP4 길이용
 };

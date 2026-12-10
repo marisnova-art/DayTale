@@ -2028,7 +2028,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '189', BUILD_TAG = '12-10 189차';
+const BUILD = '190', BUILD_TAG = '12-10 190차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
@@ -3614,6 +3614,7 @@ function viewWrite({ fmt, id, like }) {
     if (n !== 1) remeasure();   // 155-1: 키보드가 내려간 뒤 높이를 다시 재요 (아이폰이 늦게 알려 줘서 아래가 비던 것)
     if (n === 2 && !st.tab || !STABS.includes(st.tab)) { st.tab = 'fmt'; st.item = defItem('fmt'); }
     if (n === 2 && !st.item) st.item = defItem(st.tab);
+    if (n === 3) f?.replay?.(card);   // 190차: 전개형 이펙트는 3/3에서 한 번 더 펼쳐요
     mode(); sizeCard(); draw(); paintStp(); paintChk(); paintInfo(); tools(); artLoop(n === 3);
     if (n === 1 && !first) caretEnd(st.pg);
     if (n !== 1) [80, 400, 800].forEach(ms => setTimeout(() => { if (!gone && st.step === n) sizeCard(); }, ms));

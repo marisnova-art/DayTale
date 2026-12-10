@@ -108,8 +108,8 @@ function run(im, f, w, h, grain, crop) {
   out.getContext('2d').drawImage(apply(src, f, grain, im.lo, im.hi), 0, 0); return out;
 }
 // 그려 둔 캔버스(src)에 필터를 걸어 그래픽 칩 캔버스를 돌려줘요 (영상은 장면마다 이걸 불러요). GL이 없으면 null
-export function apply(src, f, grain, lo = 0, hi = 1) {
-  if (f.run) return f.run(src);
+export function apply(src, f, grain, lo = 0, hi = 1, ctx) {
+  if (f.run) return f.run(src, ctx);   // 190차: ctx = 영상 하나 (전개형 이펙트가 영상 시작부터 시간을 재요)
   const R = gl(); if (!R) return null;
   const { cv, g, u } = R, w = src.width, h = src.height;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
