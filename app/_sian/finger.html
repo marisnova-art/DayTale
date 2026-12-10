@@ -1,0 +1,128 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../fonts/serif.css">
+<style>body{margin:0;background:#111;color:#ddd;font:13px 'Pretendard Variable',sans-serif}#b{display:grid;grid-template-columns:repeat(3,540px);gap:18px;padding:18px}.c canvas{width:540px;height:675px;display:block;border-radius:14px}.c p{margin:6px 2px 0}</style>
+<div id="b"></div>
+<script>
+// 핑거프린트 타이포 시안 (12-10): 내 글이 지문 결을 따라 바깥에서 안쪽으로 흘러요
+const PAL = [['먹','#f5f2ea','#1b1b1b','#1b1b1b'],['인주','#f3eee4','#2a2420','#c62828'],['남색 잉크','#eef1f6','#1f2d5c','#1f2d5c'],['밤 종이','#121418','#e9e6df','#f2c14e'],['올리브','#eef0e2','#33402a','#7a5a1a'],
+['코랄','#fbeee8','#3a2422','#e0503a'],['라벤더','#f1edf7','#2e2650','#7a4fd0'],['민트','#e8f3ee','#1f3a33','#1f8a6a'],['크림 블루','#f7f1e3','#1d3e7a','#1d3e7a'],['검정 빨강','#0f0f10','#f0ece4','#ff4a3a']];
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+// 결 만들기: 각 결 = 점 목록 (바깥 → 안쪽 순서)
+function ridges(kind, W, H, fs, r) {
+  const g = fs * 1.42, cx = W * (.5 + (r() - .5) * .04), cy = H * (.5 + (r() - .5) * .04), Rx = W * .44, Ry = H * .43;
+  const tilt = .42 + (r() - .5) * .35, ph1 = r() * 6.28, ph2 = r() * 6.28, A1 = .035 + r() * .03, A2 = .02 + r() * .02;
+  const core = fs * 1.6, out = [];
+  if (kind === 'combo') {   // 활 + 소용돌이: 가운데 소용돌이 고리, 위는 활처럼 덮고 아래는 받치는 결이 양옆으로 흘러요
+    // 셔플마다 조금씩 다른 지문: 고리 크기·납작함·위치·기울기, 양옆 결이 처지는 정도(좌우 따로)
+    const Rm = Math.min(Rx, Ry), R = Rm * (.34 + r() * .2), k = g * (1.6 + r() * 1.6), ys = 1 + r() * .28, ex = .85 + r() * .3, tl = (r() - .5) * .5, ca = Math.cos(tl), sa = Math.sin(tl);
+    const dL = (r() - .25) * .32, dR = (r() - .25) * .32, hs = (r() - .5) * .25;
+    const ox = cx + W * (r() - .5) * .14, oy = cy - H * (-.02 + r() * .1), inE = (X, Y) => ((X - cx) / Rx) ** 2 + ((Y - cy) / Ry) ** 2 < 1;
+    const smax = (a, b) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; };
+    const T = ([X, Y]) => { Y *= ys; return [ox + X * ca - Y * sa, oy + X * sa + Y * ca]; };
+    const runs = (pts, o) => { let cur = []; const res = []; for (const q of pts) { if (inE(q[0], q[1])) cur.push(q); else { if (cur.length) res.push(cur); cur = []; } } if (cur.length) res.push(cur); return res.filter(a => lenOf(a) > fs * 4).map(a => (a.o = o, a)); };
+    const top = [], bot = [], ring = [], maxL = Rm * 2.2;
+    for (let L = g * .5; L < maxL; L += g) {
+      const up = [], dn = []; for (let X = -W; X <= W; X += 2) { const Xs = X / ex - hs * (R + L) * .3, c = Math.sqrt(Math.max(0, (R + L) ** 2 - Xs * Xs)), y = smax(L, c), dr = Math.max(0, Math.abs(X) - R) * (X < 0 ? dL : dR); up.push(T([X, -y + dr])); dn.push(T([X, y + dr * .6])); }
+      const o = (R + L) / (R + maxL); top.push(...runs(up, o)); bot.push(...runs(dn, o));
+    }
+    for (let L = -g * .5; R + L > fs * 1.2; L -= g) {
+      const rr = R + L, a0 = -Math.PI / 2 + rr / g * 2.39, pts = []; for (let i = 0; i <= 360; i++) { const a = a0 + Math.PI * 2 * i / 372; pts.push(T([Math.cos(a) * rr * ex, Math.sin(a) * rr])); }
+      pts.o = rr / (R + maxL); ring.push(pts);
+    }
+    top.sort((a, b) => b.o - a.o); bot.sort((a, b) => a.o - b.o);
+    return [...top, ...ring, ...bot];
+  }
+  if (kind === 'arch') {   // 활형: 위에서 아래로 쌓인 활 모양 결, 지문 타원 안에서만
+    const top = cy - Ry, n = Math.floor(2 * Ry / g);
+    for (let k = 0; k < n; k++) {
+      const y0 = top + g * (k + .6), v = (y0 - cy) / Ry; if (Math.abs(v) >= 1) continue;
+      const half = Rx * Math.sqrt(1 - v * v) * .98; if (half < fs * 2.5) continue;
+      const q = (k + 1) / n, hump = Ry * .42 * Math.pow(Math.sin(Math.PI * Math.min(1, q * 1.05)), .8) * (.35 + q * .65), pts = [];
+      for (let i = 0; i <= 300; i++) { const x = cx - half + 2 * half * i / 300, u = (x - cx) / (Rx * .6); pts.push([x, y0 - hump * Math.exp(-u * u) + Math.sin(u * 2 + ph1) * fs * .15]); }
+      out.push(pts);
+    }
+    return out;
+  }
+  if (kind === 'loop') {   // 고리형: 머리핀(U자를 뒤집은) 결이 겹겹이, 양쪽 다리가 아래로 내려가 지문 테두리에서 끝나요. 전체가 살짝 기울어요
+    const tl = (r() - .5) * .35, ca = Math.cos(tl), sa = Math.sin(tl), inE = (X, Y) => ((X - cx) / Rx) ** 2 + ((Y - cy) / Ry) ** 2 < 1;
+    const topY = cy - Ry * .92, K = Math.floor((Rx * .92 - fs * 1.2) / g);
+    for (let k = 0; k <= K; k++) {
+      const w = Rx * .92 - k * g, yt = topY + k * g * 1.15 + w * .15, pts = [], leg = [];
+      for (let i = 0; i <= 400; i++) { const y = yt + w * .9 + i * 3, bow = 1 + .1 * Math.max(0, (y - yt) / Ry) + A1 * Math.sin(y / Ry * 3 + ph1); leg.push([cx - w * bow, y]); }
+      const L1 = []; for (const q of leg) { if (!inE(q[0], q[1])) break; L1.push(q); } L1.reverse();
+      const arc = []; for (let i = 0; i <= 120; i++) { const a = Math.PI + Math.PI * i / 120, rr = 1 + A2 * Math.sin(a * 2 + ph2); arc.push([cx + Math.cos(a) * w * rr, yt + w * .9 + Math.sin(a) * w * .9 * rr]); }
+      const L2 = []; for (const q of leg) { const X = 2 * cx - q[0]; if (!inE(X, q[1])) break; L2.push([X, q[1]]); }
+      const all = [...L1, ...arc, ...L2].map(([X, Y]) => [cx + (X - cx) * ca - (Y - cy) * sa, cy + (X - cx) * sa + (Y - cy) * ca]);
+      if (all.length > 20) out.push(all);
+    }
+    return out;
+  }
+  const gap = kind === 'whorl' ? .07 : .3;   // 열린 정도 (라디안 절반)
+  for (let k = 0; ; k++) {
+    const s = 1 - k * g / Math.min(Rx, Ry); if (s * Math.min(Rx, Ry) < core) break;
+    const ox = (1 - s) * W * .03 * Math.sin(ph2), oy = (1 - s) * H * (kind === 'whorl' ? .02 : .05);   // 안쪽 결일수록 가운데가 아래로 (고리형 지문)
+    const gc = kind === 'whorl' ? k * 2.39 : tilt, gp = gap * (kind === 'whorl' ? 1 : (1 + (1 - s) * .5)), a0 = -Math.PI + gp + gc, a1 = Math.PI - gp + gc, pts = [];   // 소용돌이형은 결마다 열린 자리가 돌아가요
+    const ex = kind === 'whorl' ? 1 : .94 + .1 * s;
+    for (let i = 0; i <= 420; i++) {
+      const a = a0 + (a1 - a0) * i / 420, w = 1 + A1 * Math.sin(2 * a + ph1 + k * .07) + A2 * Math.sin(3 * a + ph2) ;
+      pts.push([cx + ox + s * Rx * ex * Math.sin(a) * w, cy + oy - s * Ry * Math.cos(a) * w]);
+    }
+    if (kind !== 'whorl') {   // 고리형: 오른쪽 아래 끝이 꼬리처럼 비스듬히 내려가요
+      const [x, y] = pts[pts.length - 1], [x2, y2] = pts[pts.length - 6], dx = x - x2, dy = y - y2, l = Math.hypot(dx, dy) || 1;
+      const tl = fs * 1.5 + (1 - s) * fs * 3; for (let i = 1; i <= 40; i++) { const f = i / 40; pts.push([x + dx / l * tl * f + tl * .25 * f * f, y + dy / l * tl * f + tl * .5 * f * f]); }
+    }
+    out.push(pts);
+  }
+  return out;
+}
+const lenOf = p => { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; };
+function render(cv, text, o) {
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), P = PAL[o.pal], FF = "'DT Gowun Batang', serif";
+  x.fillStyle = P[1]; x.fillRect(0, 0, W, H);
+  // 굵은 낱말 2~4개 (2자 이상 어절, seed마다 다르게)
+  const r = rng(o.seed), words = text.split(/(\s+)/), cand = words.map((w, i) => [w, i]).filter(([w]) => w.trim().length >= 2), nb = Math.min(cand.length, 2 + Math.floor(r() * 3)), B = new Set();
+  while (B.size < nb) B.add(cand[Math.floor(r() * cand.length)][1]);
+  const chars = []; words.forEach((w, i) => [...w].forEach(ch => chars.push([ch, B.has(i)])));
+  x.font = `400 100px ${FF}`; const adv100 = chars.reduce((a, [ch, b]) => { x.font = `${b ? 700 : 400} 100px ${FF}`; return a + (ch === ' ' ? 32 : x.measureText(ch).width + 3); }, 0);
+  // 글자 크기: 글이 결을 꽉 채우는 가장 큰 크기 (결은 최소 9줄, 짧은 글이면 남은 안쪽 결은 가는 선)
+  // 시안 2: 결 수를 정해 두고(지문처럼 촘촘하게) 글은 처음부터 다시 이어서 지문 전체를 채워요 (o.fill=false면 글이 끝난 뒤 가는 선)
+  const kind = o.kind, N = o.n || (kind === 'arch' ? 26 : kind === 'combo' ? 15 : 12), g = kind === 'arch' ? H * .86 / (N + 1) : Math.min(W * .44, H * .43) / (N + 1.6), fs = g / 1.42, R = ridges(kind, W, H, fs, rng(o.seed ^ 77));
+  if (o.fill !== false) { const sep = [[' ', false], ['·', false], [' ', false]], base = chars.slice(); while (chars.length < 6000) chars.push(...sep, ...base); }
+  const T = o.t ?? 1, n = R.length;
+  let ci = 0;
+  R.forEach((pts, k) => {
+    const showK = pts.o ?? (kind === 'arch' ? k / n : 1 - k / n);   // 모션: 가운데부터 바깥으로 도장 찍듯
+    const al = Math.max(0, Math.min(1, (T * 1.25 - showK) * 4)); if (al <= 0) { ci = ci; }
+    const segL = []; let acc = 0; segL.push(0); for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segL.push(acc); }
+    let d = fs * .2, j = 1; const startCi = ci;
+    while (ci < chars.length) {
+      const [ch, b] = chars[ci]; x.font = `${b ? 700 : 400} ${fs}px ${FF}`; const w = ch === ' ' ? fs * .32 : x.measureText(ch).width + fs * .03;
+      if (d + w > acc) break;
+      const m = d + w / 2; while (j < segL.length - 1 && segL[j] < m) j++;
+      const f = (m - segL[j - 1]) / (segL[j] - segL[j - 1] || 1), px = pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * f, py = pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * f;
+      const ang = Math.atan2(pts[j][1] - pts[j - 1][1], pts[j][0] - pts[j - 1][0]);
+      if (al > 0 && ch !== ' ') { x.save(); x.globalAlpha = al; x.translate(px, py); x.rotate(ang); x.scale(1 + (1 - al) * .15, 1 + (1 - al) * .15); x.fillStyle = b ? P[3] : P[2]; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 0, 0); x.restore(); }
+      d += w; ci++;
+    }
+    if (ci >= chars.length && startCi === ci && al > 0) {   // 글이 끝난 안쪽 결 = 가는 선
+      x.save(); x.globalAlpha = al * .45; x.strokeStyle = P[2]; x.lineWidth = Math.max(1, fs * .06); x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b2], i) => i ? x.lineTo(a, b2) : x.moveTo(a, b2)); x.stroke(); x.restore();
+    }
+  });
+  return { fs, n };
+}
+window.render = render; window.PAL = PAL;
+const TX = {
+  s: '오늘은 천천히 걸어도 괜찮다고 나에게 말해 주었다.',
+  m: '퇴근길에 들른 작은 서점에서 오래 찾던 책을 만났다. 별일 없는 하루였지만 마음이 조금 넓어졌다. 이런 날들이 모여 결국 나를 만드는 거겠지. 오늘의 나에게 수고했다고 말해 주고 싶다.',
+  l: '아침에 창문을 열었더니 바람이 생각보다 따뜻했다. 오랜만에 좋아하는 길로 돌아서 걸었고, 늘 지나치던 골목 끝에서 작은 꽃집을 발견했다. 이름 모를 노란 꽃을 한 다발 사서 책상 위에 두었다. 별것 아닌 일들이 하루를 이렇게 바꿔 놓는다는 게 신기하다. 내일도 오늘처럼 천천히, 내 속도대로 걸어가고 싶다. 누구와도 같지 않은 나만의 하루를.',
+};
+window.TX = TX;
+const L = new URLSearchParams(location.search).get('l');
+if (L) document.fonts.load("700 20px 'DT Gowun Batang'", '가나다').then(() => document.fonts.load("400 20px 'DT Gowun Batang'", '가나다')).then(() => {
+  JSON.parse(L).forEach(([kind, pal, tx, seed, label]) => {
+    const d = document.createElement('div'); d.className = 'c'; const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; d.append(cv);
+    const res = render(cv, TX[tx], { kind, pal, seed }); const p = document.createElement('p'); p.textContent = `${label} · ${PAL[pal][0]} · ${TX[tx].length}자 · 결 ${res.n}줄`; d.append(p); document.getElementById('b').append(d);
+  });
+  window.done = 1;
+});
+</script>

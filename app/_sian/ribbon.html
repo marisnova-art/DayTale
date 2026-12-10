@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../fonts/serif.css">
+<style>body{margin:0;background:#111;color:#ddd;font:13px sans-serif}#b{display:grid;grid-template-columns:repeat(3,540px);gap:18px;padding:18px}.c canvas{width:540px;height:675px;display:block;border-radius:14px}.c p{margin:6px 2px 0}</style>
+<div id="b"></div>
+<script>
+// 리본 타이포 시안 (12-10): 내 글이 용수철처럼 감긴 리본 앞면을 흐르고, 뒷면은 그라데이션
+// PAL [이름, 바탕, 띠, 글자, 뒷면 그라데이션...]
+const PAL = [
+ ['흑백 스펙트럼','#ffffff','#0b0b0b','#ffffff',['#0b0b0b','#d8402a','#f2a03c','#f6d36b','#5a86c8','#e9a6c6','#0b0b0b']],
+ ['노을 띠','#f6efe6','#1b1b1b','#f6efe6',['#2a1a3a','#e0503a','#f6a04c','#ffd9a0','#f6a04c','#2a1a3a']],
+ ['코발트','#eef2fa','#1d3ea8','#ffffff',['#0d1a5c','#3a6ee8','#9ed0ff','#ffffff','#3a6ee8','#0d1a5c']],
+ ['빨강 노랑','#fff8e8','#d8281e','#fff8e8',['#d8281e','#ff8a1e','#ffd23a','#fff3b0','#ff8a1e','#d8281e']],
+ ['밤 네온','#0b0c12','#0b0c12','#f2f2f2',['#1a0b3a','#7a2cff','#ff3aa8','#ffb03a','#3ae0ff','#1a0b3a']],
+ ['파스텔','#fbf6f2','#ffffff','#2a2a2a',['#ffd6e0','#ffe9b8','#d6f2d8','#cfe4ff','#e6d6ff','#ffd6e0']],
+ ['먹과 금','#f3eee3','#121212','#e9cf8a',['#121212','#5a4220','#e9cf8a','#fff2c8','#5a4220','#121212']],
+ ['민트 코랄','#eaf6f1','#0f3d36','#eaf6f1',['#0f3d36','#2fb59a','#bff0dc','#ff9a80','#e0503a','#0f3d36']],
+ ['라벤더','#f1edf8','#2e2160','#f1edf8',['#2e2160','#7a5cd8','#c8b6ff','#ffd0ec','#7a5cd8','#2e2160']],
+ ['홀로그램','#f4f4f6','#16161a','#ffffff',['#b8f0ff','#d8c8ff','#ffd0f0','#fff4c0','#c8ffe0','#b8f0ff']],
+ ['오렌지 블루','#f2ede4','#ff5a1e','#ffffff',['#0a2a6a','#2a6ae0','#ffffff','#ff5a1e','#0a2a6a']],
+ ['초록 숲','#eef0e2','#1f3a1a','#eef0e2',['#1f3a1a','#5a8a2a','#c8e070','#f6f0b0','#5a8a2a','#1f3a1a']],
+ ['핑크 레드','#fff0f2','#e0284a','#fff0f2',['#7a0a22','#e0284a','#ff8aa8','#ffe0e8','#ff8aa8','#7a0a22']],
+ ['스카이','#ffffff','#5aa8ff','#ffffff',['#0a3a7a','#5aa8ff','#c8e8ff','#ffffff','#ffd86a','#0a3a7a']],
+ ['모노','#e9e9e9','#ffffff','#111111',['#111111','#555555','#bbbbbb','#ffffff','#777777','#111111']],
+ ['레트로','#f4e9d2','#2a4a6a','#f4e9d2',['#d8402a','#f2a03c','#f4d28a','#5a9a8a','#2a4a6a','#d8402a']],
+ ['포도 라임','#f6f8ea','#4a1a6a','#e6ff7a',['#4a1a6a','#a04ad8','#e6ff7a','#ffffff','#a04ad8','#4a1a6a']],
+ ['검정 빨강','#0f0f10','#e8231e','#0f0f10',['#0f0f10','#5a0a0a','#e8231e','#ff9a7a','#e8231e','#0f0f10']],
+ ['크림 블루','#f7f1e3','#f7f1e3','#1d3e7a',['#1d3e7a','#4a7ad8','#a8c8ff','#f7f1e3','#4a7ad8','#1d3e7a']],
+ ['선셋 바다','#eaf0f6','#0e2238','#ffd9a0',['#0e2238','#2a5a8a','#e07a5a','#ffd9a0','#e07a5a','#0e2238']],
+];
+const SHAPES = ['용수철', '물결 용수철', '비스듬한 나선', '깔때기'];
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shapeOf(seed, shape) {
+  const r = rng(seed * 31 + 7);
+  return { shape: shape ?? Math.floor(r() * 4), turns: 4.5 + r() * 3, R: .40 + r() * .06, bw: .048 + r() * .024, tiltX: .07 + r() * .12, slant: (r() - .5) * .5, over: .08 + r() * .14, wav: .12 + r() * .14 };
+}
+const strips = new Map();
+function textStrip(text, P, bh) {   // 앞면: 띠 색 + 글 반복
+  const key = text + P[0] + bh; if (strips.has(key)) return strips.get(key);
+  const FF = "'DT Gowun Batang', serif", c = document.createElement('canvas'), x = c.getContext('2d'), fs = bh * .66;
+  x.font = `400 ${fs}px ${FF}`; const unit = text + '   ·   ', uw = x.measureText(unit).width, n = Math.ceil(9000 / uw);
+  c.width = Math.ceil(uw * n); c.height = bh; x.fillStyle = P[2]; x.fillRect(0, 0, c.width, bh);
+  x.font = `400 ${fs}px ${FF}`; x.fillStyle = P[3]; x.textBaseline = 'middle'; for (let i = 0; i < n; i++) x.fillText(unit, i * uw, bh * .54);
+  const o = { c, uw }; strips.set(key, o); return o;
+}
+function gradStrip(P, len) {   // 뒷면: 길이 방향 그라데이션
+  const key = 'g' + P[0] + len; if (strips.has(key)) return strips.get(key);
+  const c = document.createElement('canvas'); c.width = len; c.height = 8; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, len, 0), st = P[4];
+  const rep = 4; for (let k = 0; k < rep; k++) st.forEach((col, i) => g.addColorStop(Math.min(1, (k + i / (st.length - 1)) / rep), col));
+  x.fillStyle = g; x.fillRect(0, 0, len, 8); const o = { c }; strips.set(key, o); return o;
+}
+// t = 시간(초)
+function render(cv, text, o) {
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), P = PAL[o.pal], S = shapeOf(o.seed, o.shape), t = o.t || 0;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = P[1]; x.fillRect(0, 0, W, H);
+  // 떨어지는 장력: 2.4초마다 한 바퀴씩 아래로 툭 떨어졌다가 용수철처럼 살짝 튕기고 멈춰요 (아래로 내려가는 쪽 = 음의 회전)
+  const CY = 4.8, cyc = Math.floor(t / CY), ph = (t % CY) / CY, ease = q => { q = Math.min(1, q / .5); return 1 - Math.exp(-6 * q) * Math.cos(6.5 * q); }, e = o.t == null ? 0 : ease(ph) / ease(1);
+  // 반동: 떨어진 뒤 결 간격이 늘어났다 줄었다 되튕겨요. 흐느적임: 아래쪽일수록 늦게 따라오고 옆으로 흔들려요
+  const live = o.t != null, lag = f => { if (!live) return [0, 0]; const q = t - f * .2, c = Math.floor(q / CY), pp = (q % CY + CY) % CY / CY; return [-(c + ease(pp) / ease(1)) * Math.PI * 2, pp]; };
+  const R = W * S.R, bw = W * S.bw, Ht = H * (1 + S.over * 2), th0 = 0, th1 = S.turns * Math.PI * 2;
+  const ts = textStrip(text, P, 96), gs = gradStrip(P, 4096), k = 96 / bw;   // 띠 px → strip px
+  const cosX = Math.cos(S.tiltX), sinX = Math.sin(S.tiltX), cs = Math.cos(S.slant), sn = Math.sin(S.slant), cam = W * 2.6;
+  const pt = (th, v) => {   // v = 띠 폭 방향 -.5..5
+    const f = th / th1; let rr = R;
+    if (S.shape === 1) rr *= .9 + S.wav * Math.sin(f * Math.PI * 2 * 1.5 + 1);
+    if (S.shape === 3) rr *= .45 + .75 * f;
+    const [sp, pp] = lag(f), bounce = live ? Math.exp(-7 * pp) * Math.sin(pp * 20) : 0, a = th + sp;
+    const sway = live ? W * f * f * (.022 * Math.exp(-5 * pp) * Math.sin(pp * 16 - f * 3) + .006 * Math.sin(t * .9 - f * 4)) : 0;
+    let X = rr * Math.cos(a) + sway, Z = rr * Math.sin(a), Y = (Math.pow(f, 1.35) * 1.05 - .52) * Ht * (1 + .04 * bounce * f) + v * bw;
+    let Y2 = Y * cosX - Z * sinX, Z2 = Y * sinX + Z * cosX;   // 위에서 살짝 내려다보기
+    if (S.shape === 2 || S.slant) { const X3 = X * cs - Y2 * sn; Y2 = X * sn + Y2 * cs; X = X3; }
+    const p = cam / (cam - Z2); return [W / 2 + X * p, H / 2 + Y2 * p, Z2, a];
+  };
+  // 조각: 길이 ~4px
+  const L = th1 * R * 1.2, N = Math.ceil(L / 4), segs = [];
+  for (let i = 0; i < N; i++) {
+    const a0 = th0 + (th1 - th0) * i / N, a1 = th0 + (th1 - th0) * (i + 1) / N;
+    const p00 = pt(a0, -.5), p01 = pt(a0, .5), p10 = pt(a1, -.5), p11 = pt(a1, .5);
+    const front = Math.sin(p00[3]) > 0;   // 바깥 면이 보이면 앞면
+    segs.push({ i, p00, p01, p10, p11, z: (p00[2] + p11[2]) / 2, front });
+  }
+  segs.sort((a, b) => a.z - b.z);
+  const sl = ts.c.width, segW = 4 * k;
+  for (const s of segs) {
+    // 앞면은 글이 왼→오로 읽히도록 길이 방향을 뒤집어요
+    const img = s.front ? ts.c : gs.c, ih = img.height;
+    let sx = s.front ? ((N - s.i) * segW) % (sl - segW * 2) : (s.i / N) * (gs.c.width - 6);
+    const sw = s.front ? segW : (gs.c.width - 6) / N * 1.6;
+    let A = s.front ? s.p10 : s.p00, B = s.front ? s.p00 : s.p10, C = s.front ? s.p11 : s.p01;   // A = 원본 왼쪽 위
+    // 위(작은 v)가 원본 위쪽: v=-.5 가 화면 위
+    const ax = B[0] - A[0], ay = B[1] - A[1], cx = C[0] - A[0], cy = C[1] - A[1];
+    x.setTransform(ax * 1.15, ay * 1.15, cx, cy, A[0] - ax * .07, A[1] - ay * .07);
+    x.drawImage(img, sx, 0, sw, ih, 0, 0, 1, 1);
+    // 가장자리로 돌아갈수록 살짝 어둡게 (입체감)
+    const nz = Math.abs(Math.sin(s.p00[3])); if (nz < .5) { x.globalAlpha = (.5 - nz) * .5; x.fillStyle = '#000'; x.fillRect(0, 0, 1, 1); x.globalAlpha = 1; }
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  return S;
+}
+window.render = render; window.PAL = PAL; window.SHAPES = SHAPES;
+const TX = { s: '오늘은 천천히 걸어도 괜찮아', m: '별일 없는 하루였지만 마음이 조금 넓어졌다', l: '퇴근길에 들른 작은 서점에서 오래 찾던 책을 만났다. 이런 날들이 모여 결국 나를 만든다' };
+window.TX = TX;
+const Lq = new URLSearchParams(location.search).get('l');
+document.fonts.load("400 20px 'DT Gowun Batang'", '가나다').then(() => {
+  window.ready = 1;
+  if (!Lq) return;
+  JSON.parse(Lq).forEach(([shape, pal, tx, seed, label, t]) => {
+    const d = document.createElement('div'); d.className = 'c'; const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; d.append(cv);
+    const S = render(cv, TX[tx], { shape, pal, seed, t: t || 0 }); const p = document.createElement('p'); p.textContent = `${label || SHAPES[S.shape]} · ${PAL[pal][0]} · ${S.turns.toFixed(1)}바퀴`; d.append(p); document.getElementById('b').append(d);
+  });
+  window.done = 1;
+});
+</script>
