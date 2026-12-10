@@ -50,7 +50,7 @@ const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .11
 // ── GL (모든 카드가 같이 쓰는 캔버스 하나) ─────────────────────
 // T = 사진, B1 = 작게 줄인 사진 (할레이션), B2 = 더 작게 (넓은 블룸 · 헤이즈)
 const VS = 'attribute vec2 p;varying vec2 vu;void main(){vu=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-const FS = `precision highp float;varying vec2 vu;uniform sampler2D T,B1,B2;uniform vec2 R;uniform float TM,BT,DU,LK,WV,NT,CO,GL,GS,TW,HZ,VG,GR,ST,SKA;uniform vec3 SH,MD,HI,LC,SK;
+const FS = `precision highp float;varying vec2 vu;uniform sampler2D T,B1,B2;uniform vec2 R;uniform float SD,TM,BT,DU,LK,WV,NT,CO,GL,GS,TW,HZ,VG,GR,ST,SKA;uniform vec3 SH,MD,HI,LC,SK;
 ${FILM_GLSL}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float lm(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -73,17 +73,24 @@ void main(){
   float smo=1.-smoothstep(.03,.1,length(c-b));
   float sky=smoothstep(.6,.05,u.y)*smo*smoothstep(.12,.45,L);
   col=mix(col,SK*(.45+Lt*1.1)+col*.25,sky*SKA*.55);
-  vec3 core=mix(c,LC*(.55+L*.55),.5);
-  col=mix(col,core,lit*.9);
+  float sw=smoothstep(.55,1.,sin(t*1.05*(.6+TW*.5)))*.75;   // 219차: 몇 초마다 불빛이 함께 크게 숨
+  vec3 core=mix(c,LC*(.6+L*.6),.5);
+  col=mix(col,core,lit*.92);
+  col+=LC*lit*(.35+sw*.35);
   float br=.68+.32*sin(t*TW*1.7+vn(u*vec2(ar,1.)*5.+3.)*6.283);
   vec3 hp=max(b-bb*.85,0.),cb=texture2D(B1,u).rgb;float spot=smoothstep(.04,.2,lm(hp));vec3 gb=max(b-vec3(BT-.1),0.)/(1.1-BT)*spot,gw=max(bb-vec3(BT-.12),0.)/(1.12-BT)*smoothstep(.02,.12,lm(max(bb-vec3(lm(bb)*.0+.0),0.))-lm(b)*.0)*smoothstep(.0,.15,lm(hp)+.02);
   vec3 glow=mix(vec3(lm(gb)),LC,.75)*gb*(1.-GS*.6)+mix(vec3(lm(gw)),LC,.8)*lm(gw)*(.12+GS*.45);
-  col+=glow*GL*br*1.3;
+  col+=glow*GL*br*(2.+sw*1.2);
+  col+=LC*lm(gb)*GL*(.6+GS)*.55*(1.+sw);   // 번짐 한 겹 더 (작은 불빛 주변만)
   col=1.-(1.-col)*(1.-LC*lm(gw)*HZ*.45*br);
   if(DU>0.){vec3 s=vec3(0.);for(int i=1;i<7;i++){float d=float(i)*.014*(1.+GS);float w=1.-float(i)/7.;
     s+=(max(texture2D(B1,u+vec2(d/ar,0.)).rgb-BT,0.)+max(texture2D(B1,u-vec2(d/ar,0.)).rgb-BT,0.)+max(texture2D(B1,u+vec2(0.,d)).rgb-BT,0.)+max(texture2D(B1,u-vec2(0.,d)).rgb-BT,0.))*w;}
     col+=lm(s)*LC*.55*DU*br;}
-  if(LK>0.){for(int i=0;i<7;i++){float fi=float(i);vec2 p=vec2(.12+.76*h2(vec2(fi,1.3)),.3+.6*h2(vec2(fi,2.7)));p+=vec2(sin(t*.21+fi*1.7),cos(t*.17+fi*2.3))*.06;vec2 d=(u-p)*vec2(ar,1.);float r=.008+.008*h2(vec2(fi,3.1));float q=dot(d,d);float a=exp(-q/(r*r))*.9+exp(-q/(r*r*12.))*.3;float tw=.35+.65*smoothstep(-.3,1.,sin(t*(.9+h2(vec2(fi,4.)))+fi*2.1));col+=LC*a*tw*LK;}}
+  if(LK>0.){for(int i=0;i<9;i++){float fi=float(i);float P=6.+4.*h2(vec2(fi,SD+.7));float ph=t/P+h2(vec2(fi,SD+1.9));float k=floor(ph),f=fract(ph);
+    vec2 p0=vec2(.08+.84*h2(vec2(fi+k*7.1,SD+2.3)),.2+.72*h2(vec2(fi+k*5.3,SD+4.1)));vec2 dv=(vec2(h2(vec2(fi+k,SD+6.)),h2(vec2(fi+k,SD+8.)))-.5)*.32;
+    vec2 p=p0+dv*f+vec2(sin(t*.7+fi*1.3),cos(t*.6+fi*2.1))*.012;float dk=1.-smoothstep(.42,.78,lm(texture2D(B2,p).rgb));
+    vec2 d=(u-p)*vec2(ar,1.);float r=.007+.007*h2(vec2(fi,SD+3.1));float q=dot(d,d);float a=exp(-q/(r*r))*.95+exp(-q/(r*r*14.))*.35;
+    float fa=smoothstep(0.,.18,f)*smoothstep(1.,.7,f)*(.55+.45*sin(t*(2.+h2(vec2(fi,SD+5.)))+fi));col+=LC*a*fa*dk*LK*1.2;}}
   col=sq(col);
   vec2 vd=(vu-.5)*2.;if(ar>1.)vd.x*=ar*.62+.38;else vd.y*=(1./ar)*.62+.38;
   col*=1.-VG*smoothstep(.5,1.35,length(vd));
@@ -91,6 +98,7 @@ void main(){
   col=filmG(col,vu*R,t,.07*GR);
   gl_FragColor=vec4(clamp(col,0.,1.),1.);}`;
 const MK = ['NT', 'CO', 'GL', 'GS', 'TW', 'HZ', 'VG', 'GR', 'ST', 'SKA'];
+let SEED = 1;   // 219차: 반딧불 자리 = 카드 seed마다 달라요
 let G = null, GEN = 0;   // GEN: 새 GL이면 카드 텍스처도 다시 올려요
 function gl() {
   if (G !== null) return G;
@@ -102,7 +110,7 @@ function gl() {
     const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); g.useProgram(pr);
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
     const l = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
-    const u = {}; ['T', 'B1', 'B2', 'R', 'TM', 'BT', 'DU', 'LK', 'WV', 'SH', 'MD', 'HI', 'LC', 'SK', ...MK].forEach(k => u[k] = g.getUniformLocation(pr, k));
+    const u = {}; ['T', 'B1', 'B2', 'R', 'SD', 'TM', 'BT', 'DU', 'LK', 'WV', 'SH', 'MD', 'HI', 'LC', 'SK', ...MK].forEach(k => u[k] = g.getUniformLocation(pr, k));
     g.uniform1i(u.T, 0); g.uniform1i(u.B1, 1); g.uniform1i(u.B2, 2);
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     G = { cv, g, u, vt: null };
@@ -137,7 +145,7 @@ function draw(W, H, q, t, tx, src, sm, sun) {
   if (!tx) { if (!R.vt || R.vt._g !== g) { R.vt = [newTex(g), newTex(g), newTex(g)]; R.vt._g = g; } tx = R.vt; g.activeTexture(g.TEXTURE0); up(g, tx[0], src); g.activeTexture(g.TEXTURE1); up(g, tx[1], sm.b1); g.activeTexture(g.TEXTURE2); up(g, tx[2], sm.b2); }
   tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); });
   const [pi, mi, ki] = q, P = PAL[pi], D = MIXD[mi], X = PFX[ki] || PFX[2];
-  g.uniform2f(u.R, W, H); g.uniform1f(u.BT, sun?.[2] ?? .6); g.uniform1f(u.TM, t); g.uniform1f(u.DU, X[0]); g.uniform1f(u.LK, X[1]); g.uniform1f(u.WV, X[2]);
+  g.uniform2f(u.R, W, H); g.uniform1f(u.SD, SEED); g.uniform1f(u.BT, sun?.[2] ?? .6); g.uniform1f(u.TM, t); g.uniform1f(u.DU, X[0]); g.uniform1f(u.LK, X[1]); g.uniform1f(u.WV, X[2]);
   MK.forEach((k, i) => g.uniform1f(u[k], D[i + 1]));
   ['SH', 'MD', 'HI', 'LC', 'SK'].forEach((k, i) => g.uniform3fv(u[k], col(P[i + 1])));
   g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
@@ -226,6 +234,7 @@ function texOf(el) {
   el._lk = k; return el._tx;
 }
 function paint(el, t = 0) {
+  SEED = ((el._c?.seed | 0) % 997) + 1;
   const cv = el.querySelector('.gcv'); if (!cv) return;   // 181차: 영상 카드도 커버 사진으로 정지 그림 (영상이 멈추거나 시작될 때 바탕색 대신)
   const t0 = performance.now(), W = cv.width, H = cv.height, x = cv.getContext('2d');
   const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, null, el._sun);
@@ -277,7 +286,7 @@ async function thumb(c, q, kk) {
   if (TH.has(kk)) return TH.get(kk);
   const s = photoSrc(c) || SAMPLE_PH, o = await load(s).p, R = gl(); if (!R) return '';
   const src = o.ok ? fitPhoto(o, 192, 192, c?.bg) : blankSrc(192, 192, q[0], c?.seed);
-  const sm = smalls(src), out = draw(192, 192, q, 1.2, null, src, sm, sunOf(sm.b1)); if (!out) return '';
+  SEED = 1; const sm = smalls(src), out = draw(192, 192, q, 1.2, null, src, sm, sunOf(sm.b1)); if (!out) return '';
   const u = out.toDataURL('image/jpeg', .8); TH.set(kk, u); return u;
 }
 const thK = (c, q) => (photoSrc(c) || SAMPLE_PH) + '|' + q.join('-') + '|' + (c?.bg?.x ?? '') + (c?.bg?.y ?? '');
