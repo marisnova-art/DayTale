@@ -126,6 +126,7 @@ const P = {
   layers: '<path class="top" d="M12 3 21 8l-9 5-9-5 9-5z"/><path class="lo" d="m3 12 9 5 9-5"/><path class="lo" d="m3 16 9 5 9-5"/>',
   efx: '<circle cx="12" cy="12" r="4.2"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5M3.5 12A8.5 8.5 0 0 1 12 3.5M12 20.5A8.5 8.5 0 0 1 3.5 12" opacity=".55"/>',   // 173차 이펙트 (번진 빛)
   mix: '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/><path d="M12 7.4a5.5 5.5 0 0 1 0 9.2 5.5 5.5 0 0 1 0-9.2z" fill="currentColor" stroke="none"/>',   // 173차 섞는 방식
+  loop: '<path d="M5 12a7 7 0 0 1 12-4.9"/><path d="M17.5 3.8v3.6h-3.6"/><path d="M19 12a7 7 0 0 1-12 4.9"/><path d="M6.5 20.2v-3.6h3.6"/>',   // 188차 움직임 (돌아오는 화살표)
   pat: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.5l5.5-5.5M4 15l11-11M9 20l11-11M14.5 20l5.5-5.5" opacity=".7"/>',   // 179차 패턴 (빗금 칸)
   spd: '<path d="M4.5 16.5a8 8 0 1 1 15 0"/><path d="M12 13.2l4-4.4"/><circle cx="12" cy="14" r="1.4" fill="currentColor" stroke="none"/>',   // 173-3차 속도 (계기판)
   undo2: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>',
