@@ -1909,16 +1909,27 @@ function viewTpl() {
     const fr = T.heroes().find(h => h.k === 'free'), used = new Set(fr ? [fr.t] : []);
     const pick3 = l => l.filter(t => !used.has(t)).slice(0, 3).map(t => (used.add(t), t));
     const hs = [...(fr ? [{ k: 'free', t: fr.t, label: paid ? '오늘 추천' : '오늘 무료' }] : []), ...pick3(T.newest()).map(t => ({ k: 'new', t, label: '새로 나온' })), ...pick3(T.sorted('pop')).map(t => ({ k: 'pop', t, label: '인기' }))];
-    box.innerHTML = `${quick()}<div class="thero"><div class="ths gls">${hs.map(h => `<button class="tday" data-t="${h.t.id}"><div class="hbg"></div><div class="th"></div><div class="tdx"><em class="gls">${h.label}</em><b>${esc(h.t.name)}</b><p>${esc(T.line(h.t.desc[0]))}</p></div></button>`).join('')}</div><div class="mdots" data-for="ths"></div></div>`;
+    const ext = hs.length > 1 ? [hs[hs.length - 1], ...hs, hs[0]] : hs;   // 200차: 끝없이 — 앞뒤에 복사 한 장씩
+    box.innerHTML = `${quick()}<div class="thero"><div class="ths gls">${ext.map(h => `<button class="tday" data-t="${h.t.id}"><div class="hbg"></div><div class="th"></div><div class="tdx"><em class="gls">${h.label}</em><b>${esc(h.t.name)}</b><p>${esc(T.line(h.t.desc[0]))}</p></div></button>`).join('')}</div><div class="mdots" data-for="ths"></div></div>`;
     fillQuick(box);
-    hs.forEach((h, i) => { const c = cardOf(h.t); mount($$('.tday .th', box)[i], c); mount($$('.tday .hbg', box)[i], { ...c, title: '', pages: [''], html: '' }); });
-    const ths = $('.ths', box), dots = $('[data-for=ths]', box), n = hs.length;
-    const k = () => Math.round(ths.scrollLeft / Math.max(1, ths.clientWidth));
-    const pd = () => { dots.innerHTML = dotsHtml(n, k()); };
-    pd(); ths.addEventListener('scroll', pd, { passive: true });
-    const stop = () => clearInterval(timer);
-    ths.addEventListener('touchstart', stop, { passive: true }); ths.addEventListener('pointerdown', stop);
-    if (n > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => ths.scrollTo({ left: ((k() + 1) % n) * ths.clientWidth, behavior: 'smooth' }), 5000);
+    const cs = hs.map(h => cardOf(h.t)), cx = hs.length > 1 ? [cs[cs.length - 1], ...cs, cs[0]] : cs;
+    cx.forEach((c, i) => { mount($$('.tday .th', box)[i], c); mount($$('.tday .hbg', box)[i], { ...c, title: '', pages: [''], html: '' }); });
+    const ths = $('.ths', box), dots = $('[data-for=ths]', box), n = hs.length, loop = n > 1, W = () => Math.max(1, ths.clientWidth);
+    const raw = () => Math.round(ths.scrollLeft / W());
+    const k = () => loop ? (raw() - 1 + n) % n : raw();   // 진짜 몇 번째 (점 · 자동 넘김)
+    const jump = i => { ths.style.scrollSnapType = 'none'; ths.scrollLeft = i * W(); requestAnimationFrame(() => { ths.style.scrollSnapType = ''; }); };
+    if (loop) jump(1);
+    const pd = () => { dots.innerHTML = n < 2 ? '' : Array.from({ length: n }, (_, i) => `<i class="${i === k() ? 'on' : ''}"></i>`).join(''); };   // 장 수만큼 다
+    let se = 0;   // 멈추면: 복사 장에 서 있으면 진짜 장으로 몰래 옮겨요
+    const settle = () => { if (!loop) return; const r = raw(); if (r === 0) jump(n); else if (r === n + 1) jump(1); };
+    pd(); ths.addEventListener('scroll', () => { pd(); clearTimeout(se); se = setTimeout(settle, 140); }, { passive: true });
+    const auto = !matchMedia('(prefers-reduced-motion: reduce)').matches && loop;
+    const go1 = () => ths.scrollTo({ left: (raw() + 1) * W(), behavior: 'smooth' });
+    const start = () => { clearInterval(timer); if (auto && ths.isConnected) timer = setInterval(go1, 5000); };
+    let rs = 0; const hold = () => { clearInterval(timer); clearTimeout(rs); }, release = () => { clearTimeout(rs); rs = setTimeout(start, 4000); };   // 손 떼고 4초 뒤 다시
+    ths.addEventListener('touchstart', hold, { passive: true }); ths.addEventListener('pointerdown', hold);
+    ths.addEventListener('touchend', release, { passive: true }); ths.addEventListener('pointerup', release);
+    start();
     wxNow().then(() => { const d = $('.wq .qd'); if (d) d.textContent = dayLine(); });   // 날씨가 늦게 오면 그때 채워요
   };
   // 칩부터 아래 (목록): 전체 = 줄들 + 모든 템플릿, 다른 칩 = 그 칩 템플릿 3열
@@ -2038,7 +2049,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '199', BUILD_TAG = '12-10 199차';
+const BUILD = '200', BUILD_TAG = '12-10 200차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
