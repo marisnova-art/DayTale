@@ -1,0 +1,21 @@
+/* 템플릿 틀: 리본 타이포 (220차) — 바탕 한 색, 리본은 캔버스. 공용(카드 틀 · 서명)은 app.css */
+.cd.crbn { aspect-ratio: 4 / 5; overflow: clip; color: var(--ink, #1F3FD0); display: flow-root; position: relative; font-family: 'Pretendard Variable', sans-serif;
+  background: var(--bg, #fff); }
+.cd.crbn.r916 { aspect-ratio: 9 / 16; } .cd.crbn.r11 { aspect-ratio: 1; }
+/* 글 상자: 선 위 글자가 대신 보여요 (쓰는 중 커서가 있을 때만 반듯한 글) */
+.cd.crbn .rb { outline: none; position: absolute; inset: 9cqw; margin: 0; font-size: 6cqw; font-weight: 500; line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; visibility: hidden; z-index: 2; }
+.cd.crbn.edit .rb.body:focus { visibility: visible; background: var(--bg); }
+.cd.crbn .rb .ph { color: inherit; opacity: .45; }
+.cd.crbn .rbw { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cd.crbn .rbw.smp { opacity: .32; }
+.cd.crbn .rbc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 날짜 줄 · 서명 (판 안쪽) */
+.cd.crbn .foot { position: absolute; left: 10cqw; right: 10cqw; bottom: 10cqw; display: flex; font-weight: 500; line-height: 1; letter-spacing: .02em; color: var(--ink); z-index: 1; }
+.cd.crbn[data-dp=top] .foot { bottom: auto; top: 10cqw; }
+.cd.crbn.hsg[data-dp=bottom] .foot { bottom: 16.5cqw; }
+.cd.crbn[data-dp=none] .foot { display: none; }
+.cd.crbn .sgn { bottom: 10cqw; font-weight: 500; line-height: 1; color: var(--ink); opacity: 1; letter-spacing: 0; }
+.cd.crbn .sgn[data-h=l] { left: 10cqw; } .cd.crbn .sgn[data-h=r] { right: 10cqw; }
+.cd.crbn.r916 .foot { bottom: 39.1cqw; } .cd.crbn.r916[data-dp=top] .foot { top: 23.1cqw; bottom: auto; }
+.cd.crbn.r916 .sgn { bottom: 39.1cqw; }
+.wr .cd.crbn { width: var(--cw); margin: 0 auto; border-radius: 14px; }
