@@ -2019,6 +2019,13 @@ function viewIntro(id) {
   const free = T.heroes().find(h => h.k === 'free')?.t, paid = isPaidUser();
   const sub = [t.kind, t === free ? (paid ? '오늘 추천' : '오늘 무료') : ''].filter(Boolean).join(' · ');
   const cards = t.ex.map((_, i) => T.exCard(t, i));
+  // 211차 (앤드류 12-10: 계속 바뀌는 게 장점): 1번 = 목록 썸네일과 같은 그림, 2 · 3번 = 들어올 때마다 셔플한 새 조합. 카드 안 예시 글은 순서가 매번 달라요
+  { const n = t.ex.length, off = Math.floor(Math.random() * n), tx = e => typeof e === 'string' ? e : e[0];
+    cards.forEach((c, i) => { const e = t.ex[(i + off) % n]; if (typeof t.ex[i % n] === 'string') c.html = tx(e); else c.pages = [tx(e)]; }); }
+  const vary = () => { let ch = 0; cards.forEach((c, i) => { const f = FORMATS[c.fmt]; if (!i || c._vr || !f) return; c._vr = ch = 1;
+    if (!f.shuffle && typeof t.ex[i % t.ex.length] !== 'string' && c.bg?.seed != null) { c.bg.seed = newSeed(); return; }   // 아트: 그림 씨앗
+    c.exs = c.seed; delete c.pal; f.shuffle?.(c); c.seed = newSeed(); }); return ch; };   // 이펙트 · 디자인 · 포스터: 셔플과 같게 (exs = 예시 제목은 그대로)
+  if (!vary()) ensure(t.fmt).then(ok => { if (ok && vary() && $('.tiv')) $$('.tpg .tcd').forEach((el, i) => { if (i && cards[i]) { el.innerHTML = ''; mount(el, cards[i]); } }); });
   app.innerHTML = `<div class="tiv"><div class="tip">${cards.map(c => `<div class="tpg${c.ratio === '916' ? ' full' : ''}" style="--ar:${arOf(c)}"><div class="tcd"></div>${c.ratio === '916' ? '<div class="tsh"></div>' : ''}</div>`).join('')}</div>
     <div class="tnum">${cards.map((_, i) => `<button class="gls${i ? '' : ' on'}" data-i="${i}" aria-label="예시 ${i + 1}">${i + 1}</button>`).join('')}</div><button class="tcl gls" data-a="x" aria-label="닫기">${ic('close')}</button>
     <div class="tlow"><em>${sub}</em><h2>${esc(t.name)}</h2><p>${esc(t.desc.map(T.line).join(' '))}</p>
@@ -2061,7 +2068,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '210', BUILD_TAG = '12-10 210차';
+const BUILD = '211', BUILD_TAG = '12-10 211차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;

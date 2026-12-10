@@ -198,7 +198,7 @@ void addFilter;
 // ── 카드 ──────────────────────────────────────────────────
 const need = c => Promise.all([photoSrc(c) ? load(photoSrc(c)).p : null]);
 const ready = c => !photoSrc(c) || load(photoSrc(c)).ok;   // 180차: 사진이 다 풀린 뒤에만 (그 전엔 그리지 않고 이전 그림 그대로)
-const titleOf = c => String((c?.sample && EXT[c.seed]) || c?.title || '').replace(/\s+/g, ' ').trim();
+const titleOf = c => String((c?.sample && EXT[c.exs ?? c.seed]) || c?.title || '').replace(/\s+/g, ' ').trim();
 
 function filmroll(c) {
   const el = document.createElement('div'), ar = arOf(c);
