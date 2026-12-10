@@ -1212,7 +1212,7 @@ function viewMarks() {
 }
 // 날짜별 2열 (책 · 달력 같이): 날짜 머리 + 2열 칸(더 짧은 열에 차례로) + 칸 아래 [시간 · ⋯] (홈 2열과 같은 줄). 칸은 화면 가까이 올 때 그려요
 // 63 (11-06): 영상 카드 = 영상 아이콘, 움직이는 카드(아트 흐름 · 움직이는 아이콘) = 반짝임 둘. 오른쪽 위 쪽수 알약 안 (쪽수가 없어도 아이콘만)
-const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
+const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.carc .acv, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
 function pcNum(pc, t) { if (!pc) return; let b = $('b', pc); if (!b) { b = document.createElement('b'); pc.appendChild(b); } b.textContent = t; pc.hidden = !t && !$('.kic', pc); }
 function markKind(it) {
   return;   // 152차 (앤드류): 모션 ✨ · 영상 배지는 안 붙여요 (무엇인지 알아보기 어려워서). 장 번호(1/3)만 남아요
@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '221', BUILD_TAG = '12-10 221차';
+const BUILD = '222', BUILD_TAG = '12-11 222차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -2755,7 +2755,7 @@ function viewWrite({ fmt, id, like }) {
     if (cap) { bodies().forEach(b => { if (b.isContentEditable) { b.contentEditable = 'false'; b.removeAttribute('tabindex'); } }); if (el.nextSibling !== capx) el.after(capx); paintCap(); }   // 아트 · 포스터: 카드 위 글은 아래 칸에서만 써요
     if (stp && st.step !== 1) bodies().forEach(b => { if (b.isContentEditable) { b.contentEditable = 'false'; b.removeAttribute('tabindex'); } });   // 153차: 꾸미기 · 완료에서는 글을 못 고쳐요 (1단계에서)
     fitCard(el, vc()); tools(); panAxes();
-    if (dsg || efS) { const on = st.step > 1; stage.classList.toggle('rp', on); stage.classList.toggle('play', on); }   // 158차: 꾸미기 · 완료에서 디자인 틀의 모션이 보여요 (피드와 같은 규칙). 160차: 'tt'는 템플릿 타일 클래스(.tt .lk 자물쇠)와 부딪혀서 'rp'로
+    if (dsg || efS || (poS && f.live)) { const on = st.step > 1; stage.classList.toggle('rp', on); stage.classList.toggle('play', on); }   // 158차: 꾸미기 · 완료에서 디자인 틀의 모션이 보여요 (피드와 같은 규칙). 160차: 'tt'는 템플릿 타일 클래스(.tt .lk 자물쇠)와 부딪혀서 'rp'로
     if (rich) scrollToPage(st.pg, false);
     count(); syncVideo();
   }
@@ -3748,7 +3748,7 @@ function viewWrite({ fmt, id, like }) {
     } else {
       const bk = bgKind(pb), BN = { sol: '단색', gra: '그라데이션', hue: '선택 컬러', img: '사진', vid: '영상' };
       if (efS) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, f.lookOf(card)?.name, f.mixOf(card)?.name, f.patOf?.(card)?.name, bk === 'vid' ? '영상' : !srcOf(pb) ? f.noPhotoTag || '빛만' : pb.ph || pb.src !== f.samplePh ? '내 사진' : '샘플');   // 173차 이펙트
-      else if (posS) P.push('4:5', tplM?.name, f.lookOf(card)?.name, f.layoutName[f.layoutOf(card)], bk === 'vid' ? '영상' : pb.src && !/tpl\/mag\/sample\./.test(pb.src) || pb.ph ? '내 사진' : '예시 사진');   // 166차 포스터
+      else if (posS) P.push('4:5', tplM?.name, f.lookOf(card)?.name, f.layoutName[f.layoutOf(card)], bk === 'vid' ? '영상' : pb.src && !/tpl\/\w+\/sample\./.test(pb.src) || pb.ph ? '내 사진' : '예시 사진');   // 166차 포스터
       else if (dsg) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, SZ_L[card.size || 'm'], card.pal == null ? '색 자동' : isHex(card.pal) ? '직접 색' : CMB[card.pal]?.[0], card.tmp && TMP.find(o => o[0] === card.tmp)?.[1]);   // 158차 디자인
       else if (artS) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, fontOf(card.font).name, SZ_L[card.size || 'm'], pb.pal == null ? '색 자동' : LIQ()[pb.pal]?.[0]);   // 161차 아트
       else P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], fontOf(card.font).name, SZ_L[card.size || 'm'], BN[bk]);
@@ -4037,7 +4037,7 @@ function viewWrite({ fmt, id, like }) {
     }
     if (posS) {   // 166차 포스터: 룩(장르) · 배치 · 제목 색만, 사진은 그대로
       const A = {}; apFrom(aiM, d.params, '').split(',').forEach(x => { const [k, v] = x.split(':'); A[k] = +v; });
-      if (aiP.aC && Number.isInteger(d.pal) && f.looks[d.pal]) card.filter = 'mag-' + f.looks[d.pal].id;
+      if (aiP.aC && Number.isInteger(d.pal) && f.looks[d.pal]) card.filter = f.lookFid ? f.lookFid(card, f.looks[d.pal].id) : 'mag-' + f.looks[d.pal].id;
       if (aiP.aL && Number.isFinite(A.lay)) card.layout = 'ABC'[Math.max(0, Math.min(2, Math.round(A.lay)))];
       if (aiP.aK && Number.isFinite(A.ink)) { const n = Math.round(A.ink); card.tink = n === 5 && card.layout !== 'C' ? 2 : Math.max(0, Math.min(5, n)); }
       AD.done = true; AD.prev.push(JSON.stringify(d).slice(0, 160)); push(); draw(); paintStp(); paintInfo();

@@ -1,0 +1,16 @@
+/* 템플릿 틀: 아카이브 프린트 (포스터, 222차) — 장면(종이 · 하프톤) 캔버스 + 글 캔버스. 쓰는 동안만 글 칸이 보여요 */
+.cd.carc { aspect-ratio: 4 / 5; overflow: clip; background: var(--paper, #f2efe6); display: block; position: relative; }
+.cd.carc .acv, .cd.carc .atx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.carc .avb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.carc .avb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.carc .mf { position: absolute; left: 3.5%; right: 3.5%; margin: 0; padding: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; box-sizing: border-box; }
+.cd.carc .mt { top: calc(var(--ty) - 7%); height: 9%; font: 900 6.6cqw 'DT UnifrakturMaguntia', 'DT Hahmlet', serif; text-align: center; white-space: nowrap; line-height: 9cqw; }
+.cd.carc .mt[data-l=B], .cd.carc .mt[data-l=C] { top: calc(var(--ty) - 7.5%); }
+.cd.carc .mb { top: calc(var(--band) + 1.4%); bottom: 2.5%; font: 2.7cqw/1.5 'DT Courier Prime', 'DT Nanum Gothic Coding', monospace; overflow-wrap: anywhere; }
+.cd.carc .mf:empty::before { content: none; }
+.wr.typ .cd.carc .mt, .wr.typ .cd.carc .mb { color: var(--ink, #1f3bb3); }
+.wr.typ .cd.carc .mf:empty::before { content: attr(data-ph); opacity: .45; color: var(--ink); }
+.wr.typ .cd.carc .mf:focus { background: rgba(255,255,255,.3); border-radius: .15em; }
+.cd.carc .mpa { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2cqw; padding: 2.4cqw 4cqw; border-radius: 999px; border: 0; background: rgba(20,20,22,.78); color: #fff; font: 500 3.6cqw 'Pretendard Variable', sans-serif; white-space: nowrap; }
+.cd.carc .mpa .ic { width: 4.4cqw; height: 4.4cqw; }
+.wr.typ .cd.carc .mpa { display: none; }

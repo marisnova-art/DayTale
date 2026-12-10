@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:'UnifrakturMaguntia';src:url(UnifrakturMaguntia.woff2)}body{margin:0;background:#111}</style><canvas id=c width=1200 height=1120></canvas><script>
+// 아카이브 프린트 제목 옆 장식 (원본의 나침반 별 대신 우리만의 모양 8가지, 셔플마다 바뀜)
+const x = c.getContext('2d');
+function spark(n, L, w, a0 = 0, vy = 1) { x.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i * 2 * Math.PI / n, v = Math.abs(Math.sin(a)) > .9 ? vy : 1; x.lineTo(Math.cos(a) * L * v, Math.sin(a) * L * v); const b = a + Math.PI / n; x.lineTo(Math.cos(b) * w, Math.sin(b) * w); } x.closePath(); x.fill(); }
+function concave(L, H = L) { x.beginPath(); x.moveTo(0, -H); x.quadraticCurveTo(0, 0, L, 0); x.quadraticCurveTo(0, 0, 0, H); x.quadraticCurveTo(0, 0, -L, 0); x.quadraticCurveTo(0, 0, 0, -H); x.fill(); }
+const dot = (X, Y, r) => { x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); };
+const line = (a, b, c2, d, w) => { x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); };
+const M = [
+  ['성광: 긴 네 갈래 + 짧은 네 갈래 + 가는 빛살 16', r => { for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + Math.PI / 16; line(Math.cos(a) * r * .14, Math.sin(a) * r * .14, Math.cos(a) * r * .42, Math.sin(a) * r * .42, 1.1); } spark(4, r * .8, r * .07, 0, 1.25); spark(4, r * .34, r * .05, Math.PI / 4); }],
+  ['겹 반짝임: 큰 반짝임 + 작은 반짝임 둘 + 점', r => { concave(r * .5, r * .85); x.save(); x.translate(r * .62, -r * .5); concave(r * .16, r * .26); x.restore(); x.save(); x.translate(r * .5, r * .55); concave(r * .1, r * .16); x.restore(); dot(-r * .5, -r * .55, r * .045); }],
+  ['별자리: 반짝임과 점을 가는 선으로', r => { const P = [[0, 0], [r * .55, -r * .5], [r * .9, -r * .1], [r * .7, r * .55], [r * .2, r * .75]]; x.strokeStyle = x.fillStyle; for (let i = 1; i < P.length; i++) line(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], 1); concave(r * .3, r * .55); P.slice(1).forEach(([X, Y], i) => dot(X, Y, r * (.04 + (i % 2) * .025))); }],
+  ['결정: 여섯 가지에 잔가지', r => { x.strokeStyle = x.fillStyle; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a); line(0, 0, ca * r * .78, sa * r * .78, 2.2); for (const t of [.35, .58]) { const X = ca * r * t, Y = sa * r * t, l = r * (t < .5 ? .2 : .14); for (const s of [-1, 1]) { const b = a + s * Math.PI / 3.2; line(X, Y, X + Math.cos(b) * l, Y + Math.sin(b) * l, 1.6); } } } spark(6, r * .2, r * .07, -Math.PI / 2); }],
+  ['로제트: 여덟 잎 반짝임, 가운데 빈 마름모', r => { for (let i = 0; i < 8; i++) { x.save(); x.rotate(i * Math.PI / 4); x.translate(0, -r * .42); concave(r * .09, r * (i % 2 ? .26 : .38)); x.restore(); } x.save(); x.globalCompositeOperation = 'destination-out'; x.rotate(Math.PI / 4); x.fillRect(-r * .08, -r * .08, r * .16, r * .16); x.restore(); spark(4, r * .16, r * .04, 0); }],
+  ['판화 별: 네 갈래 별 안에 겹 선', r => { x.strokeStyle = x.fillStyle; for (let k = 0; k < 4; k++) { const s = 1 - k * .22; x.lineWidth = k ? 1.1 : 2.2; x.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 - Math.PI / 2; x.lineTo(Math.cos(a) * r * .85 * s, Math.sin(a) * r * .85 * s * (i % 2 ? 1 : 1.2)); const b = a + Math.PI / 4; x.lineTo(Math.cos(b) * r * .12 * s, Math.sin(b) * r * .12 * s); } x.closePath(); x.stroke(); } dot(0, 0, r * .05); }],
+  ['혜성: 반짝임 뒤로 가는 꼬리 선', r => { x.strokeStyle = x.fillStyle; for (let i = 0; i < 7; i++) { const o = (i - 3) * r * .045; x.globalAlpha = 1 - Math.abs(i - 3) * .22; line(-r * .1, o * .6, -r * (.9 + (3 - Math.abs(i - 3)) * .12), o * 2.4 - r * .25, 1); } x.globalAlpha = 1; x.save(); x.rotate(-.25); spark(4, r * .5, r * .06, 0, 1.3); x.restore(); }],
+  ['궤도 반짝임: 기울어진 가는 타원 둘 + 반짝임', r => { x.strokeStyle = x.fillStyle; x.lineWidth = 1.1; for (const a of [-.5, .6]) { x.save(); x.rotate(a); x.beginPath(); x.ellipse(0, 0, r * .78, r * .22, 0, .25, Math.PI * 2 - .25); x.stroke(); x.restore(); } spark(4, r * .62, r * .06, 0, 1.2); dot(r * .62, -r * .38, r * .045); }],
+];
+document.fonts.load("60px UnifrakturMaguntia").then(() => {
+  M.forEach(([n, f], i) => {
+    const X = (i % 2) * 600, Y = Math.floor(i / 2) * 280;
+    x.fillStyle = '#efeae0'; x.fillRect(X + 10, Y + 10, 580, 260);
+    x.fillStyle = '#2340b8'; x.strokeStyle = '#2340b8'; x.font = "60px UnifrakturMaguntia"; x.textAlign = 'center'; x.fillText('Quiet Protocol', X + 250, Y + 135);
+    const tw = x.measureText('Quiet Protocol').width; x.save(); x.translate(X + 250 + tw / 2 + 62, Y + 116); f(62); x.restore();
+    x.globalAlpha = 1; x.fillStyle = '#666'; x.font = '17px sans-serif'; x.fillText(`${i + 1} ${n}`, X + 300, Y + 238);
+  });
+  window.done = 1;
+});
+</script>
