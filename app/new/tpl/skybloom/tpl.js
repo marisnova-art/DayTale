@@ -3,8 +3,8 @@
 // 하늘 찾기 = 파란색 + 위쪽의 부드럽고 밝은 곳 (노을 · 흐린 하늘도). 해 = 가장 밝은 곳을 자동으로 (섞는 방식에 따라 고정 자리)
 // 아나모픽 줄(스트릭)은 빼요 (앤드류). 그레인은 레퍼런스보다 강하게. 입자는 은은하게 = 빛 가까이에서만 떠오르는 먼지 (눈처럼 떨어지지 않게)
 // 모션 유형 A (바로 적용): 빛줄기 · 블룸이 숨 쉬고, 빛줄기가 반짝이며 돌고, 먼지가 천천히 떠올라요. 셰이더가 시간으로 정해서 영상도 같게
-// 효과 탭 점선 칸 = 색 조합 20 · 섞는 방식 20 · 속도 · 입자 (없음 · 은은하게 · 많이). 사진이 없으면 그려 둔 하늘에 빛만
-// 값: c.filter = 'skb-<색>-<섞기>-<입자>' (영상은 같은 이름의 필터로 장면마다) · c.gsp = 속도 · 셔플 = 색 · 섞는 방식 (입자는 그대로)
+// 효과 탭 점선 칸 = 색 조합 20 · 섞는 방식 20 · 속도 · 추가 효과 (없음 · 은은한 입자 · 많은 입자 · 일렁임 · 빛 잔상 · 모두 함께). 사진이 없으면 그려 둔 하늘에 빛만
+// 값: c.filter = 'skb-<색>-<섞기>-<입자>' (영상은 같은 이름의 필터로 장면마다) · c.gsp = 속도 · 셔플 = 색 · 섞는 방식 · 추가 효과
 import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
 import { addFilter, addResolver, srcOf } from '../../js/filters.js';
 import { fontOf, fontCssOf } from '../../js/fonts.js';
@@ -26,8 +26,9 @@ const MIXD = [['자동 빛',-1,0,1,.8,.9,.9,.18,.12,.6,1.15,1.35,.32,1],['쏟아
 ['필름 그레인',-1,0,.95,.7,.8,.9,.15,.12,.5,1.12,1.2,.42,1.7],['맑은 오후',.3,.0,1,.6,.7,.85,.12,.06,.7,1.12,1.35,.24,.9],['아침 안개',.2,.1,.85,.9,.9,1,.32,.4,.4,.95,1.1,.26,1],['빛 샤워',.5,-.15,.9,.9,1.6,1.15,.2,.14,.6,1.1,1.3,.36,1],['구름 빛',-1,0,1.2,1.2,.5,.8,.26,.1,.5,1.1,1.3,.3,1],
 ['낮은 해',.5,.46,.95,1,1.1,.85,.2,.16,.7,1.15,1.35,.36,1],['부드러운 헤일로',-1,0,.95,1.4,.5,.7,.34,.12,.5,1,1.2,.3,.9],['강한 역광',-1,0,1,1.25,1.4,.95,.2,.18,1.2,1.3,1.45,.46,1.1],['깊은 하늘',-1,0,1.3,.7,.7,.85,.12,.04,.5,1.25,1.5,.4,1],['반짝 물결',-1,0,.9,1.5,.7,.8,.12,.06,.5,1.2,1.4,.34,1.1]];
 export const MIX = MIXD.map(m => m[0]);
-// 입자 (네 번째 점선 칸): 없음 · 은은하게 (기본, 빛 가까이에서만) · 많이
-const PART = ['없음', '은은하게', '많이'];
+// 추가 효과 (네 번째 점선 칸, 모두 약하게): 없음 · 은은한 입자 (기본, 빛 가까이에서만) · 많은 입자 · 일렁임 (살짝 휜 렌즈 + 느린 물결) · 빛 잔상 (앞 장면을 약하게 겹쳐 빛이 꼬리를 남겨요) · 모두 함께
+const PART = ['없음', '은은한 입자', '많은 입자', '일렁임', '빛 잔상', '모두 함께'];
+const PFX = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]];   // [입자, 일렁임, 잔상]
 const LOOKS = PAL.map((p, i) => ({ id: 'p' + i, name: p[0] }));
 const MIXES = MIX.map((m, i) => ({ id: 'm' + i, name: m }));
 const PARTS = PART.map((m, i) => ({ id: 'q' + i, name: m }));
@@ -35,7 +36,7 @@ const PARTS = PART.map((m, i) => ({ id: 'q' + i, name: m }));
 // 상세 예시 1 · 2 · 3 (seed 7 · 21 · 35) = 원본 빛 자동 빛 / 코발트 스카이 하늘 볼륨 / 골든 아워 쏟아지는 빛줄기
 const EXF = { 7: [0, 0, 1], 21: [1, 7, 1], 35: [4, 1, 2] }, EXT = { 7: '오늘의 빛', 21: '하늘이 깊어지는 시간', 35: '빛이 쏟아지던 저녁' };
 const fid = (p, m, k = 1) => `skb-${p}-${m}-${k}`;
-const parseId = id => { const m = /^skb-(\d+)-(\d+)(?:-(\d+))?$/.exec(id || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2]), Math.min(2, m[3] == null ? 1 : +m[3])] : null; };
+const parseId = id => { const m = /^skb-(\d+)-(\d+)(?:-(\d+))?$/.exec(id || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2]), Math.min(5, m[3] == null ? 1 : +m[3])] : null; };
 const parse = c => (c?.sample && EXF[c.seed]) || parseId(c?.filter) || [(c?.seed | 0) % PAL.length, 0, 1];
 export const lookOf = c => LOOKS[parse(c)[0]];
 export const mixOf = c => MIXES[parse(c)[1]];
@@ -50,7 +51,7 @@ const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .11
 // ── GL (모든 카드가 같이 쓰는 캔버스 하나) ─────────────────────
 // T = 사진, B1 = 작게 줄인 사진 (블룸 · 빛줄기 · 하늘 찾기용), B2 = 더 작게 (넓은 빛)
 const VS = 'attribute vec2 p;varying vec2 vu;void main(){vu=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-const FS = `precision highp float;varying vec2 vu;uniform sampler2D T,B1,B2;uniform vec2 R,SUN;uniform float TM,BT,TP,SA,SKY,BL,RY,RL,GW,HZ,LV,CO,ST,VG,GR,PT;uniform vec3 SKT,SKB,LC,LF;
+const FS = `precision highp float;varying vec2 vu;uniform sampler2D T,B1,B2,FB;uniform vec2 R,SUN;uniform float TM,BT,FA,DS,TP,SA,SKY,BL,RY,RL,GW,HZ,LV,CO,ST,VG,GR,PT;uniform vec3 SKT,SKB,LC,LF;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float lm(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -62,6 +63,7 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
   vec2 u=vu;float t=TM;float ar=R.x/R.y;
   vec2 q=u+vec2(sin(u.y*9.+t*.5),cos(u.x*8.+t*.42))*.0018;
+  if(DS>0.){vec2 cc=q-.5;q=.5+cc*(1.-.05*dot(cc,cc));q+=vec2(sin(q.y*7.+t*.55)+.5*sin(q.y*17.-t*.8),cos(q.x*6.-t*.45)+.5*cos(q.x*15.+t*.7))*.0042;}
   float dsd=floor(t*5.);vec2 pp=u*R;vec2 dj=vec2(h2(floor(pp/1.25)+dsd*.37),h2(floor(pp/1.25)+dsd*.37+19.1))-.5;
   vec3 c=texture2D(T,q+dj*GR*1.2/R).rgb,b=bl(B1,q,1./64.),bb=bl(B2,q,1./32.);
   c*=vec3(1.+TP*.25,1.,1.-TP*.25);
@@ -87,6 +89,7 @@ void main(){
   c=mix(c,mix(c,LC*.85+.1,.5),HZ*(1.-L)*.85*(.3+.7*lw));
   c=(c-.5)*CO+.5;c=max(c,0.);
   float g=lm(c);c=mix(vec3(g),c,ST);
+  {float mx=max(max(c.r,c.g),c.b),mn=min(min(c.r,c.g),c.b);c=mix(vec3(lm(c)),c,1.+.3*(1.-clamp((mx-mn)*2.,0.,1.)));float L3=lm(c);c+=.035*(1.-smoothstep(0.,.45,L3));c-=c*.06*smoothstep(.65,1.,L3);}
   vec3 sf=mix(b,bb,.4);c=mix(c,sf*1.05,GW*.4*lw);c+=sf*GW*.3*lw;
   float br=1.+.12*sin(t*.7)+.06*sin(t*1.9);
   c+=(bp(b,BT)*.6+bp(bb,BT-.06)*.5)*BL*br*mix(vec3(1.),LC,.5);
@@ -111,6 +114,7 @@ void main(){
   vec2 vd=(u-.5)*2.;if(ar>1.)vd.x*=ar*.62+.38;else vd.y*=(1./ar)*.62+.38;
   c*=1.-VG*smoothstep(.55,1.35,length(vd));
   c=max(c,0.);c=aces(c*1.02);
+  if(FA>0.){vec2 fu=SUN+(u-SUN)*.992;vec3 fv=texture2D(FB,vec2(fu.x,1.-fu.y)).rgb;c=mix(c,max(c,fv*.93),FA);}
   float Lf=lm(c),fm=4.*Lf*(1.-Lf);float ft=t*5.;float fi=floor(ft);
   float gn=mix(fg(u*R,fi),fg(u*R,fi+1.),smoothstep(0.,1.,fract(ft)));
   c*=1.+gn*.11*GR*fm*mix(vec3(1.),LC,.3);
@@ -127,8 +131,8 @@ function gl() {
     const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); g.useProgram(pr);
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
     const l = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
-    const u = {}; ['T', 'B1', 'B2', 'R', 'SUN', 'TM', 'BT', 'TP', 'SA', 'PT', 'SKT', 'SKB', 'LC', 'LF', ...MK].forEach(k => u[k] = g.getUniformLocation(pr, k));
-    g.uniform1i(u.T, 0); g.uniform1i(u.B1, 1); g.uniform1i(u.B2, 2);
+    const u = {}; ['T', 'B1', 'B2', 'FB', 'FA', 'DS', 'R', 'SUN', 'TM', 'BT', 'TP', 'SA', 'PT', 'SKT', 'SKB', 'LC', 'LF', ...MK].forEach(k => u[k] = g.getUniformLocation(pr, k));
+    g.uniform1i(u.T, 0); g.uniform1i(u.B1, 1); g.uniform1i(u.B2, 2); g.uniform1i(u.FB, 3);
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     G = { cv, g, u, vt: null };
   } catch (e) { console.warn('skybloom gl', e); G = false; }
@@ -158,17 +162,19 @@ function sunOf(b1) {
   } catch { return [.5, .1, .6]; }
 }
 // src 그림 + 작은 그림들로 한 장면을 GL 캔버스에 그려요 → GL 캔버스를 돌려줘요. tx = 카드 텍스처 [사진, B1, B2] (없으면 임시로 올려요)
-function draw(W, H, q, t, tx, src, sm, sun) {
+function draw(W, H, q, t, tx, src, sm, sun, fb) {
   const R = gl(); if (!R) return null;
   const { cv, g, u } = R; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   g.viewport(0, 0, W, H);
   if (!tx) { if (!R.vt || R.vt._g !== g) { R.vt = [newTex(g), newTex(g), newTex(g)]; R.vt._g = g; } tx = R.vt; g.activeTexture(g.TEXTURE0); up(g, tx[0], src); g.activeTexture(g.TEXTURE1); up(g, tx[1], sm.b1); g.activeTexture(g.TEXTURE2); up(g, tx[2], sm.b2); }
   tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); });
   const [pi, mi, ki] = q, P = PAL[pi], D = MIXD[mi], s = D[1] < 0 ? sun : [D[1], D[2]];
-  g.uniform2f(u.R, W, H); g.uniform2f(u.SUN, s[0], s[1]); g.uniform1f(u.BT, sun[2] ?? .6); g.uniform1f(u.TM, t); g.uniform1f(u.PT, ki);
+  g.uniform2f(u.R, W, H); g.uniform2f(u.SUN, s[0], s[1]); g.uniform1f(u.BT, sun[2] ?? .6); g.uniform1f(u.TM, t); const X = PFX[ki] || PFX[1]; g.uniform1f(u.PT, X[0]); g.uniform1f(u.DS, X[1]);
+  const fa = X[2] && fb && fb.ok === W + 'x' + H ? .4 : 0; g.uniform1f(u.FA, fa); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, fa ? fb.tex : tx[0]);
   MK.forEach((k, i) => g.uniform1f(u[k], D[i + 3]));
   g.uniform3fv(u.SKT, col(P[1])); g.uniform3fv(u.SKB, col(P[2])); g.uniform3fv(u.LC, col(P[3])); g.uniform3fv(u.LF, col(P[4])); g.uniform1f(u.TP, P[5]); g.uniform1f(u.SA, P[6]);
   g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+  if (X[2] && fb) { if (!fb.tex || fb.g !== GEN) { fb.tex = newTex(g); fb.g = GEN; } g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, fb.tex); g.copyTexImage2D(g.TEXTURE_2D, 0, g.RGB, 0, 0, W, H, 0); fb.ok = W + 'x' + H; }   // 빛 잔상: 방금 그린 장면을 카드마다 남겨 두고 다음 장면에 아주 약하게 겹쳐요
   return cv;
 }
 
@@ -257,7 +263,8 @@ function texOf(el) {
 function paint(el, t = 0) {
   const cv = el.querySelector('.gcv'); if (!cv) return;   // 181차: 영상 카드도 커버 사진으로 정지 그림 (영상이 멈추거나 시작될 때 바탕색 대신)
   const t0 = performance.now(), W = cv.width, H = cv.height, x = cv.getContext('2d');
-  const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, null, el._sun);
+  const live = !!el._t0 && spdOf(el._c)[2] > 0; if (!live && el._fb) el._fb.ok = 0;   // 잔상은 움직이는 동안만 (멈춘 그림 · 썸네일은 잔상 없이)
+  const tx = texOf(el), out = tx && draw(W, H, parse(el._c), t * spdOf(el._c)[2], tx, null, null, el._sun, live ? (el._fb ||= {}) : null);
   if (out && !G?.g?.isContextLost?.()) { x.drawImage(out, 0, 0); cv._drawn = 1; if (el._eb !== el.style.background) { try { const d = x.getImageData(1, cv.height >> 1, 1, 1).data; el.style.background = `rgb(${d[0]},${d[1]},${d[2]})`; el._eb = el.style.background; } catch (e) {} }   /* 203차: 그린 뒤 카드 바탕 = 가장자리 색 (둥근 모서리 가장자리에 사진 · 검정이 1px 선처럼 비치지 않게) */ }
   else if (!G) { const s = photoSrc(el._c), o = s && load(s); if (o?.ok) x.drawImage(fitPhoto(o, W, H, el._c.bg), 0, 0); else { x.fillStyle = PAL[parse(el._c)[0]][1]; x.fillRect(0, 0, W, H); } cv._drawn = 1; }   // GL이 아예 없으면 사진만 (잠깐 끊긴 것이면 이전 그림 그대로)
   el._ms = performance.now() - t0;
@@ -327,11 +334,11 @@ export default {
   render: c => skybloom(c),
   fit,
   prep: need,
-  // 셔플 = 색 조합 · 섞는 방식 모두 새로 (183차 규칙: 셔플은 늘 전체). 입자는 고른 그대로
-  shuffle: c => { const [p, m, k] = parse(c); let a, b; do a = rnd(PAL.length); while (a === p); do b = rnd(MIX.length); while (b === m); c.filter = fid(a, b, k); },
+  // 셔플 = 색 조합 · 섞는 방식 · 추가 효과 모두 새로 (183차 규칙: 셔플은 늘 전체, 앤드류 12-10: 추가 효과도 같이)
+  shuffle: c => { const [p, m] = parse(c); let a, b; do a = rnd(PAL.length); while (a === p); do b = rnd(MIX.length); while (b === m); c.filter = fid(a, b, rnd(PART.length)); },
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
-  pats: PARTS, patOf: partOf, patFid: partFid, patLabel: '입자', patIcon: 'dust',   // 네 번째 점선 칸 = 입자 (그림 없는 칩)
+  pats: PARTS, patOf: partOf, patFid: partFid, patLabel: '추가 효과', patIcon: 'fxplus',   // 네 번째 점선 칸 = 추가 효과 (입자 · 잔상, 그림 없는 칩)
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
   samplePh: SAMPLE_PH,
   noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; }, noPhotoMsg: '하늘빛만 남겼어요', noPhotoTag: '빛만',
