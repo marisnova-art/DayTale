@@ -1,10 +1,9 @@
 // 템플릿 틀: 시퀸 (Sequin · 이펙트, 12-10 192차). 앤드류 레퍼런스 = 사진을 칸마다 도형으로 바꾸는 픽셀 코드 → 느낌만
 // 사진 색 그대로인 작은 도형(원 · 네모 · 삼각 · 다이아 · 육각 · 십자 · 별 · 선)이 밝기만큼 커지고, 겹치는 곳은 빛처럼 더해져 스팽글처럼 반짝여요
-// 모션 유형 A (바로 적용): 도형이 부드러운 노이즈를 따라 커졌다 작아지고, 빛줄기가 대각선으로 지나가며 반짝여요 (뒤집힘 없음, 앤드류 12-10)
-// 효과 탭 점선 칸 = 색 조합 20 · 섞는 방식 20 · 속도 · 움직임 3 (한 번 반짝 · 쉬었다 반복 · 계속 반복). 사진이 없으면 색 빛 덩어리가 도형이 돼요
+// 모션 유형 A (바로 적용): 도형이 부드러운 노이즈를 따라 커졌다 작아지고 살랑 돌며, 커질 때 살짝 반짝여요 (뒤집힘 · 빛줄기 · 움직임 칸 없음, 앤드류 12-10 192-1차)
+// 효과 탭 점선 칸 = 색 조합 20 · 섞는 방식 20 · 속도. 사진이 없으면 색 빛 덩어리가 도형이 돼요
 // 값: c.filter = 'sqn-<색>-<섞기>-<움직임>' (영상은 같은 이름의 필터로 장면마다) · c.gsp = 속도 · 셔플 = 색 · 섞는 방식 (움직임은 그대로)
 // 그리기: WebGL 캔버스 하나를 모든 카드가 같이 써요. 셰이더 한 번 (칸마다 이웃 3×3 칸의 도형만 확인)
-// 한 번 반짝 = 롱 셔터의 190차 방식: 카드마다 처음 한 번, 같은 값이면 멈춘 모습을 이어가고, 값을 바꾸거나 3/3에 가면 한 번 더
 import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
 import { addFilter, addResolver, srcOf } from '../../js/filters.js';
 import { fontOf, fontCssOf } from '../../js/fonts.js';
@@ -30,8 +29,8 @@ const LOOKS = PAL.map((p, i) => ({ id: 'p' + i, name: p[0] }));
 const MIXES = MIX.map((m, i) => ({ id: 'm' + i, name: m }));
 const PLAYS = PLAY.map((m, i) => ({ id: 'q' + i, name: m }));
 
-// 상세 예시 1 · 2 · 3 (seed 7 · 21 · 35) = 동그란 시퀸 원본 색 · 다이아 반짝 골드 (쉬었다 반복) · 겹친 빛 원 홀로그램 (계속 반복)
-const EXF = { 7: [0, 0, 0], 21: [2, 3, 1], 35: [6, 12, 2] }, EXT = { 7: '새벽의 열기구', 21: '오늘도 떠올라', 35: '반짝이는 아침' };
+// 상세 예시 1 · 2 · 3 (seed 7 · 21 · 35) = 동그란 시퀸 원본 색 · 다이아 반짝 골드 · 겹친 빛 원 홀로그램
+const EXF = { 7: [0, 0, 0], 21: [2, 3, 0], 35: [6, 12, 0] }, EXT = { 7: '새벽의 열기구', 21: '오늘도 떠올라', 35: '반짝이는 아침' };
 const fid = (p, m, k) => `sqn-${p}-${m}-${k}`;
 const parseId = id => { const m = /^sqn-(\d+)-(\d+)-(\d+)$/.exec(id || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2]), Math.min(PLAY.length - 1, +m[3])] : null; };
 const parse = c => [...((c?.sample && EXF[c.seed]) || parseId(c?.filter) || [(c?.seed | 0) % PAL.length, 0, 0])];
@@ -70,7 +69,7 @@ void main(){
     vec3 col=src(ce/R); float l=lm(col);
     float s=SZM<.5?.5+.5*l:SZM<1.5?.5+.5*(1.-l):.9;
     float nz=n2(ce/R.x*3.2+vec2(TM*.22,TM*.17));   // 부드러운 노이즈 → 커졌다 작아짐
-    float d1=dot(ce/R,vec2(.62,.38)); float sw=EN*smoothstep(.13,0.,abs(d1-SW));   // 대각선으로 지나가는 빛줄기
+    float d1=dot(ce/R,vec2(.62,.38)); float sw=0.;   // 192-1차: 지나가는 빛줄기 뺐어요 (앤드류)
     float r=cs*.5*K*s*(1.+EN*.34*(nz-.5)*2.+sw*.12);
     float an=ROT>.5&&ROT<1.5?l*6.283:hs*.4; if(ROT>.5)an+=EN*sin(TM*.55+hs*6.283)*(ROT>1.5?.5:.8);
     vec2 q=p-ce; q=vec2(q.x*cos(an)+q.y*sin(an),-q.x*sin(an)+q.y*cos(an));
@@ -121,13 +120,9 @@ function draw(W, H, q, t, tex, img, e = [0, -9], np = 0) {
 // 움직임: 시간(초, 속도 곱한 값) → [반짝임 세기, 빛줄기 위치]. 한 번 지나가는 데 2.6초, 앞뒤로 부드럽게 켜지고 꺼져요
 const cl = x => Math.max(0, Math.min(1, x)), ss = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); }, DUR = 2.6, REST = 2;
 const once = t => [ss(0, .5, t) * (1 - ss(DUR - .3, DUR + .5, t)), -.2 + t / DUR * 1.45];
-export const eOf = (mode, t) => {
-  if (mode === 0) return t > DUR + .5 ? [0, -9] : once(t);
-  if (mode === 1) { const P = DUR + .5 + REST, x = ((t % P) + P) % P; return x > DUR + .5 ? [0, -9] : once(x); }
-  const x = ((t % (DUR + .8)) + DUR + .8) % (DUR + .8); return [1, -.2 + x / DUR * 1.45];
-};
+export const eOf = () => [1, -9];   // 192-1차: 움직임 칸을 빼고 늘 계속 (노이즈 숨쉬기 · 살랑 회전 · 커질 때 반짝)
 // 한 번 반짝이 끝날 때까지 (초): 쉬었다 반복도 쉬는 때부터 · 계속 반복은 처음부터
-const SKIP = (c, q = parse(c)) => q[2] === 2 ? 0 : DUR + .5;
+const SKIP = () => 0;
 // ── 사진 · 사진이 없을 때의 그라데이션 ─────────────────────────
 // 밝기 범위 (아래 3% · 위 3%): 작은 그림으로 재요
 const LVC = document.createElement('canvas'); LVC.width = LVC.height = 32;
@@ -256,8 +251,7 @@ function tick(now) {
       devCheck(el, now);
       if (!spdOf(el._c)[2] && el._t1) continue;
       const q = parse(el._c), tt = tOf(el, now) * (spdOf(el._c)[2] || 1);
-      if (q[2] === 0 && tt > DUR + .5 && el._still === el._dk) continue;   // 한 번 반짝이 끝나면 더 그리지 않아요
-      el._t1 = 1; el._still = q[2] === 0 && tt > DUR + .5 ? el._dk : null;
+      void q; void tt; el._t1 = 1;
       paint(el, tOf(el, now));
     }
   }
@@ -300,7 +294,7 @@ const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y:
 const rnd = n => Math.floor(Math.random() * n);
 
 export default {
-  id: 'sequin', name: '시퀸', info: '내 사진 · 영상이 사진 색 도형으로 반짝이는 카드 · 섞는 방식 20 · 색 조합 20 · 움직임 3', paid: true, css: true,
+  id: 'sequin', name: '시퀸', info: '내 사진 · 영상이 사진 색 도형으로 반짝이는 카드 · 섞는 방식 20 · 색 조합 20', paid: true, css: true,
   tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: true, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   sample: SAMPLE,
   sampleBg: () => blankBg(),   // 185차: [샘플 사진]
@@ -313,12 +307,9 @@ export default {
   shuffle: c => { const [p, m, k] = parse(c); let a, b; do a = rnd(PAL.length); while (a === p); do b = rnd(MIX.length); while (b === m); c.filter = fid(a, b, k); },
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
-  pats: PLAYS, patOf: playOf, patFid: playFid, patLabel: '움직임', patIcon: 'loop',   // 네 번째 점선 칸 = 움직임 (롱 셔터와 같은 칩)
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
   samplePh: SAMPLE_PH,
   noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; }, noPhotoMsg: '반짝이는 빛만 남겼어요', noPhotoTag: '빛만',
   tone: c => PAL[parse(c)[0]][3],
   perf: el => el._ms,
-  replay: c => { REP.set(cardKey(c), (REP.get(cardKey(c)) || 0) + 1); },   // 3/3에서 한 번 더 반짝
-  intro: c => (parse(c)[2] === 2 ? DUR + .8 : DUR + .5),   // 한 번 반짝이는 데 걸리는 시간 (초, 보통 속도) — 나중 MP4 길이용
 };
