@@ -8,7 +8,7 @@ import { addResolver, srcOf } from '../../js/filters.js';
 import { ic } from '../../js/icons.js';
 
 const W0 = 1080, H0 = 1350;
-const SAMPLE_PH = 'tpl/archive/sample.webp';   // 기본 사진 (앤드류 12-11 Gemini 석고 흉상, 마크 지움)
+const SAMPLE_PH = 'tpl/archive/sample.webp';   // 기본 사진 (앤드류 12-11 MJ 빛나는 꽃, 검은 바탕 → 자동 뒤집기로 종이 위 꽃)
 // 룩 20 [이름, 잉크, 종이]
 export const PAL = [['블루프린트', '#1f3bb3', '#f2efe6'], ['시아노타입', '#123a8f', '#e7edf4'], ['카본 블랙', '#1c1c1c', '#efe9dc'], ['레드 스탬프', '#b3231f', '#f4efe4'], ['세피아', '#6b4a1f', '#f5eede'],
   ['바이올렛', '#4a2bb3', '#f1edf6'], ['그린 레저', '#0f5f3f', '#eef2e4'], ['미드나잇', '#14224f', '#eceadf'], ['버건디', '#7a1430', '#f3ebe6'], ['올리브', '#4d5a1c', '#f1efe0'],
@@ -32,17 +32,19 @@ export function shapeOf(seed) {
     offY: .06 + r() * .06, fadeTop: .26 + r() * .14 };
 }
 // 배치: A 제목 위 (레퍼런스) · B 제목 아래 (띠 바로 위) · C 제목 겹침 (사진 아래쪽에 크게)
-export const LAYOUT_NAME = { A: '제목 위', B: '제목 아래', C: '제목 겹침' };
-export const layoutOf = c => { if (['A', 'B', 'C'].includes(c?.layout)) return c.layout; const x = rng(((c?.seed || 1) ^ 0x5bd10028) >>> 0)(); return x < .6 ? 'A' : x < .8 ? 'B' : 'C'; };
-const INKS = ['#b3231f', '#1f3bb3', '#141414', '#c24a12', '#0f5f3f', '#ffffff'];   // 제목 색 (고르면, 빨강 · 파랑 · 검정 · 주황 · 초록 · 흰색은 겹침에서만). 안 고르면 룩 잉크
-const inkOf = c => Number.isInteger(c?.tink) && INKS[c.tink] ? INKS[c.tink] : PAL[parse(c)[0]][1];
+export const LAYOUT_NAME = { A: '제목 위', B: '제목 아래' };   // 223차 앤드류: 겹침은 빼요
+export const layoutOf = c => { if (['A', 'B'].includes(c?.layout)) return c.layout; if (c?.layout === 'C') return 'B'; return rng(((c?.seed || 1) ^ 0x5bd10028) >>> 0)() < .62 ? 'A' : 'B'; };
+const inkOf = c => PAL[parse(c)[0]][1];   // 223차: 제목도 룩 잉크 (제목 색 칸 대신 하프톤 칸)
+const PATS = HT.map((n, i) => ({ id: 'h' + i, name: n }));
+const patOf = c => PATS[parse(c)[1]];
+const patFid = (c, id) => `arc-${parse(c)[0]}-${num(id)}`;
 const firstSeed = () => { for (;;) { const s = Math.floor(Math.random() * 1e9); if (layoutOf({ seed: s }) === 'A') return s; } };
 
 // ── WebGL: 레퍼런스 장면 셰이더 (종이 · 하프톤 · 바스러짐 · 글리치 띠). 모든 카드가 캔버스 하나를 같이 써요 ──
 const VS = 'attribute vec2 a; varying vec2 v; void main(){ v = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }';
 const FS = `precision highp float;
 varying vec2 v;
-uniform vec2 u_res, u_mres, u_mOff; uniform float u_time, u_live, u_htMode, u_htScale, u_htAngle, u_mScale, u_fadeTop, u_dissolve, u_dBlock, u_dRange, u_sprinkle, u_glitch, u_gBands, u_gSpeed, u_seed, u_breath, u_cut;
+uniform vec2 u_res, u_mres, u_mOff; uniform float u_time, u_live, u_htMode, u_htScale, u_htAngle, u_mScale, u_fadeTop, u_dissolve, u_dBlock, u_dRange, u_sprinkle, u_glitch, u_gBands, u_gSpeed, u_seed, u_breath, u_cut, u_top, u_inv;
 uniform vec3 u_ink, u_paper; uniform sampler2D u_media;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h22(vec2 p){ float n = h21(p); return vec2(n, h21(p + n + 7.13)); }
@@ -61,7 +63,7 @@ void main(){
   col *= 1. - .011 * (sin(pv.y * .055 + u_seed * 20.) * .5 + .5);
   col *= 1. - .05 * pow(clamp(length(v - .5) * 1.28, 0., 1.), 2.4);
   // 사진 자리 (세로를 75% 이상 채우게)
-  vec2 mres = max(u_mres, vec2(1.)); float fit = min(u_res.x * 1.02 / mres.x, u_res.y * .76 / mres.y);
+  vec2 mres = max(u_mres, vec2(1.)); float fit = min(u_res.x * .98 / mres.x, u_res.y * (u_top - u_cut) * 1.12 / mres.y);
   float s = fit * u_mScale * (1. + .006 * u_breath * sin(t * .55));
   vec2 ds = mres * s, org = vec2((u_res.x - ds.x) * .5, u_res.y * u_cut - ds.y * .04) + u_mOff * u_res, uvm = (px - org) / ds;
   // 글리치 띠
@@ -75,7 +77,7 @@ void main(){
   vec2 uvS = uvm; float vis = 1.;
   if (rb < df) { if (h21(bp + vec2(7.7, u_seed * 3.)) < .42) vis = 0.; else uvS = uvm + (h22(bp + vec2(3.1, u_seed)) - .5) * u_dRange * vec2(1.7, .9) + u_live * vec2(sin(t * .5 + rb * 40.), cos(t * .37 + rb * 23.)) * .01; }
   float inside = smoothstep(0., .004, uvS.x) * smoothstep(1., .996, uvS.x) * smoothstep(0., .004, uvS.y) * smoothstep(1., .996, uvS.y) * vis;
-  vec3 mc = texture2D(u_media, clamp(uvS, 0., 1.)).rgb; float L = dot(mc, vec3(.299, .587, .114));
+  vec3 mc = texture2D(u_media, clamp(uvS, 0., 1.)).rgb; float L = dot(mc, vec3(.299, .587, .114)); L = mix(L, pow(1. - L, .68), u_inv);   // 어두운 바탕 사진은 뒤집어서 종이 위에
   L = clamp((L - .5) * 1.22 + .57, 0., 1.); L = smoothstep(0., .93, L);   // 밝은 배경은 종이로
   float mA = inside * smoothstep(1., 1. - max(u_fadeTop, .001), uvS.y);
   // 하프톤
@@ -86,7 +88,7 @@ void main(){
   else { float c2 = max(cell * 1.7, 1.4);
     k += step(.16, d) * lineK(vec2(hp.x + hp.y, hp.y - hp.x) * .7071, min(d * 1.2, 1.), c2); k += step(.42, d) * lineK(vec2(hp.x - hp.y, hp.y + hp.x) * .7071, min(d * 1.1, 1.), c2);
     k += step(.66, d) * lineK(hp, d, c2); k += step(.86, d) * lineK(hp.yx, d, c2); k = clamp(k, 0., 1.); }
-  float cut = smoothstep(u_cut - .035, u_cut + .01, v.y);   // 아래 띠 밑(내 글 자리)은 종이만
+  float cut = smoothstep(u_cut - .03, u_cut + .01, v.y) * smoothstep(u_top + .025, u_top - .01, v.y);   // 글 자리 · 띠는 종이만
   col = mix(col, u_ink, k * mA * cut);
   // 종이 위 잔해
   if (h21(bp + vec2(19.3, u_seed * 5.)) < u_sprinkle * .085 * smoothstep(.8, .18, v.y) * cut) col = mix(col, u_ink, mix(.35, 1., h21(bp + 91.)) * step(.25, h21(bp + vec2(2., u_seed))));
@@ -102,7 +104,7 @@ function gpu() {
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; });   // 아이폰이 WebGL을 끊으면 다음 그리기에서 새로 만들어요
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-    const u = {}; ['u_res', 'u_mres', 'u_mOff', 'u_time', 'u_live', 'u_htMode', 'u_htScale', 'u_htAngle', 'u_mScale', 'u_fadeTop', 'u_dissolve', 'u_dBlock', 'u_dRange', 'u_sprinkle', 'u_glitch', 'u_gBands', 'u_gSpeed', 'u_seed', 'u_breath', 'u_cut', 'u_ink', 'u_paper', 'u_media'].forEach(k => { u[k] = gl.getUniformLocation(pr, k); });
+    const u = {}; ['u_res', 'u_mres', 'u_mOff', 'u_time', 'u_live', 'u_htMode', 'u_htScale', 'u_htAngle', 'u_mScale', 'u_fadeTop', 'u_dissolve', 'u_dBlock', 'u_dRange', 'u_sprinkle', 'u_glitch', 'u_gBands', 'u_gSpeed', 'u_seed', 'u_breath', 'u_cut', 'u_top', 'u_inv', 'u_ink', 'u_paper', 'u_media'].forEach(k => { u[k] = gl.getUniformLocation(pr, k); });
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     gl.uniform1i(u.u_media, 0);
@@ -115,9 +117,16 @@ function upload(t, src) { const { gl } = G; gl.bindTexture(gl.TEXTURE_2D, t); gl
 // 사진 텍스처 (주소마다 한 번)
 function texOf(key, src) {
   let o = G.tex.get(key); if (o) return o;
-  o = { t: mkTex(G.gl), w: src.naturalWidth || src.width, h: src.naturalHeight || src.height }; upload(o.t, src);
+  o = { t: mkTex(G.gl), w: src.naturalWidth || src.width, h: src.naturalHeight || src.height, inv: darkEdge(src) }; upload(o.t, src);
   if (G.tex.size > 12) { const k = G.tex.keys().next().value; G.gl.deleteTexture(G.tex.get(k).t); G.tex.delete(k); }
   G.tex.set(key, o); return o;
+}
+// 테두리가 어두운 사진(밤 · 검은 바탕)인지: 그러면 밝기를 뒤집어 찍어요 (검은 바탕이 잉크 덩어리가 되지 않게)
+const EC = document.createElement('canvas'); EC.width = EC.height = 24;
+function darkEdge(src) {
+  try { const x = EC.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0, n = 0;
+    for (let y = 0; y < 24; y++) for (let k = 0; k < 24; k++) if (y < 2 || y > 21 || k < 2 || k > 21) { const i = (y * 24 + k) * 4; s += (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255; n++; }
+    return s / n < .3 ? 1 : 0; } catch (e) { return 0; }
 }
 const hex3 = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 // 장면 그리기 → 공용 캔버스. tx = {t, w, h}, q = [룩, 하프톤], S = shapeOf, t = 초 (null = 멈춤)
@@ -126,7 +135,7 @@ function scene(w, h, tx, q, S, t, seed) {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h);
   const f = (k, x) => gl.uniform1f(u[k], x), P = PAL[q[0]];
-  gl.uniform2f(u.u_res, w, h); gl.uniform2f(u.u_mres, tx.w, tx.h); gl.uniform2f(u.u_mOff, 0, S.offY * .3); f('u_cut', S.cut ?? .145);
+  gl.uniform2f(u.u_res, w, h); gl.uniform2f(u.u_mres, tx.w, tx.h); gl.uniform2f(u.u_mOff, 0, S.offY * .3); f('u_cut', S.cut ?? .2); f('u_top', S.top ?? .84); f('u_inv', tx.inv || 0);
   f('u_time', t || 0); f('u_live', t == null ? 0 : 1); f('u_htMode', q[1]); f('u_htScale', S.htScale); f('u_htAngle', S.htAngle); f('u_mScale', 1);
   f('u_fadeTop', S.fadeTop); f('u_dissolve', S.dissolve); f('u_dBlock', S.dBlock); f('u_dRange', S.dRange); f('u_sprinkle', S.sprinkle); f('u_glitch', S.glitch); f('u_gBands', S.gBands); f('u_gSpeed', S.gSpeed);
   f('u_seed', (seed % 997) / 97); f('u_breath', t == null ? 0 : 1);
@@ -139,7 +148,7 @@ function scene(w, h, tx, q, S, t, seed) {
 const VS0 = shapeOf(7), VF = new Map();
 addResolver(id => {
   const q = parseId(id); if (!q) return null;
-  if (!VF.has(id)) VF.set(id, { id, m: -1, d: 0, name: PAL[q[0]][0], run: src => { if (!gpu()) return src; G.vt ||= { t: mkTex(G.gl) }; upload(G.vt.t, src); G.vt.w = src.width; G.vt.h = src.height; return scene(src.width, src.height, G.vt, q, { ...VS0, offY: 0, fadeTop: .2 }, performance.now() / 1000 % 1000, 7); } });
+  if (!VF.has(id)) VF.set(id, { id, m: -1, d: 0, name: PAL[q[0]][0], run: src => { if (!gpu()) return src; G.vt ||= { t: mkTex(G.gl), n: 0 }; upload(G.vt.t, src); G.vt.w = src.width; G.vt.h = src.height; if (G.vt.n++ % 30 === 0) G.vt.inv = darkEdge(src); return scene(src.width, src.height, G.vt, q, { ...VS0, offY: 0, fadeTop: .2, cut: .22, top: .79 }, performance.now() / 1000 % 1000, 7); } });
   return VF.get(id);
 });
 
@@ -217,49 +226,66 @@ const titleOf = c => (c?.title ?? 'Quiet Archive').replace(/\s+/g, ' ').trim();
 const recNo = c => String(((c?.seed || 1) % 9973)).padStart(4, '0');
 const typing = el => !!el.closest('.wr.typ');
 function txt(el) { const c = el._c, t = el.querySelector('.mt'), bd = el.querySelector('.mb'); return { text: !typing(el), title: t ? t.textContent.replace(/\s+/g, ' ').trim() || 'Quiet Archive' : titleOf(c), body: bd ? plain(bd.innerHTML) : plain(htmlOf(c)) }; }
-// 자리 (카드 높이 비율): 제목 기준선 · 아래 띠
-const LY = { A: { ty: .118, band: .872, ts: .066 }, B: { ty: .838, band: .872, ts: .062 }, C: { ty: .7, band: .872, ts: .084 } };
+// 자리 (카드 높이 비율, 위에서부터). 223차 앤드류: 배치 2개, 내 글은 제목 반대쪽, 위 · 아래 둘 다 띠(색인 카드 칸 + 눈금)
+// A 제목 위: 위 띠 → 제목 → 사진 → 내 글 → 아래 띠 · B 제목 아래: 위 띠 → 내 글 → 사진 → 제목 → 아래 띠
+const LY = { A: { t0: .088, tEnd: .19, b0: .785, b1: .9, cut: .225, top: .83 }, B: { t0: .785, tEnd: .9, b0: .098, b1: .205, cut: .215, top: .785 } };
+const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+// 띠: 칸 3개 (작은 이름 + 값, 세로선으로 나눔) + 눈금 줄. down = 눈금이 칸 아래 (위 띠) / 위 (아래 띠)
+function band(x, Wp, Hp, y, cells, down) {
+  const x0 = Wp * .035, x1 = Wp * .965, w = x1 - x0, hs = Hp * .0142, ch = hs * 2.3, lw = Math.max(1, Hp * .0011);
+  const cy = down ? y : y + Hp * .016, ry = down ? y + ch + Hp * .004 : y;
+  x.globalAlpha = .85; x.fillRect(x0, down ? cy : cy + ch, w, lw);   // 칸 바깥 선
+  let cx = x0; const ws = [.24, .42, .34];
+  cells.forEach(([lab, val], i) => {
+    const cw = w * ws[i];
+    if (i) { x.globalAlpha = .7; x.fillRect(cx, cy + ch * .12, lw, ch * .76); }
+    const px = cx + (i ? hs * .7 : 0);
+    x.globalAlpha = .62; x.font = `${hs * .7}px ${FM}`; x.textBaseline = 'top'; x.fillText(lab, px, cy + ch * .14);
+    x.globalAlpha = .92; x.font = `${hs * .98}px ${FM}`; let v = val; while (v.length > 1 && x.measureText(v).width > cw - hs * 1.4) v = v.slice(0, -1); x.fillText(v, px, cy + ch * .5);
+    cx += cw;
+  });
+  // 눈금 (자처럼: 10칸마다 길게, 5칸마다 중간)
+  x.globalAlpha = .75; const n = 100, st = w / n, th = Hp * .009;
+  x.fillRect(x0, down ? ry : ry + th, w, lw);
+  for (let i = 0; i <= n; i++) { const L = i % 10 === 0 ? th : i % 5 === 0 ? th * .62 : th * .34; x.fillRect(x0 + i * st - lw / 2, down ? ry : ry + th - L, lw, L); }
+  x.globalAlpha = 1;
+}
+const code2 = (r, a) => a[(r() * a.length) | 0];
 // 글 레이어 그리기 (투명 캔버스 위 잉크)
 function paintText(cv, c, el) {
-  const Wp = cv.width, Hp = cv.height, x = cv.getContext('2d'), o = txt(el), L = LY[layoutOf(c)], ink = PAL[parse(c)[0]][1], paper = PAL[parse(c)[0]][2], S = shapeOf(c.seed || 1);
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, Wp, Hp); x.fillStyle = ink; x.textBaseline = 'alphabetic';
-  // 코드 칸 (도트프린트 리본 페이드)
-  el._B ||= codeBlocks(S.cseed, layoutOf(c));
-  const r = rng(S.cseed * 131 + 7 >>> 0), fs = Hp * .0118, lh = fs * 1.5, cw = fs * .6, lim = Hp * (L.band - .035);
+  const Wp = cv.width, Hp = cv.height, x = cv.getContext('2d'), o = txt(el), lay = layoutOf(c), L = LY[lay], ink = PAL[parse(c)[0]][1], paper = PAL[parse(c)[0]][2], S = shapeOf(c.seed || 1);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, Wp, Hp); x.fillStyle = ink;
+  // 바탕 코드 칸 (띠와 내 글 자리는 비워요)
+  el._B ||= codeBlocks(S.cseed, lay);
+  const r = rng(S.cseed * 131 + 7 >>> 0), fs = Hp * .0118, lh = fs * 1.5, cw = fs * .6, yA = Hp * .1, yZ = Hp * .9, skip = y => y < yA || y > yZ || (y > Hp * (L.b0 - .012) && y < Hp * L.b1);
   x.font = `${fs}px ${FM}`; x.textBaseline = 'top';
   for (const b of el._B) { const bx = b.x * Wp, by = b.y * Hp;
-    for (let i = 0; i < b.lines.length; i++) { const y = by + i * lh; if (y > lim) break; const la = .3 + .55 * r(), band = .55 + .45 * Math.sin(y / Hp * 1600 * .045 + b.ph), ln = b.lines[i]; let X = bx;
-      for (let k = 0; k < ln.length; k++) { const ch = ln[k]; if (ch !== ' ') { let a = la * band * (.55 + .45 * r()); if (r() < .06) a *= .25; x.globalAlpha = Math.max(.05, Math.min(1, a)) * .8; const jy = (r() - .5) * fs * .1; x.fillText(ch, X, y + jy); if (r() < .25) { x.globalAlpha *= .4; x.fillText(ch, X + .6, y + jy); } } X += cw; if (X > Wp * .975) break; } } }
-  // 위 기록 줄
-  const hs = Hp * .0135; x.font = `${hs}px ${FM}`; x.globalAlpha = .88; x.textBaseline = 'top';
-  const dt = c.date ? `${String(c.date).slice(0, 10).replace(/-/g, '.')} ${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(c.date).getDay()] || ''}`.trim() : '', pl = (c.place || '').trim();
-  const hl = `DAYZINE ARCHIVE // NO. ${recNo(c)}`, hr = [dt, pl || `FILE ${String((S.cseed % 97) + 1).padStart(2, '0')} // PAGE ${(S.cseed % 9) + 1}`].filter(Boolean).join(' // ');
-  x.fillText(hl, Wp * .035, Hp * .02); x.fillText(hr, Wp * .965 - x.measureText(hr).width, Hp * .02);
-  x.globalAlpha = .55; x.fillRect(Wp * .035, Hp * .02 + hs * 1.35, Wp * .93, Math.max(1, Hp * .0009));
-  // 제목 (+ 장식)
-  if (o.text) {
-    x.globalAlpha = .97; x.textBaseline = 'alphabetic'; x.fillStyle = inkOf(c);
-    const fs0 = Hp * L.ts, T = titleLines(x, o.title, fs0, Wp * .78), lh2 = T.fs * 1.08, n = T.lines.length;
-    const y0 = layoutOf(c) === 'A' ? Hp * L.ty + T.fs * .1 : Hp * L.ty - (n - 1) * lh2;
-    T.lines.forEach((ln, i) => { const w = tWidth(x, ln, T.fs), X = (Wp - w) / 2 - (i === n - 1 ? T.fs * .32 : 0), Y = y0 + i * lh2;
-      if (layoutOf(c) !== 'A') { x.save(); x.strokeStyle = paper; x.lineWidth = T.fs * (layoutOf(c) === 'C' ? .14 : .1); x.lineJoin = 'round'; let ww = X; for (const [Lt, s] of runs(ln)) { x.font = fontOf(Lt, T.fs); x.strokeText(s, ww, Y); ww += x.measureText(s).width; } x.restore(); }
-      const end = tDraw(x, ln, X, Y, T.fs);
-      if (i === n - 1) { x.save(); x.translate(end + T.fs * .78, Y - T.fs * .36); mark(x, S.mark, T.fs * .62); x.restore(); } });
-  }
-  // 아래 띠: 가는 잉크 줄 + 위에 기록, 아래에 내 글
-  x.globalAlpha = .9; x.fillStyle = ink; const by = Hp * L.band, bs = Hp * .0135;
-  x.fillRect(Wp * .035, by, Wp * .93, Math.max(1.5, Hp * .0022));
-  x.font = `${bs}px ${FM}`; x.textBaseline = 'bottom';
-  const bl = `RECORD ${recNo(c)} // ${dt || 'UNDATED'}`, br = `EOF // ${rHex(rng(S.cseed + 3), 8)}`;
-  x.fillText(bl, Wp * .035, by - bs * .3); x.fillText(br, Wp * .965 - x.measureText(br).width, by - bs * .3);
-  if (o.text && o.body) {
-    const fb = Hp * .0215, lb = fb * 1.5, mw = Wp * .93; x.font = `${fb}px ${FM}`; x.textBaseline = 'top'; x.globalAlpha = .95;
+    for (let i = 0; i < b.lines.length; i++) { const y = by + i * lh; if (skip(y)) continue; const la = .3 + .55 * r(), bd = .55 + .45 * Math.sin(y / Hp * 1600 * .045 + b.ph), ln = b.lines[i]; let X = bx;
+      for (let k = 0; k < ln.length; k++) { const ch = ln[k]; if (ch !== ' ') { let a = la * bd * (.55 + .45 * r()); if (r() < .06) a *= .25; x.globalAlpha = Math.max(.05, Math.min(1, a)) * .8; const jy = (r() - .5) * fs * .1; x.fillText(ch, X, y + jy); if (r() < .25) { x.globalAlpha *= .4; x.fillText(ch, X + .6, y + jy); } } X += cw; if (X > Wp * .975) break; } } }
+  // 위 띠 · 아래 띠 (날짜 · 장소가 없으면 랜덤 코드)
+  const rr = rng(S.cseed + 91 >>> 0), dt = c.date ? `${String(c.date).slice(0, 10).replace(/-/g, '.')} ${DAYS[new Date(c.date).getDay()] || ''}`.trim() : '', pl = (c.place || '').trim();
+  const letter = 'ABCDEFGHJKLMN'[(rr() * 13) | 0], shelf = `${letter}-${String(1 + (rr() * 48 | 0)).padStart(2, '0')}`, pg = `${1 + (rr() * 8 | 0)} / ${9 + (rr() * 6 | 0)}`;
+  band(x, Wp, Hp, Hp * .016, [['NO.', recNo(c)], dt ? ['DATE', dt] : ['FILE', `${code2(rr, ['FL', 'RC', 'AR'])}-${rHex(rr, 4)}`], pl ? ['PLACE', pl] : ['ROOM', `${1 + (rr() * 9 | 0)}0${1 + (rr() * 9 | 0)}`]], true);
+  band(x, Wp, Hp, Hp * .915, [['SHELF', shelf], ['PAGE', pg], ['INDEX', rHex(rr, 8)]], false);
+  if (!o.text) { x.globalAlpha = 1; return; }
+  // 제목 (+ 장식). A = 위 띠 바로 아래, B = 아래 띠 바로 위
+  x.globalAlpha = .97; x.textBaseline = 'alphabetic'; x.fillStyle = inkOf(c);
+  const T = titleLines(x, o.title, Hp * .064, Wp * .78), lh2 = T.fs * 1.08, n = T.lines.length;
+  const y0 = lay === 'A' ? Hp * L.t0 + T.fs * .86 : Hp * L.tEnd - T.fs * .22 - (n - 1) * lh2;
+  T.lines.forEach((ln, i) => { const w = tWidth(x, ln, T.fs), X = (Wp - w) / 2 - (i === n - 1 ? T.fs * .4 : 0), Y = y0 + i * lh2;
+    if (lay === 'B') { x.save(); x.strokeStyle = paper; x.lineWidth = T.fs * .1; x.lineJoin = 'round'; let ww = X; for (const [Lt, s2] of runs(ln)) { x.font = fontOf(Lt, T.fs); x.strokeText(s2, ww, Y); ww += x.measureText(s2).width; } x.restore(); }
+    const end = tDraw(x, ln, X, Y, T.fs);
+    if (i === n - 1) { x.save(); x.translate(end + T.fs * .78, Y - T.fs * .36); mark(x, S.mark, T.fs * .62); x.restore(); } });
+  // 내 글: 제목 반대쪽, 작은 고정폭 (최대 4줄)
+  if (o.body) {
+    x.fillStyle = ink; const fb = Hp * .0172, lb = fb * 1.55, mw = Wp * .93; x.font = `${fb}px ${FM}`; x.textBaseline = 'top'; x.globalAlpha = .95;
     const lines = []; let ln = '';
     for (const wd of o.body.split(' ')) { const t2 = ln ? ln + ' ' + wd : wd; if (x.measureText(t2).width <= mw) { ln = t2; continue; } if (ln) lines.push(ln); ln = ''; for (const ch of wd) { if (x.measureText(ln + ch).width > mw && ln) { lines.push(ln); ln = ch; } else ln += ch; } }
     if (ln) lines.push(ln);
-    const maxL = Math.max(1, Math.floor((Hp * .975 - by - Hp * .012) / lb)), sh = lines.slice(0, maxL);
+    const maxL = Math.max(1, Math.min(4, Math.floor((L.b1 - L.b0) * Hp / lb))), sh = lines.slice(0, maxL);
     if (lines.length > maxL) { let l = sh[maxL - 1]; while (l && x.measureText(l + '…').width > mw) l = l.slice(0, -1); sh[maxL - 1] = l + '…'; }
-    sh.forEach((l, i) => x.fillText(l, Wp * .035, by + Hp * .014 + i * lb));
+    const top = lay === 'A' ? Hp * L.b1 - sh.length * lb : Hp * L.b0;   // A = 아래 띠 쪽에 붙여서, B = 위 띠 쪽에 붙여서
+    sh.forEach((l, i) => x.fillText(l, Wp * .035, top + i * lb));
   }
   x.globalAlpha = 1;
 }
@@ -269,7 +295,7 @@ const live = el => !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.cl
 function paintScene(el, t = null) {
   const c = el._c, cv = el.querySelector('.acv'); if (!cv || !gpu()) return;
   const s = photoSrc(c), im = s && load(s), src = im?.ok ? im.img : (!s ? defImg() : null); if (!src) return;
-  const tx = texOf(s || 'def', src), q = parse(c), S = shapeOf(c.seed || 1);
+  const tx = texOf(s || 'def', src), q = parse(c), S = { ...shapeOf(c.seed || 1), cut: LY[layoutOf(c)].cut, top: LY[layoutOf(c)].top };
   const out = scene(cv.width, cv.height, tx, q, S, t, c.seed || 1);
   cv.getContext('2d').drawImage(out, 0, 0);
 }
@@ -278,7 +304,7 @@ function arc(c, { edit = false } = {}) {
   el.className = 'cd carc' + (edit ? ' edit' : '');
   shape(el, 1.25); el._c = c;
   const b = c.bg, has = !!photoSrc(c), html = soft(htmlOf(c), edit), L = LY[layoutOf(c)], P = PAL[parse(c)[0]];
-  el.style.setProperty('--ink', inkOf(c)); el.style.setProperty('--paper', P[2]); el.style.setProperty('--ty', (L.ty * 100) + '%'); el.style.setProperty('--band', (L.band * 100) + '%');
+  el.style.setProperty('--ink', inkOf(c)); el.style.setProperty('--paper', P[2]); [['--tt', L.t0], ['--th', L.tEnd - L.t0], ['--bt', L.b0], ['--bh', L.b1 - L.b0]].forEach(([k, v]) => el.style.setProperty(k, (v * 100).toFixed(2) + '%'));
   el.innerHTML = `<canvas class="acv" width="540" height="675"></canvas>
     ${b?.vd ? `<div class="avb" data-ar="1.25"><canvas class="bgv"></canvas></div>` : ''}<canvas class="atx" width="540" height="675"></canvas>
     ${edit ? `<div class="mf mb body" contenteditable="true" spellcheck="false" data-ph="오늘 하루를 짧게 써 보세요">${html}</div>
@@ -287,7 +313,7 @@ function arc(c, { edit = false } = {}) {
   if (edit) el.querySelector('.mt').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
   return el;
 }
-const key = el => { const c = el._c, o = txt(el), cv = el.querySelector('.acv'); return JSON.stringify([cv.width, o.text && o.title, o.text && o.body, o.text, c.filter, c.seed, c.layout, c.tink, photoSrc(c), c.date, c.place]); };
+const key = el => { const c = el._c, o = txt(el), cv = el.querySelector('.acv'); return JSON.stringify([cv.width, o.text && o.title, o.text && o.body, o.text, c.filter, c.seed, c.layout, photoSrc(c), c.date, c.place]); };
 const fontsOk = () => !document.fonts || (document.fonts.check(`400 40px ${FT}`, 'Aa') && document.fonts.check(`40px 'DT Courier Prime'`, 'A0'));
 async function need(c) {
   const s = photoSrc(c), t = titleOf(c) + '가나다';
@@ -327,16 +353,18 @@ const watch = el => { LIVE.add(el); if (!raf) raf = requestAnimationFrame(tick);
 
 // 룩 줄 미리보기: 내 사진(없으면 기본 사진)을 그 룩으로 (작은 정사각형)
 const TH = new Map();
-export async function lookThumb(c, id) {
-  const s = photoSrc(c) || SAMPLE_PH, q = [num(id), parse(c)[1]], kk = s + '|' + q.join('-');
+export const lookThumb = (c, id) => thumbQ(c, [num(id), parse(c)[1]]);
+export const patThumb = (c, id) => thumbQ(c, [parse(c)[0], num(id)]);
+async function thumbQ(c, q) {
+  const s = photoSrc(c) || SAMPLE_PH, kk = s + '|' + q.join('-');
   if (TH.has(kk)) return TH.get(kk);
   const o = await load(s).p; if (!o.ok || !gpu()) return '';
-  const out = scene(160, 160, texOf(s, o.img), q, { ...shapeOf(7), offY: 0, fadeTop: .1, dissolve: .25 }, null, 7);
+  const out = scene(160, 160, texOf(s, o.img), q, { ...shapeOf(7), offY: 0, fadeTop: .1, dissolve: .25, cut: .06, top: .97 }, null, 7);
   const cv = document.createElement('canvas'); cv.width = cv.height = 120; cv.getContext('2d').drawImage(out, 0, 0, 120, 120);
   const u = cv.toDataURL('image/jpeg', .82); TH.set(kk, u); return u;
 }
 
-const SAMPLE = { html: '오래된 석고상 앞에서 한참을 서 있었다. 조용한 것들이 오래 남는다.', title: 'Quiet Archive', seed: 7, bg: { id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }, showDate: false };
+const SAMPLE = { html: '밤에 핀 꽃을 오래 바라봤다. 조용한 것들이 오래 남는다.', title: 'Quiet Archive', seed: 7, bg: { id: 'photo', src: SAMPLE_PH, w: 1024, h: 1024, x: 50, y: 50 }, showDate: false };
 
 export default {
   id: 'archive', name: '아카이브 프린트', info: '내 사진 · 영상이 잉크 한 색 인쇄물로 · 제목 · 짧은 글', paid: true, css: true,
@@ -344,13 +372,14 @@ export default {
   fonts: [['extra.css', 'DT UnifrakturMaguntia'], ['type.css', 'DT Courier Prime']],
   sample: SAMPLE,
   datePos: 'none',
-  blank: () => ({ html: '', title: 'Quiet Archive', seed: firstSeed(), filter: 'arc-0-0', bg: { id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
+  blank: () => ({ html: '', title: 'Quiet Archive', seed: firstSeed(), filter: 'arc-0-0', bg: { id: 'photo', src: SAMPLE_PH, w: 1024, h: 1024, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
   render: (c, o) => arc(c, o),
   fit,
   live: true,   // 꾸미기 · 완료에서도 모션 (main.js 포스터 .play)
   prep: need,
   // 셔플: 배치는 그대로, 룩 · 하프톤은 새로 (장식 · 코드는 main.js가 바꾸는 seed로)
   shuffle: c => { c.layout = layoutOf(c); const [p0] = parse(c); let p; do p = Math.floor(Math.random() * PAL.length); while (p === p0); c.filter = `arc-${p}-${htPick(Math.random)}`; },
-  looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, inkOf, inks: INKS,
+  looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['A', 'B'], inkOf,
+  pats: PATS, patOf, patFid, patThumb, patLabel: '하프톤', patIcon: 'pat',
   tone: c => PAL[parse(c)[0]][1],
 };

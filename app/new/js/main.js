@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '222', BUILD_TAG = '12-11 222차';
+const BUILD = '223', BUILD_TAG = '12-11 223차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -2968,7 +2968,7 @@ function viewWrite({ fmt, id, like }) {
         card.ratio = n; push(); sizeCard(); draw(); tools(); return pop(t, null, '비율');
       }
       if (k === 'lay') {   // 142차 앤드류: 배치는 직접 골라요 (A → B → C). 셔플은 룩 · 제목 색만
-        const o = ['A', 'B', 'C'], n = o[(o.indexOf(f.layoutOf(card)) + 1) % 3]; card.layout = n; push(); draw(); return pop(f.layoutName[n], null, '배치');
+        const o = f.layouts || ['A', 'B', 'C'], n = o[(o.indexOf(f.layoutOf(card)) + 1) % o.length]; card.layout = n; push(); draw(); return pop(f.layoutName[n], null, '배치');
       }
       if (k === 'kb') {   // 스타일 보기 → 글 끝에서 쓰기(키보드 올림) / 쓰기 → 키보드 내림 / 이모티콘 판 → 다시 키보드
         if (st.panel) return closePanel(true);
@@ -3748,7 +3748,7 @@ function viewWrite({ fmt, id, like }) {
     } else {
       const bk = bgKind(pb), BN = { sol: '단색', gra: '그라데이션', hue: '선택 컬러', img: '사진', vid: '영상' };
       if (efS) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, f.lookOf(card)?.name, f.mixOf(card)?.name, f.patOf?.(card)?.name, bk === 'vid' ? '영상' : !srcOf(pb) ? f.noPhotoTag || '빛만' : pb.ph || pb.src !== f.samplePh ? '내 사진' : '샘플');   // 173차 이펙트
-      else if (posS) P.push('4:5', tplM?.name, f.lookOf(card)?.name, f.layoutName[f.layoutOf(card)], bk === 'vid' ? '영상' : pb.src && !/tpl\/\w+\/sample\./.test(pb.src) || pb.ph ? '내 사진' : '예시 사진');   // 166차 포스터
+      else if (posS) P.push('4:5', tplM?.name, f.lookOf(card)?.name, f.layoutName[f.layoutOf(card)], f.patOf?.(card)?.name, bk === 'vid' ? '영상' : pb.src && !/tpl\/\w+\/sample\./.test(pb.src) || pb.ph ? '내 사진' : '예시 사진');   // 166차 포스터
       else if (dsg) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, SZ_L[card.size || 'm'], card.pal == null ? '색 자동' : isHex(card.pal) ? '직접 색' : CMB[card.pal]?.[0], card.tmp && TMP.find(o => o[0] === card.tmp)?.[1]);   // 158차 디자인
       else if (artS) P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], tplM?.name, fontOf(card.font).name, SZ_L[card.size || 'm'], pb.pal == null ? '색 자동' : LIQ()[pb.pal]?.[0]);   // 161차 아트
       else P.push(RATIOS.find(r => r[0] === (card.ratio || '45'))[1], fontOf(card.font).name, SZ_L[card.size || 'm'], BN[bk]);
@@ -3894,7 +3894,7 @@ function viewWrite({ fmt, id, like }) {
     const G = (cls, html) => `<div class="wzg ${cls}">${html}</div>`;
     const C = (v, l, on, o = {}) => `<button class="${o.cls || 'c'}${on ? ' on' : ''}" data-v="${esc(String(v))}"${o.st ? ` style="${o.st}"` : ''}${o.al ? ` aria-label="${esc(o.al)}"` : ''}>${l}</button>`;
     let h = '';
-    if (t === 'plo') h = G('c3 rto' + (B4 ? ' plo4' : ''), [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].map(([k, tp, ph]) => C('L' + k, `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i><span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
+    if (t === 'plo') h = G('c3 rto' + (B4 ? ' plo4' : ''), [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].filter(([k]) => !f.layouts || f.layouts.includes(k)).map(([k, tp, ph]) => C('L' + k, `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i><span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
     if (it === 'tink') { const C5 = f.layoutOf(card) === 'C', cur = f.inkOf(card); h = G('sw', C('iA', '자동', !Number.isInteger(card.tink), { cls: 'c wzau' }) + (f.inks || []).map((x, i) => C('i' + i, '', Number.isInteger(card.tink) && x === cur, { cls: 'sw' + (i === f.inks.length - 1 && !C5 ? ' dimd' : ''), st: `background:${x}`, al: x })).join('')); }   // 177차 포스터: 제목 색 (흰색은 겹침에서만)
     if (it === 'look') h = G('sw ft', f.looks.map(o => C('k' + o.id, `<span>${o.name}</span>`, f.lookOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));
     if (it === 'spd') h = G('c4', f.speeds.map(o => C('g' + o.id, o.name, f.spdOf(card) === o.id)).join(''));   // 173-3차 정지 · 느리게 · 보통 · 빠르게
@@ -3986,7 +3986,7 @@ function viewWrite({ fmt, id, like }) {
     else if (tab === 'font') chips(FGRP.map(n => `<button class="c${g === n ? ' on' : ''}" data-i="G${n}">${n}</button>`).join(''));
     else if (tab === 'loc') chips([['d', dChk()], ['p', (card.place || '').trim() || '장소'], ['s', (card.signTxt || '').trim() || '서명']].map(([k, l]) => `<button class="c ck${chkOn(k) && chkVal(k) ? ' on' : ''}${chkVal(k) ? '' : ' mo'}" data-ck="${k}"><i>${chkOn(k) && chkVal(k) ? ic('check') : ''}</i><span>${esc(l)}</span></button>`).join(''));
     else {
-      const L = tab === 'fmt' ? ['size', 'lh', 'al', 'tpos', 'bold', 'ink'] : tab === 'bgx' ? ['col', 'pick', 'vpick', 'flt'] : ['shuf', 'aiD', 'tfx', 'tmo', ...(efS ? ['look', 'mix', 'spd', f.pats ? 'pat' : '_'] : posS ? ['plo', 'tink', '_', '_'] : ['_', '_', '_', '_'])];   // 178차 이펙트: 점선 칸 = 색 조합 · 섞는 방식 · 속도   // 177차 포스터: 점선 칸 = 배치 · 제목 색
+      const L = tab === 'fmt' ? ['size', 'lh', 'al', 'tpos', 'bold', 'ink'] : tab === 'bgx' ? ['col', 'pick', 'vpick', 'flt'] : ['shuf', 'aiD', 'tfx', 'tmo', ...(efS ? ['look', 'mix', 'spd', f.pats ? 'pat' : '_'] : posS ? ['plo', f.pats ? 'pat' : 'tink', '_', '_'] : ['_', '_', '_', '_'])];   // 178차 이펙트: 점선 칸 = 색 조합 · 섞는 방식 · 속도   // 177차 포스터: 점선 칸 = 배치 · 제목 색
       const ICO = { plo: ic('lay'), tink: ic('col'), tpos: ic('lay'), col: ic('bg'), pick: ic('album'), vpick: ic('video'), flt: ic('filter'), shuf: ic('shuf'), aiD: '<b class="ait">AI</b>' };
       row2.className = 'st2 g6 wzr';
       row2.innerHTML = L.map(k => k === '_' ? '<span class="k bl" aria-hidden="true"></span>' : K(k, ICO[k] || iconOf(k), { on: tab === 'fmt' ? k === it : k === g, l: ITEM_L[k], cls: NOK.has(k) || ((k === 'tfx' || k === 'tmo') && mpgNow()) ? 'dimd' : '', st: k === 'ink' ? `--ink:${card.ink || '#F4B860'}` : k === 'tink' ? `--ink:${f.inkOf?.(card) || '#d0452f'}` : '' })).join('');
@@ -4038,7 +4038,7 @@ function viewWrite({ fmt, id, like }) {
     if (posS) {   // 166차 포스터: 룩(장르) · 배치 · 제목 색만, 사진은 그대로
       const A = {}; apFrom(aiM, d.params, '').split(',').forEach(x => { const [k, v] = x.split(':'); A[k] = +v; });
       if (aiP.aC && Number.isInteger(d.pal) && f.looks[d.pal]) card.filter = f.lookFid ? f.lookFid(card, f.looks[d.pal].id) : 'mag-' + f.looks[d.pal].id;
-      if (aiP.aL && Number.isFinite(A.lay)) card.layout = 'ABC'[Math.max(0, Math.min(2, Math.round(A.lay)))];
+      if (aiP.aL && Number.isFinite(A.lay)) { const o = f.layouts || ['A', 'B', 'C']; card.layout = o[Math.max(0, Math.min(o.length - 1, Math.round(A.lay)))]; }
       if (aiP.aK && Number.isFinite(A.ink)) { const n = Math.round(A.ink); card.tink = n === 5 && card.layout !== 'C' ? 2 : Math.max(0, Math.min(5, n)); }
       AD.done = true; AD.prev.push(JSON.stringify(d).slice(0, 160)); push(); draw(); paintStp(); paintInfo();
       return pop(d.why ? String(d.why).slice(0, 40) : '꾸몄어요', null, 'AI 꾸미기');
@@ -4096,7 +4096,7 @@ function viewWrite({ fmt, id, like }) {
       if (B4) {
         covEnd();
         if (k[0] === 'G') { st.g = k.slice(1); paintStp(); return paintInfo(); }
-        if (['col', 'flt', 'tfx', 'tmo', 'pick', 'vpick', 'aiD', 'plo', 'tink', ...(efS ? ['look', 'mix', 'spd', 'pat'] : [])].includes(k)) { st.g = k; st.item = leafOf(k); st.mp = dsg && k === 'tmo'; paintStp(); return paintInfo(); }
+        if (['col', 'flt', 'tfx', 'tmo', 'pick', 'vpick', 'aiD', 'plo', 'tink', ...(efS ? ['look', 'mix', 'spd', 'pat'] : posS && f.pats ? ['pat'] : [])].includes(k)) { st.g = k; st.item = leafOf(k); st.mp = dsg && k === 'tmo'; paintStp(); return paintInfo(); }
         if (k === 'shuf' && (artS || posS)) { flush(); doShuf(b); paintStp(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 260); return pop(shufRel ? 'AI · 고른 색을 풀고 새로 섞었어요' : '셔플', null, '효과'); }
         if (k === 'shuf') { flush(); delete card.pal; f.shuffle?.(card); card.seed = newSeed(); push(); draw(); paintStp(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 260); return pop('표시 · 색 조합', null, '셔플'); }   // 175차 디자인: 누를 때마다 바로
       }
