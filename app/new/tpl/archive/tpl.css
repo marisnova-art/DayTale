@@ -5,7 +5,7 @@
 .cd.carc .avb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .cd.carc .mf { position: absolute; left: 3.5%; right: 3.5%; margin: 0; padding: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; box-sizing: border-box; }
 .cd.carc .mt { top: var(--tt); height: var(--th); font: 900 6.4cqw 'DT UnifrakturMaguntia', 'DT Hahmlet', serif; text-align: center; white-space: nowrap; display: flex; align-items: center; justify-content: center; }
-.cd.carc .mb { top: var(--bt); height: var(--bh); font: 2.15cqw/1.55 'DT Courier Prime', 'DT Nanum Gothic Coding', monospace; overflow-wrap: anywhere; }
+.cd.carc .mb { top: var(--bt); height: var(--bh); font: 900 4.2cqw/1.32 'DT UnifrakturMaguntia', 'DT Hahmlet', serif; text-align: center; overflow-wrap: anywhere; }
 .cd.carc .mf:empty::before { content: none; }
 .wr.typ .cd.carc .mt, .wr.typ .cd.carc .mb { color: var(--ink, #1f3bb3); }
 .wr.typ .cd.carc .mf:empty::before { content: attr(data-ph); opacity: .45; color: var(--ink); }

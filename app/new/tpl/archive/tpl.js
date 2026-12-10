@@ -272,16 +272,18 @@ function paintText(cv, c, el) {
     if (lay === 'B') { x.save(); x.strokeStyle = paper; x.lineWidth = T.fs * .1; x.lineJoin = 'round'; let ww = X; for (const [Lt, s2] of runs(ln)) { x.font = fontOf(Lt, T.fs); x.strokeText(s2, ww, Y); ww += x.measureText(s2).width; } x.restore(); }
     const end = tDraw(x, ln, X, Y, T.fs);
     if (i === n - 1) { x.save(); x.translate(end + T.fs * .78, Y - T.fs * .36); mark(x, S.mark, T.fs * .62); x.restore(); } });
-  // 내 글: 제목 반대쪽, 작은 고정폭 (최대 4줄)
+  // 내 글: 제목 반대쪽, 제목 글꼴로 작게 · 가운데 (223-2차 앤드류, 최대 3줄)
   if (o.body) {
-    x.fillStyle = ink; const fb = Hp * .0172, lb = fb * 1.55, mw = Wp * .93; x.font = `${fb}px ${FM}`; x.textBaseline = 'top'; x.globalAlpha = .95;
-    const lines = []; let ln = '';
-    for (const wd of o.body.split(' ')) { const t2 = ln ? ln + ' ' + wd : wd; if (x.measureText(t2).width <= mw) { ln = t2; continue; } if (ln) lines.push(ln); ln = ''; for (const ch of wd) { if (x.measureText(ln + ch).width > mw && ln) { lines.push(ln); ln = ch; } else ln += ch; } }
-    if (ln) lines.push(ln);
-    const maxL = Math.max(1, Math.min(4, Math.floor((L.b1 - L.b0) * Hp / lb))), sh = lines.slice(0, maxL);
-    if (lines.length > maxL) { let l = sh[maxL - 1]; while (l && x.measureText(l + '…').width > mw) l = l.slice(0, -1); sh[maxL - 1] = l + '…'; }
+    x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.globalAlpha = .95; const mw = Wp * .86;
+    const wrap = fb => { const out = []; let ln = '';
+      for (const wd of o.body.split(' ')) { const t2 = ln ? ln + ' ' + wd : wd; if (tWidth(x, t2, fb) <= mw) { ln = t2; continue; } if (ln) out.push(ln); ln = ''; for (const ch of wd) { if (tWidth(x, ln + ch, fb) > mw && ln) { out.push(ln); ln = ch; } else ln += ch; } }
+      if (ln) out.push(ln); return out; };
+    let fb = Hp * .034, lines = wrap(fb); const room = (L.b1 - L.b0) * Hp;
+    while (fb > Hp * .022 && lines.length * fb * 1.32 > room) { fb *= .92; lines = wrap(fb); }
+    const lb = fb * 1.32, maxL = Math.max(1, Math.min(3, Math.floor(room / lb))), sh = lines.slice(0, maxL);
+    if (lines.length > maxL) { let l = sh[maxL - 1]; while (l && tWidth(x, l + '…', fb) > mw) l = l.slice(0, -1); sh[maxL - 1] = l + '…'; }
     const top = lay === 'A' ? Hp * L.b1 - sh.length * lb : Hp * L.b0;   // A = 아래 띠 쪽에 붙여서, B = 위 띠 쪽에 붙여서
-    sh.forEach((l, i) => x.fillText(l, Wp * .035, top + i * lb));
+    sh.forEach((l, i) => tDraw(x, l, (Wp - tWidth(x, l, fb)) / 2, top + i * lb + fb * .95, fb));
   }
   x.globalAlpha = 1;
 }
@@ -313,7 +315,8 @@ const key = el => { const c = el._c, o = txt(el), cv = el.querySelector('.acv');
 const fontsOk = () => !document.fonts || (document.fonts.check(`400 40px ${FT}`, 'Aa') && document.fonts.check(`40px 'DT Courier Prime'`, 'A0'));
 async function need(c) {
   const s = photoSrc(c), t = titleOf(c) + '가나다';
-  await Promise.all([s ? load(s).p : null, document.fonts?.load(`400 40px ${FT}`, t).catch(() => {}), document.fonts?.load(`900 40px ${FK}`, t).catch(() => {}),
+  const t2 = t + plain(htmlOf(c)).slice(0, 60);
+  await Promise.all([s ? load(s).p : null, document.fonts?.load(`400 40px ${FT}`, t2), document.fonts?.load(`900 40px ${FK}`, t2).catch(() => {}), document.fonts?.load(`900 40px ${FK}`, t).catch(() => {}),
     document.fonts?.load(`40px 'DT Courier Prime'`, 'A0').catch(() => {}), document.fonts?.load(`40px 'DT Nanum Gothic Coding'`, '가나' + plain(htmlOf(c)).slice(0, 40)).catch(() => {})]);
 }
 function fit(el, c0) {
