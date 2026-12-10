@@ -500,6 +500,7 @@ export function sorted(k) {
 // rnd (92차, 앤드류): 템플릿 홈 · 고르기 칸은 볼 때마다 다른 색 조합 · 그림 (씨앗을 바꿔요)
 export function exCard(t, i = 0, bare = false, rnd = 0) {
   const c = sampleCard(t.fmt, S.today()); const e = t.ex[i % t.ex.length]; c.tpl = t.id;
+  if (t.kind === '이펙트') { c.tOn = false; c.nOn = false; }   // 214차 (앤드류 12-10): 이펙트 예시 · 목록 칸은 아트처럼 글 없이 (사진 위 효과만)
   if (typeof e === 'string') { c.html = e; c.seed = rnd || 7 + i * 14; if (!bare || rnd) c.pal = undefined; return c; }   // 한 덩어리 글 (디자인). 예시마다 색 조합도 달라요, 정지 그림(bare)은 틀이 정한 색 (91차)
   const [txt, seed, ratio] = e;
   c.pages = [bare ? '' : txt]; c.bg = { ...c.bg, seed: rnd || seed }; if (!bare && ratio) c.ratio = ratio;
