@@ -2714,3 +2714,6 @@ html.lite #app .tmv .tday .tdx p { color: rgba(255,255,255,.85); }
 .tsec2 .gt .ic { width: 20px; height: 20px; }
 html.lite #app .tsec2 small, html.lite #app .tsec2 .gt { color: rgba(20,20,22,.55); }
 .tt .nm { padding-left: var(--nmi, 14px); }
+/* 199차: 슬라이드 판 — 넘길 때 흰 틈 없이 (판 바탕 어둡게, 장마다 둥근 모서리 없음) */
+.tmv .ths, html.lite #app .tmv .ths.gls { background: #2a2a30; }
+.tmv .tday { border-radius: 0; }

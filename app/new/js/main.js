@@ -1874,6 +1874,7 @@ function viewTpl() {
       <button class="wt wk" data-k="color"><div class="wc"></div><div class="wsx"></div><div class="wl">${ic('pen')}글쓰기</div></button>
       <button class="wt wk" data-k="photo"><div class="wc"><div class="phs"></div></div><div class="wl">${ic('img')}포토·영상쓰기</div></button>
       ${S.drafts().map(d => `<button class="wt wd" data-d="${d.id}"><div class="wc"></div><span class="pd">${whenOf(d.at)}</span><span class="x" data-x="${d.id}" role="button" aria-label="지우기">${ic('close')}</span><div class="wl">${ic('pen')}이어쓰기</div></button>`).join('')}</div></section>`;
+  const smpPh = `./bg/photo-sample${['', '2', '3', '4', '5'][Math.floor(Math.random() * 5)]}.webp`;
   const fillQuick = body => {
     const q = $('.wq', body); if (!q) return;
     { const SMPL = ['오늘은 바람이 좋았다', '커피 한 잔,\n조금 느린 오후', '퇴근길 하늘이\n유난히 예뻤다', '오늘의 나에게\n수고했어', '작은 일에\n크게 웃은 날', '비 냄새가 나는 저녁'];
@@ -1887,9 +1888,10 @@ function viewTpl() {
       mount($('.qbg', q), { ...blank('text', S.today()), bg: pbg(last), pages: [''], showDate: false, ratio: '45' });
       const t = toneOf({ ...last, bg: pbg(last) }), m = /^#([0-9a-f]{6})$/i.exec(t || '');   // 79차: 밝은 바탕이면 판을 한 단계 더 눌러요 (흰 글씨 · 칸이 또렷하게)
       if (m) { const v = parseInt(m[1], 16); if (((v >> 16) * .299 + ((v >> 8) & 255) * .587 + (v & 255) * .114) / 255 > .62) q.classList.add('lt'); }
-    } else q.classList.add('smp');
+    } else { q.classList.add('smp'); $('.qbg', q).style.backgroundImage = `url(${smpPh})`; }
     // 81차: 포토·영상쓰기 칸 = 가장 최근 사진 · 영상 카드의 장면 (영상이면 커버 장면, 없으면 예시 사진)
     const pc = S.cards().find(c => { const b = pbg(c); return (!c.fmt || c.fmt === 'text') && b?.id === 'photo' && b.ph; });   // 173-3차: 템플릿 카드(이펙트 · 포스터)는 빼요
+    $('[data-k=photo] .phs', q).style.backgroundImage = `url(${smpPh})`;   // 199차: 카드 없을 때 예시 사진 5장 중 하나 (들어올 때마다)
     if (pc) { const b = pbg(pc); P.ensure(b.ph).then(() => { const u = P.url(b.ph), el = $('[data-k=photo] .phs', q); if (u && el) el.style.background = `url(${u}) ${b.x ?? 50}% ${b.y ?? 50}%/cover`; }).catch(() => {}); }
     q.classList.toggle('two', $$('.wt', q).length === 2);   // 2개면 가운데, 3개 이상이면 왼쪽부터 (세 번째가 걸쳐 보여요)
     snapOne($('.trow', q));
@@ -2036,7 +2038,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '198', BUILD_TAG = '12-10 198차';
+const BUILD = '199', BUILD_TAG = '12-10 199차';
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
