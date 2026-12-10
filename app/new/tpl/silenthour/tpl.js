@@ -8,6 +8,7 @@ import { htmlOf, shape, rng, arOf } from '../../js/formats.js';
 import { addFilter, addResolver, srcOf } from '../../js/filters.js';
 import { fontOf, fontCssOf } from '../../js/fonts.js';
 import { hydrate } from '../../js/stickers.js';
+import { FILM_GLSL } from '../../js/filmgrain.js';
 
 const SAMPLE_PH = 'tpl/silenthour/sample.webp';   // 기본 샘플 (12-10 앤드류가 보낸 노을 구름과 아파트 실루엣, 미드저니 V9)
 export const SPD = [['stop', '정지', 0], ['slow', '느리게', .5], ['mid', '보통', 1], ['fast', '빠르게', 1.9]];   // 일렁임 · 빛이 떠도는 빠르기
@@ -43,7 +44,7 @@ const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .11
 
 // ── GL (모든 카드가 같이 쓰는 캔버스 하나) ─────────────────────
 const VS = 'attribute vec2 p;varying vec2 vu;void main(){vu=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-const FS = `precision highp float;varying vec2 vu;uniform sampler2D T;uniform vec2 R;uniform float PM,TM,NP,LX,LY,RAD,SO,AN,KY,AMB,IN,CO,CRU,VG,SL,DP,SAT,TP;uniform vec3 SH,HT;
+const FS = `precision highp float;${FILM_GLSL}varying vec2 vu;uniform sampler2D T;uniform vec2 R;uniform float PM,TM,NP,LX,LY,RAD,SO,AN,KY,AMB,IN,CO,CRU,VG,SL,DP,SAT,TP;uniform vec3 SH,HT;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
@@ -68,7 +69,7 @@ void main(){
   c+=SH*(1.-smoothstep(0.,.55,L2))*.34;c=mix(c,c*(.6+.8*HT),smoothstep(.18,.95,L2)*.5);
   if(PM>0.){float tt=clamp(lm(c)*1.15,0.,1.);vec3 A=SH*.35,B=mix(SH,HT,.5),C=HT;vec3 pp=tt<.5?mix(A,B,tt*2.):mix(B,C,tt*2.-1.);c=mix(c,pp,PM);}
   vec2 vg=(u-.5)*vec2(R.x/R.y,1.);c*=clamp(1.-VG*pow(clamp(length(vg)/.78,0.,1.6),2.1),0.,1.);
-  float gr=h2(floor(u*R/1.4)+fract(t*7.)*91.)-.5;c+=gr*.05*(1.-.7*L2);
+  c=filmG(c,u*R,t,.08);   // 208차: 필름 알갱이
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 const MK = ['LX', 'LY', 'RAD', 'SO', 'AN', 'KY', 'AMB', 'IN', 'CO', 'CRU', 'VG', 'SL', 'DP'];
 let G = null, GEN = 0;   // GEN: 새 GL이면 카드 텍스처도 다시 올려요

@@ -3,6 +3,7 @@
 // 무료 그라데이션 24개 (10-30): 모양 4가지 × 색 6계열(빨강 · 주황 · 연두 · 청록 · 파랑 · 보라)
 // 하늘형(위 밝게 → 아래 진하게) · 빛 번짐(왼쪽 위에서 퍼짐) · 반사형(가운데 은은한 띠, 탁한 톤) · 파스텔(서로 다른 옅은 두 색)
 // [이름, css, 딤 색(가장 어두운 색), 글색]
+import { FILM_GLSL, filmFill } from './filmgrain.js';   // 208차: 필름 그레인 공통
 const refl = (d, m) => `linear-gradient(180deg,${d} 0%,${m} 50%,${d} 100%)`;
 const G24 = [
   ['노을 하늘', 'linear-gradient(180deg,#FFB3A7 0%,#E5484D 55%,#5A1424 100%)', '#5A1424'], ['귤빛 저녁', 'linear-gradient(180deg,#FFD39B 0%,#F27A2E 55%,#5C2410 100%)', '#5C2410'],
@@ -127,6 +128,7 @@ uniform vec2 uRes; uniform float uFull, uOff, uT, uBase, uGrain; uniform int uN;
 vec3 hue(float h) { return clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); }
 // 정밀도가 낮은 휴대폰 칩에서도 고르게: sin 없이 좌표를 섞는 해시 (Dave Hoskins hash12)
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${FILM_GLSL}
 void main() {
   vec2 f = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   float x = f.x / uRes.x, y = (f.y + uOff) / uFull;
@@ -144,10 +146,7 @@ void main() {
   }
   vec3 col = mix(top, bot, smoothstep(.15, 1., y)) + (1. - exp(-c * 1.15));
   // 필름 그레인: 화면 한 픽셀에 점 하나, 밝기만 흔들어요. 정수 해시라 기기마다 무늬가 생기지 않아요. 어두운 곳에서 조금 더
-  if (uGrain > 0.) {
-    float n = (grain(f) + grain(f + vec2(37., 91.)) - 1.), lum = dot(col, vec3(.3, .55, .15));
-    col += n * uGrain * (1. - .6 * smoothstep(.15, .9, lum));
-  }
+  if (uGrain > 0.) col = filmG(col, f, uT, uGrain * 2.5);   // 208차: 필름 알갱이 (둥근 알갱이 · 중간톤 · 천천히)
   gl_FragColor = vec4(col, 1.);
 }`;
 let G = null;
@@ -319,11 +318,7 @@ function slitImg(seed, W, gr, pal, ap) {
     gr2.addColorStop(0, `rgb(${cl(c.map(v => v * (1 - sh)))})`); gr2.addColorStop(1, `rgb(${cl(c.map(v => v * (1 + sh)))})`);
     g.fillStyle = gr2; g.fillRect(0, Math.floor(y * H), W, Math.ceil(h * H) + 1);
   }
-  if (gr > 0) {   // 필름 그레인 아주 약하게: 밝기만 흔들어요
-    const id = g.getImageData(0, 0, W, H), d = id.data, rr = rng(seed ^ 0x51ed27), a = gr * 200;
-    for (let i = 0; i < d.length; i += 4) { const n = (rr() - .5) * a; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-    g.putImageData(id, 0, 0);
-  }
+  if (gr > 0) filmFill(g, W, H, gr * 9, true);   // 208차: 필름 알갱이 (둥근 알갱이 · soft-light)
   slitImgs.set(key, cv);
   while (slitImgs.size > 4) slitImgs.delete(slitImgs.keys().next().value);   // 큰 그림이라 4장만 기억해요
   return cv;
@@ -387,6 +382,7 @@ const SW_GLSL = `precision highp float;
 uniform vec2 uRes; uniform float uT, uS, uRings, uDir, uTw, uWf, uWa, uArm, uGrain; uniform vec3 uBase, uGlow;
 float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7)) + uS * 1.37) * 43758.5453); }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${FILM_GLSL}
 void main() {
   vec2 uv = (gl_FragCoord.xy - .5 * uRes) / max(uRes.x * 1.25, uRes.y); float r = length(uv), th = atan(uv.y, uv.x);
   float lum = dot(uBase, vec3(.2126, .7152, .0722)), kk = 1. - .45 * smoothstep(.45, .8, lum);
@@ -406,7 +402,7 @@ void main() {
     }
   }
   L = 1. - exp(-L * 1.4); c += (uGlow * .7 + .3) * L * .75 * kk;
-  if (uGrain > 0.) c += (grain(gl_FragCoord.xy) + grain(gl_FragCoord.xy + vec2(37., 91.)) - 1.) * uGrain;
+  if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(.95)), 1.);
 }`;
 let SG = null;
@@ -475,6 +471,7 @@ const NE_GLSL = `precision highp float;
 uniform vec2 uRes; uniform float uT, uS, uNb, uSz, uPk, uNc, uGrain; uniform vec3 uBg, uC0, uC1, uC2;
 float h(float x) { return fract(sin(x * 78.233 + uS * 12.9898) * 43758.5453); }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${FILM_GLSL}
 vec2 path(float i, float t) {
   float a = 1. + floor(h(i + 1.) * 2.), bb = a + (uPk < .5 ? 1. : uPk < 1.5 ? 0. : 2.), w = 6.2832 / 22.;
   float ph = h(i + 3.) * 6.2832, ps = h(i + 5.) * 6.2832, rx = .34 + .12 * h(i + 7.), ry = .44 + .12 * h(i + 9.);
@@ -497,7 +494,7 @@ void main() {
   acc *= keep; tot *= keep;
   vec3 c = dot(uBg, vec3(.2126, .7152, .0722)) < .4 ? uBg + (1. - exp(-acc * 1.6)) : mix(uBg, (acc / max(tot, 1e-3)) * .95, 1. - exp(-tot * 1.3));
   c *= 1. - .25 * smoothstep(.45, .95, length(uv));
-  if (uGrain > 0.) c += (grain(gl_FragCoord.xy) + grain(gl_FragCoord.xy + vec2(37., 91.)) - 1.) * uGrain;
+  if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 let NG = null;
@@ -567,6 +564,7 @@ uniform vec2 uRes; uniform float uT, uS, uNf, uDen, uVy, uRot, uGrain; uniform v
 float h(float x) { return fract(sin(x * 78.233 + uS * 12.9898) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uS * 3.1) * 43758.5453); }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${FILM_GLSL}
 float ad(float a, float b) { return mod(a - b + 3.14159, 6.28318) - 3.14159; }
 void main() {
   vec2 uv = (gl_FragCoord.xy - .5 * uRes) / max(uRes.x * 1.25, uRes.y) - vec2(0., uVy);
@@ -586,7 +584,7 @@ void main() {
   if (light > .5) c = mix(c, uSk, st * .55 + dust * .3); else c += uSk * (st * .42 + dust * .4);
   c = mix(c, uDk, (1. - smoothstep(0., .3, r)) * .35 * (1. - light));   // 가운데 글 자리는 조금 더 차분하게
   c *= 1. - .2 * smoothstep(.5, 1., r);
-  if (uGrain > 0.) c += (grain(gl_FragCoord.xy) + grain(gl_FragCoord.xy + vec2(37., 91.)) - 1.) * uGrain;
+  if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 let TG = null;
@@ -651,6 +649,7 @@ function eclipseOf(seed) {
 const EC_GLSL = `precision highp float;
 uniform vec2 uRes; uniform float uT, uS, uR1, uOf, uDir, uC, uBl, uCy, uGrain; uniform vec3 uBg, uDk, uC0, uC1, uC2, uC3;
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${FILM_GLSL}
 vec3 ringCol(float u) { float p = fract(u) * 4., f = smoothstep(0., 1., fract(p)), i = floor(p);
   if (i < 1.) return mix(uC0, uC1, f); if (i < 2.) return mix(uC1, uC2, f); if (i < 3.) return mix(uC2, uC3, f); return mix(uC3, uC0, f); }
 void main() {
@@ -667,7 +666,7 @@ void main() {
   c = mix(c, rc, outer * inner * (light > .5 ? .85 : .95));
   vec3 dc = mix(uDk, uDk * (light > .5 ? 1. : 1.25) + rc * .05, smoothstep(R0, 0., length(uv - dv)));   // 안쪽 원 (가운데가 아주 살짝 밝게)
   c = mix(c, dc, (1. - inner) * outer);
-  if (uGrain > 0.) c += (grain(gl_FragCoord.xy) + grain(gl_FragCoord.xy + vec2(37., 91.)) - 1.) * uGrain;
+  if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 let EG = null;
@@ -736,6 +735,7 @@ float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uS * 3.17) * 43
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);
   return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${FILM_GLSL}
 void main() {
   vec2 uv = (gl_FragCoord.xy - .5 * uRes) / uRes.x;
   float ca = cos(uAng), sa = sin(uAng), t = uT * .06;
@@ -751,7 +751,7 @@ void main() {
   vec2 e = (uv - vec2(0., uCy)) / vec2(.36, .24 * uRes.y / uRes.x * .8);   // 가운데 글 자리는 선이 옅게
   band *= 1. - (1. - smoothstep(.7, 1.1, length(e))) * .8;
   vec3 c = light > .5 ? mix(uBg, lc, band * .9) : uBg + lc * band;
-  if (uGrain > 0.) c += (grain(gl_FragCoord.xy) + grain(gl_FragCoord.xy + vec2(37., 91.)) - 1.) * uGrain;
+  if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 let MG = null;
@@ -899,6 +899,7 @@ function plasmaOf(seed) {
 const PL_GLSL = `precision highp float;
 uniform vec2 uRes; uniform float uT, uS, uSc, uDi, uGl, uInk, uCy, uGrain; uniform vec3 uC0, uC1, uC2;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+${FILM_GLSL}
 float field(vec2 p, float t) {
   vec2 q = p + .75 * vec2(sin(p.y * .8 + t * .5 + uS), cos(p.x * .7 - t * .4 + uS * 1.3));   // 좌표를 휘게 → 물처럼
   vec2 cc = vec2(sin(t * .37 + uS) * .8, cos(t * .29 + uS * 2.));
@@ -915,7 +916,7 @@ void main() {
   c *= 1. - .18 * smoothstep(.45, 1.1, length(uv * vec2(1., uRes.x / uRes.y * 1.25)));   // 가장자리 살짝 깊게
   float soft = 1. - smoothstep(.2, 1.4, length((uv - vec2(0., uCy)) / vec2(.5, .32 * uRes.y / uRes.x / 1.25)));
   c = mix(c, uInk > .5 ? vec3(1.) : vec3(0.), soft * (uInk > .5 ? .34 : .22));   // 글 둘레: 넓고 옅게
-  if (uGrain > 0.) c += (hh(gl_FragCoord.xy + uS) - .5) * uGrain;
+  if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 let PLG = null;
@@ -1073,13 +1074,6 @@ function gbandOf(seed) {
   if (gbandCache.size > 60) gbandCache.delete(gbandCache.keys().next().value);
   gbandCache.set(seed, p); return p;
 }
-let GB_NOISE = null;
-function gbNoise() {   // 필름 노이즈 타일 (한 번만 만들어 깔아요)
-  if (GB_NOISE) return GB_NOISE;
-  const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), im = x.createImageData(160, 160), r = rng(4242);
-  for (let i = 0; i < im.data.length; i += 4) { const v = 128 + (r() - .5) * 120; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
-  x.putImageData(im, 0, 0); return (GB_NOISE = c);
-}
 function drawGband(cv, seed, t, grain) {
   const W = cv.width, H = cv.height, P = apP(gbandOf(seed), cv), C = GBAND_PAL[gbandPal(seed, cv.dataset.pal)], light = gbandLight(seed, cv.dataset.pal), x = cv.getContext('2d');
   const tall = H / W > 1.6, hy = H * P.hz - (tall ? .08 * W : 0), top = hy / H, bot = 1 - top, cw = W / P.n, ph = P.ph + P.dir * t / 12 * Math.PI * 2;
@@ -1093,7 +1087,7 @@ function drawGband(cv, seed, t, grain) {
   rad.addColorStop(0, `rgba(${d},${light ? .55 : tall ? .6 : .5})`); rad.addColorStop(.6, `rgba(${d},${tall ? .32 : .22})`); rad.addColorStop(1, `rgba(${d},0)`);
   x.save(); x.translate(W / 2, cy); x.scale(1, tall ? 1.05 : .6); x.translate(-W / 2, -cy); x.fillStyle = rad; x.fillRect(-W, -H, W * 3, H * 3); x.restore();
   if (!light) { const b = x.createLinearGradient(0, H * .8, 0, H); b.addColorStop(0, `rgba(${d},0)`); b.addColorStop(.55, `rgba(${d},.32)`); b.addColorStop(1, `rgba(${d},.4)`); x.fillStyle = b; x.fillRect(0, H * .8, W, H * .2); }   // 날짜 자리: 밝은 끝 색을 살짝 눌러요
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 미니멀 큐브 (11-26 111차, 앤드류 레퍼런스(바닥 위 큐브 하나)의 느낌만 · 3D 라이브러리 없이 꼭짓점 8개를 직접 투영해 새로 작성). 빈 스튜디오 벽 · 바닥 위에
 // 단색 큐브 하나, 벽엔 바닥선 근처 빛 번짐, 바닥엔 부드러운 그림자. 큐브는 아래 1/3에 작게, 가운데 ~ 오른쪽(날짜가 왼쪽 아래라서, 가운데면 조금 위), 글은 벽 위라 박스 없이.
@@ -1146,7 +1140,7 @@ function drawCube(cv, seed, t, grain) {
       x.fillStyle = css(mix([0, 0, 0], cube, .45 + .55 * Math.max(0, dot(q.rn, Ld)))); x.beginPath(); q.ix.forEach((i, j) => j ? x.lineTo(Pp[i][0], Pp[i][1]) : x.moveTo(Pp[i][0], Pp[i][1])); x.closePath(); x.fill();
       x.strokeStyle = x.fillStyle; x.lineWidth = Math.max(.5, W / 700); x.stroke();   // 면 사이 틈 메우기
     });
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 큐브 컴포지션 (11-26 113차, 앤드류 레퍼런스(격자 상자 구성)의 원리만 · 코드는 새로 작성). 격자를 크고 작은 상자로 빈틈없이 채우고 붙은 상자끼리 색이 안 겹치게,
 // 상자마다 비스듬한 입체(두께는 글 자리 쪽으로), 그리는 방식 4가지(세 면 입체 · 선 입체 · 앞면+선 · 옆 두 면 같은 색). 글 둘레는 박스 없이 가운데 타원에서 서서히
@@ -1204,7 +1198,7 @@ function drawCcomp(cv, seed, t, grain) {
     else if (q.st === 2) { poly(B, c1); ties(F, B, ln); poly(F, c0); }
     else { poly(SX, c1); poly(SY, c1); x.strokeStyle = ln; x.lineWidth = lw; x.beginPath(); x.moveTo(F[cn][0], F[cn][1]); x.lineTo(B[cn][0], B[cn][1]); x.stroke(); poly(F, c0); }
   }
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 블록 모더니즘 (11-26 114차, 앤드류 레퍼런스(3차원 격자 박스)의 원리만 · 3D 라이브러리 없이 꼭짓점 투영으로 새로 작성). 3차원 격자 위 판 · 기둥 모양 박스가
 // 겹겹이 카드를 꽉 채우고, 박스마다 한 색의 어둡고 밝은 톤으로 면을 칠하고 면 안은 그라데이션, 입자 질감(앤드류 T3: 적당히). 글 뒤엔 아무것도 없이 카드 전체의
@@ -1274,7 +1268,7 @@ function drawBmod(cv, seed, t, grain) {
       x.beginPath(); pts.forEach(([a, c], j) => j ? x.lineTo(a, c) : x.moveTo(a, c)); x.closePath(); x.fillStyle = gr; x.fill(); x.strokeStyle = gr; x.lineWidth = lw; x.stroke();   // 면 사이 틈 메우기
     }
   });
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 웨이브 인터퍼런스 (116차): 가로 물결 · 세로 물결을 겹친 간섭무늬. 레퍼런스의 원리만 · 식과 코드는 새로 작성.
 // 가로 값은 x만, 세로 값은 y만의 함수라서 줄 · 칸마다 한 번씩만 계산해요(빠름). 결 4가지: 0 차분한 파도 · 1 전기장 · 2 코스모스 · 3 네온 웨이브
@@ -1348,7 +1342,7 @@ function drawWint(cv, seed, t, grain) {
   }
   g.putImageData(im, 0, 0);
   const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wintCv, 0, 0, W, H);
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 스펙트럼 커브 (117차): 모서리에서 활처럼 휘어 퍼지는 매끈한 색띠. 레퍼런스 첫 화면의 원리만 · 식과 코드는 새로 작성.
 // 색 = 가로 위치 × 세로 위치(곱) → 모서리 둘레로 휜 띠. 매끈한 값이라 낮은 해상도로 그리고 부드럽게 늘려요(빠름)
@@ -1389,7 +1383,7 @@ function drawSpec(cv, seed, t, grain) {
   }
   g.putImageData(im, 0, 0);
   const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(specCv, 0, 0, W, H);
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 3D 시티 (118차): 높낮이가 다른 네모 빌딩 숲을 위에서 비스듬히 내려다봐요. 레퍼런스의 원리만 · 3D 라이브러리 없이 꼭짓점 투영으로 새로 작성.
 // 윗면은 가장 밝고 아래로 갈수록 안개(바탕색)에 묻혀요. 셔플마다 가까이 크게 / 넓게가 섞여요. 앞뒤는 겹치는 쌍만 떨어진 축 평면으로 정해요(튐 없음)
@@ -1464,7 +1458,7 @@ function drawCity(cv, seed, t, grain) {
     }
   }
   const dg = x.createRadialGradient(0, H, 0, 0, H, W * .55); dg.addColorStop(0, css(fog, .55)); dg.addColorStop(1, css(fog, 0)); x.fillStyle = dg; x.fillRect(0, 0, W, H);   // 날짜 자리는 안개 조금 더
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 컬러 블롭 (120차): 격자 위 무작위 값을 부드럽게 이은 얼룩이 색 바퀴를 돌며 색띠가 생겨요(열화상 느낌). 레퍼런스의 원리만 · 식과 코드는 새로 작성.
 // 모션: 아주 느린 흐름(30초에 한 칸) + 덩어리마다 다른 때에 부풀었다 가라앉는 펌핑(7초). 매끈해서 낮은 해상도로 그리고 부드럽게 늘려요
@@ -1504,7 +1498,7 @@ function drawBlob(cv, seed, t, grain) {
   }
   g.putImageData(im, 0, 0);
   const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; x.drawImage(blobCv, 0, 0, W, H);
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 웨이브 렌즈 (122차): 가로줄들이 원 밖에서는 물결로 흐르고, 원 안에 들어오면 팽팽한 직선으로 펴져요(밖은 변화 · 안은 질서). 레퍼런스의 원리만 · 식과 코드는 새로 작성.
 // 셔플 = 물결 스타일 6(잔잔 · 큰 물결 · 거친 노이즈 · 리플 · 소용돌이 · 촘촘) × 선 종류 4(실선 · 대시 · 점선 · 글로우) × 줄 개수 · 원 크기(지름 = 카드 폭 74~90%).
@@ -1572,7 +1566,7 @@ function drawLens(cv, seed, t, grain) {
   x.beginPath(); x.arc(CX, CY, R, 0, 6.283);
   if (!light) { x.globalAlpha = .15; x.lineWidth = 9 * s; x.stroke(); x.globalAlpha = .3; x.lineWidth = 4 * s; x.stroke(); x.globalAlpha = .9; x.lineWidth = 1.6 * s; }
   x.stroke(); x.globalAlpha = 1;
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 컬러 필드 (123차): 크고 작은 직사각형(1~4칸)이 빈틈없이 맞물려 카드를 채우고, 블록마다 두 색이 다른 방향으로 그라데이션(가끔 스트라이프 · 방사형). 레퍼런스의 원리만 · 식과 코드는 새로 작성.
 // 앤드류(시안 v4): 글 뒤를 가리거나 따로 칠하는 것 없이 카드 전체가 한 규칙 · 채도는 쨍하게, 너무 밝은 색만 한 단계 진하게(밝은 묶음은 어두운 색만 옅게) · 글자엔 아주 옅은 그림자(app.css .fsh)
@@ -1618,7 +1612,7 @@ function drawField(cv, seed, t, grain) {
     else { g.addColorStop(0, CA); g.addColorStop(1, CB); }
     x.fillStyle = g; x.fillRect(bx, by, bw + 1, bh + 1);
   }
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 리퀴드 (124차): 그라데이션 원(일부 길쭉하게)을 흩뿌린 그림을 노이즈로 크게 휘게 해서 녹아 엉긴 광택 액체 덩어리로. 레퍼런스의 원리만 · p5 · 셰이더 없이 새로 작성.
 // 글 뒤를 가리지 않고 너무 밝은 색만 한 단계 진하게 + 글자에 옅은 그림자(컬러 필드와 같은 .fsh). 모션 = 휘는 흐름이 아주 천천히(20초) · 원들도 조금씩 떠다녀요
@@ -1679,7 +1673,7 @@ function drawLiquid(cv, seed, t, grain) {
   }
   og.putImageData(im, 0, 0);
   const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; x.drawImage(lqOut, 0, 0, W, H);
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 플로팅 셰이프 (125차): 3D 도형 8종(각진 6종은 면마다 다른 색 · 구 · 도넛은 광택)이 공간에 떠 있어요. 레퍼런스의 원리만 · 3D 라이브러리 없이 꼭짓점 투영으로 새로 작성.
 // 셔플 = 배치 4(무작위 구름 · 구 · 스파이럴 · 고리) · 도형 비율 · 개수 · 색. 모션 = 무리 전체가 40초에 한 바퀴(위아래로 살짝 기울며) + 도형마다 자전 + 제자리 둘레를 작게 맴돌기
@@ -1765,7 +1759,7 @@ function drawFloat(cv, seed, t, grain) {
     if (f.sph) { const g = x.createRadialGradient(f.p[0] - f.rad * .35, f.p[1] - f.rad * .4, f.rad * .05, f.p[0], f.p[1], f.rad); g.addColorStop(0, rgb(f.c0)); g.addColorStop(.55, rgb(f.c1)); g.addColorStop(1, rgb(f.c2)); x.fillStyle = g; x.beginPath(); x.arc(f.p[0], f.p[1], f.rad, 0, 6.283); x.fill(); continue; }
     const cs = rgb(f.col); x.fillStyle = cs; x.strokeStyle = cs; x.beginPath(); for (let k = 0; k < f.pts.length; k++) k ? x.lineTo(f.pts[k][0], f.pts[k][1]) : x.moveTo(f.pts[k][0], f.pts[k][1]); x.closePath(); x.fill(); x.stroke();
   }
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 클라우드 텍스처 (126차): 여러 크기의 노이즈를 겹친 구름 질감 · 큰 얼룩 가장자리에 잔결이 살아 있어요. 레퍼런스의 원리만 · 식과 코드는 새로 작성.
 // 셔플 = 얼룩 크기 · 결 거칠기 · 대비 · 휘는 정도 · 색. 비슷한 색 4단계(깊음 → 밝음)로만 칠해요. 노이즈 두 겹은 셔플할 때 한 번만 만들고(여백 포함),
@@ -1813,7 +1807,7 @@ function drawCloud(cv, seed, t, grain) {
   }
   og.putImageData(im, 0, 0);
   const x = cv.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; x.drawImage(clOut, 0, 0, W, H);
-  if (grain) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = grain; x.fillStyle = x.createPattern(gbNoise(), 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+  if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 도트 웨이브 (127차): 촘촘한 점 격자 전체가 물결로 휘고, 색은 5~6색 띠로 이어져요(점 사이로 바탕이 비쳐 질감). 레퍼런스의 원리만 · 식과 코드는 새로 작성.
 // 셔플 = 점 크기 · 촘촘함 · 휘는 방식 4(세로 물결 · 가로 물결 · 흐름 · 동심원) · 색 방향 4(가로 · 세로 · 대각 · 방사) · 가끔 사각 · 육각 점 · 세 번에 한 번쯤 큰 도트(가로 12~16칸 · 틈 얇게 · 네모 위주 · 물결 얕게)
@@ -2413,14 +2407,12 @@ function drawGshape(cv, seed, t) {
   const gr = cv.dataset.gr; if (gr && gr !== '0') grainOver(x, W, H, .045 * (+gr || 1));
   x.restore();
 }
-let gsNoise = null;
-function grainOver(x, W, H, a, op = 'overlay') {   // 노이즈 칩: 약 · 중 · 강 (기본 끔)
-  if (!gsNoise) { gsNoise = document.createElement('canvas'); gsNoise.width = gsNoise.height = 256; const g = gsNoise.getContext('2d'), d = g.createImageData(256, 256), r = rng(77); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
-  x.globalAlpha = a; x.globalCompositeOperation = op; x.fillStyle = x.createPattern(gsNoise, 'repeat'); x.fillRect(0, 0, W, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+function grainOver(x, W, H, a) {   // 노이즈 칩: 약 · 중 · 강 (기본 끔). 208차: 필름 알갱이 타일 (soft-light, 자리가 바뀌어요)
+  filmFill(x, W, H, a * 2.2);
 }
 // 161-2차 (12-03 앤드류): 아트 노이즈 칩 = 끔 · 약(템플릿 원래) · 중(2배) · 강(3배). 값이 없으면 원래대로 (예전 카드)
 // 176-1차: 자체 노이즈가 없던 아트 9개도 노이즈 칩이 먹게 (그린 뒤 위에 한 겹)
-const grAfter = (cv, r, dark) => { const k = +cv.dataset.gr || 0; if (k && !(r instanceof Promise)) { const x = cv.getContext('2d'); if (x) grainOver(x, cv.width, cv.height, dark ? .045 * k : .07 * k, dark ? 'screen' : 'overlay'); } return r; };   // dark: 어두운 바탕은 overlay가 안 보여서 screen
+const grAfter = (cv, r, dark) => { const k = +cv.dataset.gr || 0; if (k && !(r instanceof Promise)) { const x = cv.getContext('2d'); if (x) grainOver(x, cv.width, cv.height, dark ? .06 * k : .07 * k); } return r; };   // dark: 어두운 바탕은 overlay가 안 보여서 screen
 const grK = cv => { const g = cv.dataset.gr; return g === '0' ? 0 : g === '2' ? 2 : g === '3' ? 3 : 1; };
 // 168차: 아트 모션 성능 측정 (정보 박스 길게 누르면 표시 · 출시 전 삭제)
 export const PERF = { code: '', ms: 0, fps: 0, w: 0, h: 0 };

@@ -7,6 +7,7 @@
 import { esc, htmlOf, soft, shape, rng } from '../../js/formats.js';
 import { addFilter, srcOf } from '../../js/filters.js';
 import { ic } from '../../js/icons.js';
+import { FILM_GLSL } from '../../js/filmgrain.js';
 
 const W = 1080, H = 1350;
 const U = f => new URL(f, import.meta.url).href;
@@ -64,6 +65,7 @@ const firstSeed = () => { for (;;) { const s = Math.floor(Math.random() * 1e9); 
 const VS = 'attribute vec2 p, t, q; uniform vec2 S; varying vec2 vt, vq; void main(){ vt = t; vq = q; gl_Position = vec4(p.x / S.x * 2. - 1., 1. - p.y / S.y * 2., 0., 1.); }';
 const FS = `precision highp float;
 uniform sampler2D T; uniform vec2 R, K; uniform float pass, sat, con, hal, grain, vig, fade, bw, mode, seed;
+${FILM_GLSL}
 uniform vec3 gain, lift, sh, hi, halc; varying vec2 vt, vq;
 float L(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + seed) * 43758.5453); }
@@ -90,7 +92,7 @@ void main(){
   if (mode == 2.) c = 1. - (1. - c) * (1. - vec3(1., .42, .12) * .55 * smoothstep(.55, 0., vq.x + (vq.y - .35) * .35));   // 빛 샘
   if (mode == 1.) c *= .9 + .1 * sin(vq.y * R.y * 1.6);   // 주사선
   c *= 1. - vig * pow(r, 2.2);
-  c += (h(floor(vq * R)) - .5) * grain * (1.2 - abs(l - .5));
+  c = filmG(c, vq * R, seed, grain * 2.);   // 208차: 필름 알갱이 (포스터는 정지 그림이라 seed로)
   float e = min(min(vq.x, 1. - vq.x) * R.x, min(vq.y, 1. - vq.y) * R.y), al = clamp(e / 1.4, 0., 1.);   // 가장자리 부드럽게 (계단 없이)
   gl_FragColor = vec4(clamp(c, 0., 1.) * al, al);
 }`;

@@ -1,3 +1,4 @@
+import { FILM_GLSL } from './filmgrain.js';   // 208차
 // 사진 필터 (기본 포맷의 내 사진 · 영상 장): 그래픽 칩(WebGL)으로 사진에 걸어요. 결과는 사진 한 장(JPEG)으로 만들어 두고 배경 그림으로 써요
 // (그래서 끌어서 위치 맞추기 · 긴 장 · 저장 이미지가 내 사진 배경과 똑같이 움직여요). 영상에도 같은 셰이더를 쓸 거예요
 import { url as photoUrl } from './photos.js';
@@ -23,7 +24,8 @@ const GRS = [0, .08, .13, .19];   // 11-04: 한 칸씩 낮춤
 export const GRAPHIC = new Set(['dot', 'pixel', 'halftone', 'duo', 'sketch']);   // 점이 굵어 글 뒤를 조금 더 받쳐 줘요
 
 const FS = `precision highp float;
-uniform sampler2D T; uniform vec2 R; uniform int M, LD; uniform float K, LO, HI, GR; varying vec2 v;
+uniform sampler2D T; uniform vec2 R; uniform int M, LD; uniform float K, LO, HI, GR, TS; varying vec2 v;
+${FILM_GLSL}
 float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 float h12(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 tex(vec2 u){ return texture2D(T, clamp(u, 0., 1.)).rgb; }
@@ -32,7 +34,7 @@ vec3 sat(vec3 c, float s){ return mix(vec3(lum(c)), c, s); }
 vec3 split(vec3 c, vec3 sh, vec3 hi, float k){ float l = lum(c); return c + k * (mix(sh, hi, smoothstep(.2, .8, l)) - .5) * .5; }
 float lev(float l){ return clamp((l - LO) / max(HI - LO, .05), 0., 1.); }   // 사진의 밝기 범위를 0~1로 (안개 사진도 또렷하게)
 vec3 curve(vec3 c, float k){ return mix(c, c * c * (3. - 2. * c), k); }
-float gr2(vec2 p){ vec2 q = floor(p / 2.); return h12(q) + h12(q + 17.) - 1.; }   // 굵은 입자 (노이즈)
+float gr2(vec2 p){ return fgmS(p * .8, floor(TS * 5.)) * 1.3; }   // 208차: 둥근 필름 알갱이 (네모 점 대신)
 vec3 blur(vec2 u, float r){ vec3 a = vec3(0.); float w = 0.; for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { vec2 o = vec2(float(i), float(j)); float k = exp(-dot(o,o)/10.); a += tex(u + o * r / R) * k; w += k; } return a / w; }
 void main(){
   vec2 u = v, px = u * R; vec3 c = tex(u); float l = lum(c), g = h12(px) - .5;
@@ -55,7 +57,7 @@ void main(){
     float ed = length(vec2(tr + 2. * ri + br - tl - 2. * le - bl, bl + 2. * b + br - tl - 2. * t - tr)); c = vec3(.96, .94, .9) * (1. - smoothstep(.08, .4, ed) * .85) - (1. - lev(l)) * .14; c += g * .03; }
   else if (M == 18) { vec3 a = vec3(0.); for (int i = -12; i <= 12; i++) a += tex(u + vec2(float(i) * 2.2 * K / R.x, 0.)); c = a / 25.; }
   else if (M == 19) { vec3 a = vec3(0.); vec2 q = u - .5; for (int i = 0; i < 24; i++) a += tex(.5 + q * (1. - float(i) * .009)); c = a / 24.; }
-  if (GR > 0.) c += gr2(px) * GR * (1. - .4 * smoothstep(.15, .9, lum(c)));   // 노이즈 (팔레트 탭, 3단계)
+  if (GR > 0.) c = filmG(c, px, TS, GR * 2.5);   // 노이즈 (팔레트 탭, 3단계) · 208차: 필름 알갱이 (중간톤에 스며들게)
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
@@ -73,7 +75,7 @@ function gl() {
     g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); g.useProgram(pr);
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
     const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
-    const u = {}; ['T', 'R', 'M', 'LD', 'K', 'LO', 'HI', 'GR'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
+    const u = {}; ['T', 'R', 'M', 'LD', 'K', 'LO', 'HI', 'GR', 'TS'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
     const tx = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tx);
     [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach(k => g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE));
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
@@ -115,7 +117,7 @@ export function apply(src, f, grain, lo = 0, hi = 1, ctx) {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   g.viewport(0, 0, w, h);
   g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
-  g.uniform1i(u.T, 0); g.uniform2f(u.R, w, h); g.uniform1i(u.M, f.m); g.uniform1i(u.LD, f.d | 0); g.uniform1f(u.K, Math.max(1, Math.min(w, h) / 400)); g.uniform1f(u.LO, lo); g.uniform1f(u.HI, hi); g.uniform1f(u.GR, GRS[grain === true ? 1 : grain | 0] || 0);
+  g.uniform1i(u.T, 0); g.uniform2f(u.R, w, h); g.uniform1i(u.M, f.m); g.uniform1i(u.LD, f.d | 0); g.uniform1f(u.K, Math.max(1, Math.min(w, h) / 400)); g.uniform1f(u.LO, lo); g.uniform1f(u.HI, hi); g.uniform1f(u.TS, performance.now() / 1000 % 1000); g.uniform1f(u.GR, GRS[grain === true ? 1 : grain | 0] || 0);
   g.drawArrays(g.TRIANGLES, 0, 3);
   return cv;
 }
