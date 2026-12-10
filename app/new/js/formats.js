@@ -1,5 +1,5 @@
 // 포맷 = 데이터 + 그리기. 카드는 가로 1080 기준으로 디자인하고 cqw 단위로 그려서, 화면 크기와 저장 이미지가 같은 모양이에요
-import { G12, find as findBg, dimCss, drawCode, glyphLight, glyphLetters, slitLum, swirlLight, neonLight, tunnelLight, smearLight, eclipseLight, meshLight, pixelLight, retroLight, gbandLight, cubeLight, ccompLight, bmodLight, wintLight, specLight, cityLight, blobLight, lensLight, fieldLight, liquidLight, floatLight, cloudLight, dotwLight, swarmLight, foldLight, crainLight, orbLight, valleyLight, plasmaLight, fractalLight } from './bg.js';
+import { find as findBg, dimCss, drawCode, glyphLight, glyphLetters, slitLum, swirlLight, neonLight, tunnelLight, smearLight, eclipseLight, meshLight, pixelLight, retroLight, gbandLight, cubeLight, ccompLight, bmodLight, wintLight, specLight, cityLight, blobLight, lensLight, fieldLight, liquidLight, floatLight, cloudLight, dotwLight, swarmLight, foldLight, crainLight, orbLight, valleyLight, plasmaLight, fractalLight } from './bg.js';
 import { bgUrl, keyOf, fidOf, grainLv, GRAPHIC } from './filters.js';
 import { rangeAt } from './rich.js';
 import { hydrate } from './stickers.js';
@@ -308,7 +308,7 @@ export const LABEL = { filmroll: '이펙트 · 필름 롤', skybloom: '이펙트
 export function blank(fmt, date) {
   const d = FORMATS[fmt];
   if (d?.blank) return { fmt, date, place: '', ...d.blank() };
-  return { fmt, date, place: '', pages: [''], bg: { id: (g => g[Math.floor(Math.random() * g.length)]?.id || 'g1')(G12()), dim: 'dark', seed: newSeed() }, align: { h: 'l', v: 'm' }, datePos: 'none', font: 'serif', size: 'm' };
+  return { fmt, date, place: '', pages: [''], bg: { id: 'g1', dim: 'dark', seed: newSeed() }, align: { h: 'l', v: 'm' }, datePos: 'none', font: 'serif', size: 'm' };
 }
 export const sampleCard = (fmt, date) => ({ ...blank(fmt, date), ...structuredClone(FORMATS[fmt]?.sample || {}), ...(fmt !== 'text' ? { showDate: false } : {}), sample: true });   // 템플릿 예시엔 날짜 없음 (앤드류 11-20)
 
