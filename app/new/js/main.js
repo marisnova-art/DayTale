@@ -1976,15 +1976,21 @@ function viewTpl() {
       l = l.filter(t => T.hit(t, q));
       // 80차: 칩 결과 위에 제목 (이름 · 개수)
       const nm = f.startsWith('s:') ? ({ new: '새로 나온', pop: '인기', mine: '자주 쓴' }[f.slice(2)] || '') : (chips.find(x => x[0] === f)?.[1] || f);
-      body.innerHTML = l.length ? `<div class="tsec"><b>${esc(nm)}${SHOW_N ? ` · ${l.length}` : ''}</b></div><div class="tg2 solo" data-more="sel"></div>`
-        : `<div class="tempty"><span class="i">${f === 'fav' && !q ? HEART : ic('search')}</span><b>${f === 'fav' && !q ? '하트 누른 템플릿이 여기 모여요' : '맞는 템플릿이 없어요'}</b></div>`;
+      const bk = `<div class="tsec tbk" data-a="tback" role="button" aria-label="뒤로"><b>${ic('back')}${esc(nm)}${SHOW_N ? ` · ${l.length}` : ''}</b></div>`;   // 215차 (앤드류 12-10): 칩으로 들어가면 제목 앞 뒤로 (누르면 '전체')
+      body.innerHTML = l.length ? `${bk}<div class="tg2 solo" data-more="sel"></div>`
+        : `${f === '홈' ? '' : bk}<div class="tempty"><span class="i">${f === 'fav' && !q ? HEART : ic('search')}</span><b>${f === 'fav' && !q ? '하트 누른 템플릿이 여기 모여요' : '맞는 템플릿이 없어요'}</b></div>`;
       $$('.tt', body).forEach(b => tq.observe(b)); more($('[data-more=sel]', body), l);
     }
   };
   // 칩을 누르면 목록만 바뀌고, 칩이 맨 위에 붙는 자리로 가요 ('전체'는 이미 아래에 있을 때만)
-  const setF = f => { tstate.f = f; paint(); const st = $('.tstk'), y = $('.tlist').getBoundingClientRect().top + scrollY - st.offsetHeight - (parseFloat(getComputedStyle(st).top) || 0); if (f !== '홈' || scrollY > y) { hdHold = performance.now() + 900; document.documentElement.classList.remove('hd'); window.scrollTo({ top: y, behavior: 'smooth' }); } };   // 스스로 내려갈 땐 칩을 숨기지 않아요
+  const setF0 = f => { tstate.f = f; paint(); const st = $('.tstk'), y = $('.tlist').getBoundingClientRect().top + scrollY - st.offsetHeight - (parseFloat(getComputedStyle(st).top) || 0); if (f !== '홈' || scrollY > y) { hdHold = performance.now() + 900; document.documentElement.classList.remove('hd'); window.scrollTo({ top: y, behavior: 'smooth' }); } };   // 스스로 내려갈 땐 칩을 숨기지 않아요
+  const setF = f => { if (tstate.f === '홈' && f !== '홈') { tstate.hy = scrollY; history.pushState({ tf: 1 }, ''); } else if (f === '홈' && tstate.f !== '홈' && history.state?.tf) return history.back(); setF0(f); };
+  const myHash = location.hash, onPop = () => { if (location.hash !== myHash || tstate.f === '홈' || history.state?.tf || !document.querySelector('.tbody .tsec.tbk')) return;   // 주소(#)가 바뀌는 이동도 popstate가 와요   // 소개에서 돌아올 때(아직 소개 화면)는 그대로
+    tstate.f = '홈'; paint(); requestAnimationFrame(() => window.scrollTo(0, tstate.hy || 0)); };
+  addEventListener('popstate', onPop);
   $('.tch').onclick = e => { const b = e.target.closest('[data-c]'); if (b) setF(b.dataset.c); };
   $('.tbody').onclick = e => {
+    if (e.target.closest('[data-a=tback]')) return setF('홈');
     const k = e.target.closest('.wq [data-k]')?.dataset.k;
     if (k === 'color') { writeIntent = { color: true }; primeKb(); return go('#/write/text'); }
     if (k === 'photo') { picker.value = ''; return picker.click(); }
@@ -2010,7 +2016,7 @@ function viewTpl() {
   const tick = now => { anim = requestAnimationFrame(tick); if (still) return; const h = $('.thero'); if (!h || h.getBoundingClientRect().bottom < 0) return; $$('canvas.bgc', h).forEach(cv => cv.width && drawCode(cv, +cv.dataset.seed, +cv.dataset.shift || 0, (now - t0) / 1000 + .01)); };
   anim = requestAnimationFrame(tick);
   const live = liveMid(() => $$('.tbody .tt'), { video: false });   // 60: 견본 칸도 가운데 하나만 움직여요
-  cleanup = () => { tq.disconnect(); moreIO?.disconnect(); clearInterval(timer); cancelAnimationFrame(anim); live(); stopMood(); removeEventListener('scroll', keep); };
+  cleanup = () => { removeEventListener('popstate', onPop); tq.disconnect(); moreIO?.disconnect(); clearInterval(timer); cancelAnimationFrame(anim); live(); stopMood(); removeEventListener('scroll', keep); };
 }
 
 // 템플릿 소개: 큰 미리보기(아트는 흐르는 빛이 움직여요). 옆으로 넘기면 같은 템플릿의 다른 예시, X 왼쪽에 '예시 1/3'
@@ -2069,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '214', BUILD_TAG = '12-10 214차';
+const BUILD = '215', BUILD_TAG = '12-10 215차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
