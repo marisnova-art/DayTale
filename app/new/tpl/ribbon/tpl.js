@@ -55,12 +55,12 @@ let G = null, GEN = 0;
 const VS = `attribute vec3 aP; attribute vec2 aU; attribute float aN; varying vec2 vU; varying float vN; void main(){ gl_Position = vec4(aP, 1.); vU = aU; vN = aN; }`;
 const FS = `precision highp float; uniform sampler2D T; uniform vec2 TS; uniform float UW, FL, GLn, GN; uniform vec3 GC[7]; varying vec2 vU; varying float vN;
 void main(){
-  bool fr = gl_FrontFacing; if (FL > .5) fr = !fr;
+  bool fr = vN > 0.; if (FL > .5) fr = !fr;   // 글은 늘 리본 바깥 면에
   vec3 c;
   if (fr) { float s = mod(vU.x, UW), row = floor(s / ${ROWW}.), x = s - row * ${ROWW}.; c = texture2D(T, vec2(x / TS.x, (row * ${RH}. + clamp(vU.y, .01, .99) * ${RH}.) / TS.y)).rgb; }
   else { float t = fract(vU.x / GLn) * (GN - 1.), id = floor(t), f = smoothstep(0., 1., t - id); c = GC[0];
     for (int i = 0; i < 6; i++) { if (float(i) == id) c = mix(GC[i], GC[i + 1], f); } }
-  c *= 1. - clamp((.55 - vN) * .5, 0., .26);   // 가장자리로 돌아갈수록 살짝 어둡게
+  c *= 1. - clamp((.55 - abs(vN)) * .5, 0., .26);   // 가장자리로 돌아갈수록 살짝 어둡게
   gl_FragColor = vec4(c, 1.);
 }`;
 function gl() {
@@ -109,7 +109,7 @@ function mesh(W, H, S, t, size) {
     if (S.shape === 3) rr *= .45 + .75 * f;
     const [sp, pp] = lag(f), bounce = live ? Math.exp(-7 * pp) * Math.sin(pp * 20) : 0, a = th + sp;
     const sway = live ? W * f * f * (.022 * Math.exp(-5 * pp) * Math.sin(pp * 16 - f * 3) + .006 * Math.sin(t * .9 - f * 4)) : 0;
-    const X0 = rr * Math.cos(a) + sway, Z0 = rr * Math.sin(a), Yc = (Math.pow(f, 1.35) * 1.05 - .52) * Ht * (1 + .04 * bounce * f), nz = Math.abs(Math.sin(a));
+    const X0 = rr * Math.cos(a) + sway, Z0 = rr * Math.sin(a), Yc = (Math.pow(f, 1.35) * 1.05 - .52) * Ht * (1 + .04 * bounce * f), nz = Math.sin(a);   // 바깥 면이 보이면 +, 안쪽 면이 보이면 −
     for (let e = 0; e < 2; e++) {
       const Y = Yc + (e - .5) * bw; let X = X0, Y2 = Y * cosX - Z0 * sinX; const Z2 = Y * sinX + Z0 * cosX;
       const X3 = X * cs - Y2 * sn; Y2 = X * sn + Y2 * cs; X = X3;
@@ -119,7 +119,7 @@ function mesh(W, H, S, t, size) {
     }
     out[i * 12 + 3] = out[i * 12 + 9] = arc;   // 길이 (화면 px) → 아래에서 글 텍스처 px로
   }
-  for (let i = 0; i <= N; i++) { const u = out[i * 12 + 3] * k + 4000; out[i * 12 + 3] = out[i * 12 + 9] = u; }   // 길이 → 글 텍스처 px
+  for (let i = 0; i <= N; i++) { const u = (arc - out[i * 12 + 3]) * k + 4000; out[i * 12 + 3] = out[i * 12 + 9] = u; }   // 바깥 면에서 글이 왼→오로 읽히게 길이를 뒤집어요
   return { v: out, n: (N + 1) * 2, glen: 1400 * k * (W / 1000) };
 }
 
