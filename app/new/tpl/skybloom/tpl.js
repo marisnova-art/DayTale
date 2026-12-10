@@ -56,40 +56,44 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 float lm(vec3 c){return dot(c,vec3(.299,.587,.114));}
 vec3 hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
 vec3 bp(vec3 x,float a){return x*smoothstep(a,a+.3,lm(x));}
+vec3 bl(sampler2D S,vec2 u,float k){vec3 a=texture2D(S,u).rgb*.36;a+=(texture2D(S,u+vec2(k,0.)).rgb+texture2D(S,u-vec2(k,0.)).rgb+texture2D(S,u+vec2(0.,k)).rgb+texture2D(S,u-vec2(0.,k)).rgb)*.16;return a;}
+float fg(vec2 p,float sd){vec2 o=vec2(h2(vec2(sd,1.3)),h2(vec2(sd,7.1)))*500.;return (n2((p+o)/1.15)*.5+n2((p+o*1.7)/2.1)*.32+n2((p-o)/3.6)*.18-.5)*2.4;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
   vec2 u=vu;float t=TM;float ar=R.x/R.y;
   vec2 q=u+vec2(sin(u.y*9.+t*.5),cos(u.x*8.+t*.42))*.0018;
-  vec3 c=texture2D(T,q).rgb,b=texture2D(B1,q).rgb,bb=texture2D(B2,q).rgb;
+  float dsd=floor(t*5.);vec2 pp=u*R;vec2 dj=vec2(h2(floor(pp/1.25)+dsd*.37),h2(floor(pp/1.25)+dsd*.37+19.1))-.5;
+  vec3 c=texture2D(T,q+dj*GR*1.2/R).rgb,b=bl(B1,q,1./64.),bb=bl(B2,q,1./32.);
   c*=vec3(1.+TP*.25,1.,1.-TP*.25);
   float L=lm(c),Lb=lm(b);vec3 hv=hsv(c);
-  float blu=clamp((c.b-max(c.r,c.g))*2.2,0.,1.);
+  vec2 d=u-SUN;vec2 da=d;da.x*=ar;float dl=length(da);
+  float lw=clamp(lm(bp(bb,BT-.15))*2.2+exp(-dl*3.2)*.8,0.,1.);
+  float blu=clamp((c.b-max(c.r,c.g))*2.2,0.,1.),blb=clamp((b.b-max(b.r,b.g))*2.2,0.,1.);
   float hs=1.-smoothstep(.055,.215,abs(hv.x-.605));
-  float skB=clamp(blu*.75+hs*hv.y*.8,0.,1.)*smoothstep(.1,.5,L+.16);
+  float skB=clamp(mix(blu,blb,.5)*.75+hs*hv.y*.8,0.,1.)*smoothstep(.1,.5,L+.16);
   float smo=1.-smoothstep(.04,.16,length(c-b));
   float up=1.-smoothstep(.3,.72,u.y);
   float skP=smo*up*smoothstep(.22,.55,Lb);
   float grn=clamp((c.g-max(c.r,c.b))*2.2,0.,1.);float hl=1.-smoothstep(.045,.2,abs(hv.x-.265));
   float lf=clamp(grn*.85+hl*hv.y*.55,0.,1.);
-  float sk=clamp(max(skB,skP*.9)*(1.-lf*.8),0.,1.);
+  float sk=smoothstep(.05,.75,clamp(max(skB,skP*.9)*(1.-lf*.8),0.,1.));
   vec3 sg=mix(SKT,SKB,smoothstep(0.,1.,pow(clamp(u.y*1.25,0.,1.),.82)));
-  float sl=clamp(L*1.15+.12,0.,1.6);vec3 sc=sg*sl;sc=mix(sc,sc*sc*1.5,.35);
-  sc=mix(sc,mix(vec3(L),LC*L*1.05,.6),smoothstep(max(BT,.72),1.02,L));
+  float Ls=L*mix(1.,clamp(L*1.35,0.,1.2),.4*SKY);vec3 sc=vec3(Ls)+(sg-vec3(lm(sg)))*clamp(Ls/max(lm(sg),.06),.6,1.5);
+  sc=mix(sc,vec3(L)*mix(vec3(1.),LC,.35),smoothstep(max(BT,.7),1.02,L));
   c=mix(c,sc,sk*SA*min(SKY,1.));
-  c+=max(Lb-BT+.12,0.)*sk*LC*(SKY*.9+.2)*GW*2.4;
-  c+=max(lm(bb)-BT+.1,0.)*sk*LC*max(SKY-.8,0.)*.8;
+  c+=max(Lb-BT+.12,0.)*sk*LC*(SKY*.9+.2)*GW*2.;
   float tr=smoothstep(.16,.74,L);
   c=mix(c,LF*(.32+L*1.3)+tr*vec3(.46,.38,.02)*.35,lf*.45*LV);c+=lf*tr*LV*vec3(.3,.42,.08)*.6;
-  c=mix(c,mix(c,LC*.85+.1,.5),HZ*(1.-L)*.85);
+  c=mix(c,mix(c,LC*.85+.1,.5),HZ*(1.-L)*.85*(.3+.7*lw));
   c=(c-.5)*CO+.5;c=max(c,0.);
   float g=lm(c);c=mix(vec3(g),c,ST);
-  vec3 sf=mix(b,bb,.4);c=mix(c,sf*1.1,GW*.35);c+=sf*GW*.3;
+  vec3 sf=mix(b,bb,.4);c=mix(c,sf*1.05,GW*.4*lw);c+=sf*GW*.3*lw;
   float br=1.+.12*sin(t*.7)+.06*sin(t*1.9);
-  c+=(bp(b,BT)*.6+bp(bb,BT-.06)*.45)*BL*br*mix(vec3(1.),LC,.5);
-  vec2 d=u-SUN;vec2 dt=d*(RL/16.);vec2 s=u;float il=1.;vec3 ac=vec3(0.);
+  c+=(bp(b,BT)*.6+bp(bb,BT-.06)*.5)*BL*br*mix(vec3(1.),LC,.5);
+  vec2 dt=d*(RL/16.);vec2 s=u;float il=1.;vec3 ac=vec3(0.);
   for(int i=0;i<16;i++){s-=dt;ac+=bp(texture2D(B1,clamp(s,0.,1.)).rgb,BT-.04)*il;il*=.93;}
   ac/=16.;
-  vec2 da=d;da.x*=ar;float an=atan(da.y,da.x);float dl=length(da);
+  float an=atan(da.y,da.x);
   float shm=.55+.45*n2(vec2(an*9.+t*.12,t*.35))*n2(vec2(an*4.-t*.08,1.7));
   vec3 rays=ac*LC*RY*3.2*shm*(1.+.1*sin(t*.9));
   c+=rays;
@@ -107,8 +111,9 @@ void main(){
   vec2 vd=(u-.5)*2.;if(ar>1.)vd.x*=ar*.62+.38;else vd.y*=(1./ar)*.62+.38;
   c*=1.-VG*smoothstep(.55,1.35,length(vd));
   c=max(c,0.);c=aces(c*1.02);
-  float gn=h2(floor(u*R/1.25)+fract(t*7.)*231.7)-.5;float gm=GR*(.75+.5*(1.-abs(lm(c)-.5)*2.));
-  c+=gn*.065*gm;
+  float Lf=lm(c),fm=4.*Lf*(1.-Lf);float ft=t*5.;float fi=floor(ft);
+  float gn=mix(fg(u*R,fi),fg(u*R,fi+1.),smoothstep(0.,1.,fract(ft)));
+  c*=1.+gn*.11*GR*fm*mix(vec3(1.),LC,.3);
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 const MK = ['SKY', 'BL', 'RY', 'RL', 'GW', 'HZ', 'LV', 'CO', 'ST', 'VG', 'GR'];
 let G = null, GEN = 0;   // GEN: 새 GL이면 카드 텍스처도 다시 올려요
@@ -136,7 +141,7 @@ const col = h => hex(h).map(v => v / 255);
 // 작게 줄인 사진 두 장 (부드럽게 두 번에 나눠 줄여요 = 흐림) + 해 자리 (가장 밝은 곳, 위쪽을 조금 더)
 function smalls(src, o = {}) {
   const W = src.width, H = src.height, mk = (w, h) => { const k = o[w] || (o[w] = document.createElement('canvas')); if (k.width !== w || k.height !== h) { k.width = w; k.height = h; } return k; };
-  const h1 = Math.max(8, Math.round(64 * H / W)), a = mk(128, Math.round(128 * H / W)), b1 = mk(64, h1), b2 = mk(16, Math.max(4, Math.round(16 * H / W)));
+  const h1 = Math.max(8, Math.round(64 * H / W)), a = mk(128, Math.round(128 * H / W)), b1 = mk(64, h1), b2 = mk(32, Math.max(4, Math.round(32 * H / W)));
   const ax = a.getContext('2d', { willReadFrequently: true }); ax.imageSmoothingQuality = 'high'; ax.drawImage(src, 0, 0, a.width, a.height);
   const bx = b1.getContext('2d', { willReadFrequently: true }); bx.imageSmoothingQuality = 'high'; bx.drawImage(a, 0, 0, 64, h1);
   const cx = b2.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(b1, 0, 0, b2.width, b2.height);
