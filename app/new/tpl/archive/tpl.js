@@ -230,11 +230,11 @@ function txt(el) { const c = el._c, t = el.querySelector('.mt'), bd = el.querySe
 // A 제목 위: 위 띠 → 제목 → 사진 → 내 글 → 아래 띠 · B 제목 아래: 위 띠 → 내 글 → 사진 → 제목 → 아래 띠
 const LY = { A: { t0: .088, tEnd: .19, b0: .785, b1: .9, cut: .225, top: .83 }, B: { t0: .785, tEnd: .9, b0: .098, b1: .205, cut: .215, top: .785 } };
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-// 띠: 칸 3개 (작은 이름 + 값, 세로선으로 나눔) + 눈금 줄. down = 눈금이 칸 아래 (위 띠) / 위 (아래 띠)
+// 띠: 칸 3개 (작은 이름 + 값, 세로선으로 나눔), 위아래 가는 선 두 줄
 function band(x, Wp, Hp, y, cells, down) {
   const x0 = Wp * .035, x1 = Wp * .965, w = x1 - x0, hs = Hp * .0142, ch = hs * 2.3, lw = Math.max(1, Hp * .0011);
-  const cy = down ? y : y + Hp * .016, ry = down ? y + ch + Hp * .004 : y;
-  x.globalAlpha = .85; x.fillRect(x0, down ? cy : cy + ch, w, lw);   // 칸 바깥 선
+  const cy = down ? y : y + Hp * .006;
+  x.globalAlpha = .85; x.fillRect(x0, cy, w, lw); x.fillRect(x0, cy + ch, w, lw);   // 223-1차 앤드류: 칸 위아래 선 두 줄만 (눈금 없음)
   let cx = x0; const ws = [.24, .42, .34];
   cells.forEach(([lab, val], i) => {
     const cw = w * ws[i];
@@ -244,10 +244,6 @@ function band(x, Wp, Hp, y, cells, down) {
     x.globalAlpha = .92; x.font = `${hs * .98}px ${FM}`; let v = val; while (v.length > 1 && x.measureText(v).width > cw - hs * 1.4) v = v.slice(0, -1); x.fillText(v, px, cy + ch * .5);
     cx += cw;
   });
-  // 눈금 (자처럼: 10칸마다 길게, 5칸마다 중간)
-  x.globalAlpha = .75; const n = 100, st = w / n, th = Hp * .009;
-  x.fillRect(x0, down ? ry : ry + th, w, lw);
-  for (let i = 0; i <= n; i++) { const L = i % 10 === 0 ? th : i % 5 === 0 ? th * .62 : th * .34; x.fillRect(x0 + i * st - lw / 2, down ? ry : ry + th - L, lw, L); }
   x.globalAlpha = 1;
 }
 const code2 = (r, a) => a[(r() * a.length) | 0];
@@ -266,7 +262,7 @@ function paintText(cv, c, el) {
   const rr = rng(S.cseed + 91 >>> 0), dt = c.date ? `${String(c.date).slice(0, 10).replace(/-/g, '.')} ${DAYS[new Date(c.date).getDay()] || ''}`.trim() : '', pl = (c.place || '').trim();
   const letter = 'ABCDEFGHJKLMN'[(rr() * 13) | 0], shelf = `${letter}-${String(1 + (rr() * 48 | 0)).padStart(2, '0')}`, pg = `${1 + (rr() * 8 | 0)} / ${9 + (rr() * 6 | 0)}`;
   band(x, Wp, Hp, Hp * .016, [['NO.', recNo(c)], dt ? ['DATE', dt] : ['FILE', `${code2(rr, ['FL', 'RC', 'AR'])}-${rHex(rr, 4)}`], pl ? ['PLACE', pl] : ['ROOM', `${1 + (rr() * 9 | 0)}0${1 + (rr() * 9 | 0)}`]], true);
-  band(x, Wp, Hp, Hp * .915, [['SHELF', shelf], ['PAGE', pg], ['INDEX', rHex(rr, 8)]], false);
+  band(x, Wp, Hp, Hp * .93, [['SHELF', shelf], ['PAGE', pg], ['INDEX', rHex(rr, 8)]], false);
   if (!o.text) { x.globalAlpha = 1; return; }
   // 제목 (+ 장식). A = 위 띠 바로 아래, B = 아래 띠 바로 위
   x.globalAlpha = .97; x.textBaseline = 'alphabetic'; x.fillStyle = inkOf(c);
