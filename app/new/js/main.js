@@ -1950,8 +1950,8 @@ function viewTpl() {
       const DS = T.TAG_DESC;
       const cnt = c => T.kinds().includes(c) ? T.TEMPLATES.filter(t => t.kind === c).length : T.TEMPLATES.filter(t => t.tags.includes(c)).length;
       const hd = (b, sm, c) => `<div class="tsec2"${c ? ` data-c="${esc(c)}"` : ''}><div><b>${esc(b)}</b><small>${esc(sm)}</small></div>${c ? `<span class="gt">모두 보기${ic('next')}</span>` : ''}</div>`;
-      body.innerHTML = `${rows.map(r => `${hd(r.title, `${DS[r.c] ? DS[r.c] + ' · ' : ''}${cnt(r.c)}`, r.c)}<div class="trow">${r.l.map(t => tile(t)).join('')}</div>`).join('')}
-        ${hd('모든 템플릿', `최근에 올린 순서 · ${T.TEMPLATES.length}`)}<div class="tg2">${T.newest().map(t => tile(t)).join('')}</div>`;
+      body.innerHTML = `${rows.map(r => `${hd(r.title, [DS[r.c], SHOW_N && cnt(r.c)].filter(Boolean).join(' · '), r.c)}<div class="trow">${r.l.map(t => tile(t)).join('')}</div>`).join('')}
+        ${hd('모든 템플릿', ['최근에 올린 순서', SHOW_N && T.TEMPLATES.length].filter(Boolean).join(' · '))}<div class="tg2">${T.newest().map(t => tile(t)).join('')}</div>`;
       $$('.tt', body).forEach(b => tq.observe(b));
       // 줄마다 점 · 대시 (밀어서 볼 쪽 수)
       $$('.trow.__x', body).forEach(r => { const d = r.nextElementSibling; const p = () => { const m = Math.max(1, Math.ceil(r.scrollWidth / r.clientWidth - .05)); d.innerHTML = dotsHtml(m, Math.round(r.scrollLeft / Math.max(1, r.scrollWidth - r.clientWidth) * (m - 1)) || 0); }; p(); r.addEventListener('scroll', p, { passive: true }); });
@@ -1964,7 +1964,7 @@ function viewTpl() {
       l = l.filter(t => T.hit(t, q));
       // 80차: 칩 결과 위에 제목 (이름 · 개수)
       const nm = f.startsWith('s:') ? ({ new: '새로 나온', pop: '인기', mine: '자주 쓴' }[f.slice(2)] || '') : (chips.find(x => x[0] === f)?.[1] || f);
-      body.innerHTML = l.length ? `<div class="tsec"><b>${esc(nm)} · ${l.length}</b></div><div class="tg2 solo">${l.map(t => tile(t)).join('')}</div>`
+      body.innerHTML = l.length ? `<div class="tsec"><b>${esc(nm)}${SHOW_N ? ` · ${l.length}` : ''}</b></div><div class="tg2 solo">${l.map(t => tile(t)).join('')}</div>`
         : `<div class="tempty"><span class="i">${f === 'fav' && !q ? HEART : ic('search')}</span><b>${f === 'fav' && !q ? '하트 누른 템플릿이 여기 모여요' : '맞는 템플릿이 없어요'}</b></div>`;
       $$('.tt', body).forEach(b => tq.observe(b));
     }
@@ -2049,7 +2049,9 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '200', BUILD_TAG = '12-10 200차';
+const BUILD = '201', BUILD_TAG = '12-10 201차';
+// 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
+const SHOW_N = false;
 let verAt = 0;
 const checkVer = () => {
   if (document.hidden || Date.now() - verAt < 20e3) return; verAt = Date.now();
