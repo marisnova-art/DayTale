@@ -63,7 +63,7 @@ void main(){
   col *= 1. - .011 * (sin(pv.y * .055 + u_seed * 20.) * .5 + .5);
   col *= 1. - .05 * pow(clamp(length(v - .5) * 1.28, 0., 1.), 2.4);
   // 사진 자리 (세로를 75% 이상 채우게)
-  vec2 mres = max(u_mres, vec2(1.)); float fit = min(u_res.x * .98 / mres.x, u_res.y * (u_top - u_cut) * 1.12 / mres.y);
+  vec2 mres = max(u_mres, vec2(1.)); float fit = min(u_res.x * .92 / mres.x, u_res.y * (u_top - u_cut + .2) / mres.y);   // 224차: 폭 92%까지 크게, 넘치는 위는 종이로 흐려져요
   float s = fit * u_mScale * (1. + .006 * u_breath * sin(t * .55));
   vec2 ds = mres * s, org = vec2((u_res.x - ds.x) * .5, u_res.y * u_cut - ds.y * .04) + u_mOff * u_res, uvm = (px - org) / ds;
   // 글리치 띠
@@ -232,7 +232,7 @@ const LY = { A: { t0: .088, tEnd: .19, b0: .785, b1: .9, cut: .225, top: .83 }, 
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 // 띠: 칸 3개 (작은 이름 + 값, 세로선으로 나눔), 위아래 가는 선 두 줄
 function band(x, Wp, Hp, y, cells, down) {
-  const x0 = Wp * .035, x1 = Wp * .965, w = x1 - x0, hs = Hp * .0142, ch = hs * 2.3, lw = Math.max(1, Hp * .0011);
+  const x0 = Wp * .035, x1 = Wp * .965, w = x1 - x0, hs = Hp * .02, ch = hs * 2.25, lw = Math.max(1, Hp * .0011);
   const cy = down ? y : y + Hp * .006;
   x.globalAlpha = .85; x.fillRect(x0, cy, w, lw); x.fillRect(x0, cy + ch, w, lw);   // 223-1차 앤드류: 칸 위아래 선 두 줄만 (눈금 없음)
   let cx = x0; const ws = [.24, .42, .34];
@@ -240,7 +240,7 @@ function band(x, Wp, Hp, y, cells, down) {
     const cw = w * ws[i];
     if (i) { x.globalAlpha = .7; x.fillRect(cx, cy + ch * .12, lw, ch * .76); }
     const px = cx + (i ? hs * .7 : 0);
-    x.globalAlpha = .62; x.font = `${hs * .7}px ${FM}`; x.textBaseline = 'top'; x.fillText(lab, px, cy + ch * .14);
+    x.globalAlpha = .72; x.font = `${hs * .66}px ${FM}`; x.textBaseline = 'top'; x.fillText(lab, px, cy + ch * .14);
     x.globalAlpha = .92; x.font = `${hs * .98}px ${FM}`; let v = val; while (v.length > 1 && x.measureText(v).width > cw - hs * 1.4) v = v.slice(0, -1); x.fillText(v, px, cy + ch * .5);
     cx += cw;
   });
@@ -371,6 +371,8 @@ export default {
   fonts: [['extra.css', 'DT UnifrakturMaguntia'], ['type.css', 'DT Courier Prime']],
   sample: SAMPLE,
   datePos: 'none',
+  samplePh: SAMPLE_PH, sampleBg: () => ({ id: 'photo', src: SAMPLE_PH, w: 1024, h: 1024, x: 50, y: 50 }),   // 224차: [사진 바꾸기 · 사진 없이 · 샘플 사진]
+  noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; }, noPhotoMsg: '기본 모양만 남겼어요', noPhotoTag: '기본 모양',
   blank: () => ({ html: '', title: 'Quiet Archive', seed: firstSeed(), filter: 'arc-0-0', bg: { id: 'photo', src: SAMPLE_PH, w: 1024, h: 1024, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
   render: (c, o) => arc(c, o),
   fit,

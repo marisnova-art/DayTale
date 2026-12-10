@@ -324,6 +324,7 @@ export default {
   fonts: [['extra.css', 'DT Black Han Sans']],
   sample: SAMPLE,
   datePos: 'none',
+  samplePh: SAMPLE_PH, sampleBg: () => ({ id: 'photo', src: SAMPLE_PH, w: 900, h: 900, x: 50, y: 50 }),   // 224차: 포스터도 [사진 바꾸기 · 사진 없이(필름 바이브는 꺼짐) · 샘플 사진]
   blank: () => ({ html: '', title: 'Film Vibes', seed: firstSeed(), filter: 'mag-cred', bg: { id: 'photo', src: SAMPLE_PH, w: 900, h: 900, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
   render: (c, o) => mag(c, o),
   fit,
