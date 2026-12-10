@@ -2022,6 +2022,7 @@ function viewIntro(id) {
   // 211차 (앤드류 12-10: 계속 바뀌는 게 장점): 1번 = 목록 썸네일과 같은 그림, 2 · 3번 = 들어올 때마다 셔플한 새 조합. 카드 안 예시 글은 순서가 매번 달라요
   { const n = t.ex.length, off = Math.floor(Math.random() * n), tx = e => typeof e === 'string' ? e : e[0];
     cards.forEach((c, i) => { const e = t.ex[(i + off) % n]; if (typeof t.ex[i % n] === 'string') c.html = tx(e); else c.pages = [tx(e)]; }); }
+  if (t.kind === '이펙트') cards.forEach(c => { c.tOn = false; c.nOn = false; });   // 212차 (앤드류 12-10): 이펙트 예시도 아트처럼 글 없이 (사진 위 효과만)
   const vary = () => { let ch = 0; cards.forEach((c, i) => { const f = FORMATS[c.fmt]; if (!i || c._vr || !f) return; c._vr = ch = 1;
     if (!f.shuffle && typeof t.ex[i % t.ex.length] !== 'string' && c.bg?.seed != null) { c.bg.seed = newSeed(); return; }   // 아트: 그림 씨앗
     c.exs = c.seed; delete c.pal; f.shuffle?.(c); c.seed = newSeed(); }); return ch; };   // 이펙트 · 디자인 · 포스터: 셔플과 같게 (exs = 예시 제목은 그대로)
@@ -2068,7 +2069,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '211', BUILD_TAG = '12-10 211차';
+const BUILD = '212', BUILD_TAG = '12-10 212차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
