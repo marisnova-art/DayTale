@@ -4,7 +4,7 @@ import { ic } from './icons.js';
 import * as S from './store.js';
 import { exampleText, quoteText, dayQuestion } from './prompts.js';
 import { FORMATS, ORDER, LABEL, ensure, missing, blank, sampleCard, renderCard, fitCard, cardText, isCap, capOn, firstLine, RATIO3, TFX, TMO, TMP, FX_SOFT, MO_SOFT, tfxOf, tmoOf, newSeed, placeObjects, dateChip, weekday, toneOf, pageBg, AR, RATIOS, arOf, dateOn, placeOn, infoPos, signOf, SIZE5, V5, dimLv, inkOn, dateLine, DATE_FMT, zoomOf, zoomCss, lines, starts } from './formats.js';
-import { FREE, KIND, find as findBg, drawCode, PERF, SMEAR_PAL, GSHAPE_PAL, AURORA_PAL, SLIT_PAL, FRACTAL_PAL, SWIRL_PAL, NEON_PAL, TUNNEL_PAL, ECLIPSE_PAL, MESH_PAL, PIXEL_PAL, RETRO_PAL, GBAND_PAL, CUBE_PAL, CCOMP_PAL, BMOD_PAL, WINT_PAL, SPEC_PAL, CITY_PAL, BLOB_PAL, LENS_PAL, FIELD_PAL, LIQUID_PAL, FLOAT_PAL, CLOUD_PAL, DOTW_PAL, SWARM_PAL, FOLD_PAL, CRAIN_PAL, ORB_PAL, VALLEY_PAL, GLYPH_PAL, PLASMA_PAL } from './bg.js';
+import { FREE, G12, KIND, find as findBg, drawCode, PERF, SMEAR_PAL, GSHAPE_PAL, AURORA_PAL, SLIT_PAL, FRACTAL_PAL, SWIRL_PAL, NEON_PAL, TUNNEL_PAL, ECLIPSE_PAL, MESH_PAL, PIXEL_PAL, RETRO_PAL, GBAND_PAL, CUBE_PAL, CCOMP_PAL, BMOD_PAL, WINT_PAL, SPEC_PAL, CITY_PAL, BLOB_PAL, LENS_PAL, FIELD_PAL, LIQUID_PAL, FLOAT_PAL, CLOUD_PAL, DOTW_PAL, SWARM_PAL, FOLD_PAL, CRAIN_PAL, ORB_PAL, VALLEY_PAL, GLYPH_PAL, PLASMA_PAL } from './bg.js';
 import { buildPages, saveImages } from './export.js';
 import { saveCard, pill, pillOff } from './save.js';
 import * as A from './account.js';
@@ -569,7 +569,7 @@ function bottomBanner(rec) {
 
 // 글만보기 (2열 ⋯): 포맷과 상관없이 글만, 한 가지 글꼴 · 크기. 바탕은 무료 그라데이션 중 하나 + 살짝 어둡게. 누르면 닫혀요
 function openRead(c) {
-  const gs = FREE.filter(b => b.kind === 'g'), b = gs[Math.floor(Math.random() * gs.length)];
+  const gs = G12(), b = gs[Math.floor(Math.random() * gs.length)];
   const parts = !c.pages ? [cardText(c)] : (c.pages || []).map(h => cardText({ ...c, pages: [h] }));
   const d = c.date || S.today(), place = (c.place || '').trim();
   const rv = document.createElement('div'); rv.className = 'rv';
@@ -1878,7 +1878,7 @@ function viewTpl() {
   const fillQuick = body => {
     const q = $('.wq', body); if (!q) return;
     { const SMPL = ['오늘은 바람이 좋았다', '커피 한 잔,\n조금 느린 오후', '퇴근길 하늘이\n유난히 예뻤다', '오늘의 나에게\n수고했어', '작은 일에\n크게 웃은 날', '비 냄새가 나는 저녁'];
-      const fc = FREE.filter(b => b.kind === 'g'), b = fc[Math.floor(Math.random() * fc.length)], w = $('.wsx', q);
+      const fc = G12(), b = fc[Math.floor(Math.random() * fc.length)], w = $('.wsx', q);
       mount($('[data-k=color] .wc', q), { ...blank('text', S.today()), bg: { id: b.id }, pages: [''], showDate: false });
       w.innerHTML = esc(SMPL[Math.floor(Math.random() * SMPL.length)]).replace('\n', '<br>'); w.style.color = b.ink; if (b.ink !== '#fff') w.style.textShadow = 'none'; }
     $$('.wt[data-d]', q).forEach(b => { const d = S.draft(b.dataset.d); if (d) mount($('.wc', b), { ...d.card, ratio: '45' }); });
@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '215', BUILD_TAG = '12-10 215차';
+const BUILD = '216', BUILD_TAG = '12-10 216차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -2115,7 +2115,7 @@ function pickLists() {
   return { rec, new: T.newest(), recent, fav: T.favs().map(T.tpl).filter(Boolean) };
 }
 const PICK_N = { rec: '오늘의 추천', new: 'NEW', recent: '최근', fav: '즐겨찾기' };
-const lastColor = () => { const b = S.pref('lastBg', null); return b && b.id && b.id !== 'photo' ? b : { id: 'g1', dim: 'dark' }; };
+const lastColor = () => { const b = S.pref('lastBg', null), g = G12(); return b && b.id && b.id !== 'photo' && !(findBg(b.id)?.kind === 'g' && !g.some(x => x.id === b.id)) ? b : { id: g[Math.floor(Math.random() * g.length)].id, dim: 'dark' }; };   // 216차: 처음 · 목록에서 빠진 그라데이션이면 선명한 12개 중 랜덤
 function viewPick(sub) {
   pickEx = exampleText();
   const L = pickLists();
@@ -3361,7 +3361,7 @@ function viewWrite({ fmt, id, like }) {
     if (!st.bset) st.bset = pb.id === 'hex' || findBg(pb.id).kind === 's' ? 's' : 'g';   // 그라데이션 ↔ 솔리드: 처음엔 고른 배경이 있는 쪽
     const sol = st.bset === 's';
     row2.innerHTML = `${f.tools.filter ? '' : `<button class="k tl ${isPh ? 'phb sel' : ''}" data-x="photo" aria-label="내 사진" ${isPh ? `style="background-image:url(${P.url(pb.ph)})"` : ''}>${isPh ? '' : ic('scene')}</button>`}${dimBtn(pb)}${grainBtn(pb)}<button class="k hue" data-x="hue" aria-label="직접 색"><i></i></button><button class="k bset ${sol ? 's' : 'g'}" data-x="bset" aria-label="${sol ? '솔리드' : '그라데이션'}"><i></i></button>
-      <div class="swp">${sol ? hexes.map(h => `<button class="k sw ${pb.id === 'hex' && pb.hex === h ? 'sel' : ''}" data-h="${h}" style="background:${h}"></button>`).join('') : ''}${FREE.filter(b => b.kind === st.bset).map(b => `<button class="k sw ${b.id === pb.id ? 'sel' : ''}" data-b="${b.id}" style="${b.css ? `background:${b.css}` : ''}">${b.code ? '<canvas width="88" height="88"></canvas>' : ''}</button>`).join('')}<span class="end"></span></div>`;
+      <div class="swp">${sol ? hexes.map(h => `<button class="k sw ${pb.id === 'hex' && pb.hex === h ? 'sel' : ''}" data-h="${h}" style="background:${h}"></button>`).join('') : ''}${(st.bset === 'g' ? G12() : FREE.filter(b => b.kind === st.bset)).map(b => `<button class="k sw ${b.id === pb.id ? 'sel' : ''}" data-b="${b.id}" style="${b.css ? `background:${b.css}` : ''}">${b.code ? '<canvas width="88" height="88"></canvas>' : ''}</button>`).join('')}<span class="end"></span></div>`;
     $$('canvas', row2).forEach(cv => drawCode(cv, pb.seed || 1, .5));
     const sw = $('.swp', row2), sel = $('.sel', sw);
     if (keep != null) sw.scrollLeft = keep; else if (sel) sw.scrollLeft = Math.max(0, sel.offsetLeft - sw.offsetLeft);
@@ -3942,7 +3942,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'hue') h = `<div class="wzhue"><div class="hbar" data-w="pal"><i ${isHex(card.pal) && card.palPos != null ? '' : 'hidden'} style="left:${(card.palPos ?? .5) * 100}%"></i></div></div>`;
     } else if (t === 'bg') {
       if (it === 'sol') h = G('sw', [...S.pref('hexes', []).map(x => C('h' + x, '', pb.id === 'hex' && pb.hex === x, { cls: 'sw', st: `background:${x}` })), ...FREE.filter(b => b.kind === 's').map(b => C('b' + b.id, '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name }))].join(''));
-      if (it === 'gra') h = G('sw', FREE.filter(b => b.kind === 'g').map(b => C('b' + b.id, b.code ? '<canvas width="88" height="88"></canvas>' : '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name })).join(''));
+      if (it === 'gra') h = G('sw', G12().map(b => C('b' + b.id, b.code ? '<canvas width="88" height="88"></canvas>' : '', pb.id === b.id, { cls: 'sw', st: b.css ? `background:${b.css}` : '', al: b.name })).join(''));
       if (it === 'hue') h = `<div class="wzhue"><div class="hbar" data-w="bg"><i ${pb.id === 'hex' && pb.pos != null ? '' : 'hidden'} style="left:${(pb.pos ?? .5) * 100}%"></i></div></div>`;
     } else if (t === 'img' || t === 'vid') {
       const pickB = `<div class="wzg c3"><button class="c wzpk" data-v="${t === 'vid' ? 'vpick' : 'pick'}">${ic(t === 'vid' ? 'video' : 'album')}${t === 'vid' ? '영상' : '사진'} 선택</button></div>`;

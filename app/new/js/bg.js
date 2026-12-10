@@ -24,6 +24,7 @@ const SOLIDS = [['#F3EADB', '#2A2018'], ['#CFE2C4', '#1E2A20'], ['#C9DDF4', '#13
 // 배경 이름: 고를 때 위 가운데에 "종류 · 이름"으로 잠깐 떠요 (언어마다 그 나라 말로, 18글자 안쪽)
 const S_NAMES = ['크림', '연두', '하늘', '겨자', '벽돌', '장미', '청록', '숲', '밤하늘', '자두', '먹색'];
 export const KIND = { g: '그라데이션', s: '솔리드' };
+export const G12 = () => FREE.filter(b => b.kind === 'g').slice(0, 12);   // 216차 (앤드류 12-10): 글쓰기 그라데이션 = 선명한 12개 (노을 하늘 ~ 오로라)
 export const FREE = [
   ...G24.map(([name, css, deep, ink], i) => ({ id: 'g' + (i + 1), name, kind: 'g', css, tone: css.match(/#[0-9A-F]{6}/gi)[1] || deep, ink: ink || '#fff', dim: ['all', rgb(deep), ink ? 0 : .3] })),   // 파스텔은 단색처럼 덮지 않고 어두운 글
   ...SOLIDS.map(([bg, ink], i) => ({ id: 's' + (i + 1), name: S_NAMES[i], kind: 's', css: bg, tone: bg, ink, dim: ['all', '0,0,0', 0] })),
