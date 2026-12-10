@@ -326,6 +326,7 @@ const PREVIEW = [
 
 // 테스트용 더미 (10-31 앤드류: 2개로는 전체 볼륨을 몰라요). 같은 두 템플릿을 그림 · 태그 · 날짜만 바꿔 채워요. 오픈 전에 false
 const DUMMY = true;   // 오픈 전에 false (런치 체크리스트)
+const FAKE = false;   // 204차 (12-10 앤드류): 복사 가짜 16개 끔 (줄에 같은 카드가 두 번 보여서). 분량 볼 때만 true
 const dummies = base => {
   const TG = [['일상', '잔잔한'], ['여행', '하늘·바다'], ['사랑', '화사한'], ['가족·친구', '기쁨'], ['기념일·생일', '몽환적'], ['일·퇴근', '도시·밤'], ['공부·독서', '미니멀'], ['일상', '레트로']], out = [];
   const two = ['rebus', 'art'].map(id => base.find(t => t.id === id) || BUILTIN.find(t => t.id === id));
@@ -352,7 +353,7 @@ function fromRow(r) {
 }
 function use(list) {
   const base = list.length ? list : BUILTIN, pre = DUMMY ? PREVIEW.filter(t => !base.some(b => b.id === t.id)) : [];
-  TEMPLATES.splice(0, TEMPLATES.length, ...pre, ...base, ...(DUMMY ? dummies(base) : []));
+  TEMPLATES.splice(0, TEMPLATES.length, ...pre, ...base, ...(DUMMY && FAKE ? dummies(base) : []));
   TEMPLATES.forEach(t => KNOWN.set(t.id, t));
 }
 [...BUILTIN, ...PREVIEW].forEach(t => KNOWN.set(t.id, t));
