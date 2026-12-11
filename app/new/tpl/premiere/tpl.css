@@ -1,0 +1,12 @@
+/* 템플릿 틀: 프리미어 (포스터, 231차) — 사진 장면 캔버스 + 글 캔버스. 쓰는 동안만 글 칸이 보여요 */
+.cd.cprm { aspect-ratio: 4 / 5; overflow: clip; background: #1d2422; display: block; position: relative; }
+.cd.cprm .acv, .cd.cprm .atx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.cprm .avb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.cprm .avb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.cprm .mf { position: absolute; left: 6%; right: 6%; margin: 0; padding: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; box-sizing: border-box; font: italic 400 3cqw/1.45 'DT EB Garamond', 'DT Noto Serif KR', serif; text-align: center; }
+.cd.cprm .mt { top: 42%; height: 14%; font: 700 9cqw/14cqw 'DT Playfair Display', 'DT Noto Serif KR', serif; white-space: nowrap; }
+.cd.cprm .mb { top: 60%; height: 30%; overflow-wrap: anywhere; }
+.cd.cprm .mf:empty::before { content: none; }
+.wr.typ .cd.cprm .mt, .wr.typ .cd.cprm .mb { color: #f5f4ee; text-shadow: 0 0 .5em rgba(0,0,0,.4); }
+.wr.typ .cd.cprm .mf:empty::before { content: attr(data-ph); opacity: .5; color: #f5f4ee; }
+.wr.typ .cd.cprm .mf:focus { background: rgba(0,0,0,.2); border-radius: .15em; }

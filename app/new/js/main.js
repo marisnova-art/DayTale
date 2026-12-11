@@ -1212,7 +1212,7 @@ function viewMarks() {
 }
 // 날짜별 2열 (책 · 달력 같이): 날짜 머리 + 2열 칸(더 짧은 열에 차례로) + 칸 아래 [시간 · ⋯] (홈 2열과 같은 줄). 칸은 화면 가까이 올 때 그려요
 // 63 (11-06): 영상 카드 = 영상 아이콘, 움직이는 카드(아트 흐름 · 움직이는 아이콘) = 반짝임 둘. 오른쪽 위 쪽수 알약 안 (쪽수가 없어도 아이콘만)
-const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.ctdl .tdc, .cd.carc .acv, .cd.cnzn .acv, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.ccbd .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
+const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.ctdl .tdc, .cd.carc .acv, .cd.cnzn .acv, .cd.cprm .acv, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.ccbd .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
 function pcNum(pc, t) { if (!pc) return; let b = $('b', pc); if (!b) { b = document.createElement('b'); pc.appendChild(b); } b.textContent = t; pc.hidden = !t && !$('.kic', pc); }
 function markKind(it) {
   return;   // 152차 (앤드류): 모션 ✨ · 영상 배지는 안 붙여요 (무엇인지 알아보기 어려워서). 장 번호(1/3)만 남아요
@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '230-1', BUILD_TAG = '12-11 230-1차';
+const BUILD = '231', BUILD_TAG = '12-11 231차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -3896,7 +3896,7 @@ function viewWrite({ fmt, id, like }) {
     let h = '';
     if (t === 'plo' && f.ploText) h = G('c3', (f.layouts || ['A', 'B', 'C']).map(k => C('L' + k, f.layoutName[k], f.layoutOf(card) === k)).join(''));   // 227-1차 네이처 진: 글자 크기는 글자 칩만
     else if (t === 'plo') h = G('c3 rto' + (B4 ? ' plo4' : ''), [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].filter(([k]) => !f.layouts || f.layouts.includes(k)).map(([k, tp, ph]) => C('L' + k, `${f.ploIcon ? f.ploIcon(k) : `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i>`}<span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
-    if (it === 'tink') { const C5 = f.layoutOf(card) === 'C', cur = f.inkOf(card); h = G('sw', C('iA', '자동', !Number.isInteger(card.tink), { cls: 'c wzau' }) + (f.inks || []).map((x, i) => C('i' + i, '', Number.isInteger(card.tink) && x === cur, { cls: 'sw' + (i === f.inks.length - 1 && !C5 ? ' dimd' : ''), st: `background:${x}`, al: x })).join('')); }   // 177차 포스터: 제목 색 (흰색은 겹침에서만)
+    if (it === 'tink') { const C5 = f.layoutOf(card) === 'C', cur = f.inkOf(card); h = G('sw', C('iA', '자동', !Number.isInteger(card.tink), { cls: 'c wzau' }) + (f.inks || []).map((x, i) => C('i' + i, '', Number.isInteger(card.tink) && x === cur, { cls: 'sw' + (i === f.inks.length - 1 && !C5 && !f.inkAny ? ' dimd' : ''), st: `background:${x}`, al: x })).join('')); }   // 177차 포스터: 제목 색 (흰색은 겹침에서만)
     if (it === 'look') h = G('sw ft', f.looks.map(o => C('k' + o.id, `<span>${o.name}</span>`, f.lookOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));
     if (it === 'spd') h = G('c4', f.speeds.map(o => C('g' + o.id, o.name, f.spdOf(card) === o.id)).join(''));   // 173-3차 정지 · 느리게 · 보통 · 빠르게
     if (it === 'pat' && f.pats) h = G('sw ft', f.pats.map(o => C('n' + o.id, `<span>${o.name}</span>`, f.patOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));   // 179차 패턴 아스키: 패턴 20
@@ -4041,7 +4041,7 @@ function viewWrite({ fmt, id, like }) {
       const A = {}; apFrom(aiM, d.params, '').split(',').forEach(x => { const [k, v] = x.split(':'); A[k] = +v; });
       if (aiP.aC && Number.isInteger(d.pal) && f.looks[d.pal]) card.filter = f.lookFid ? f.lookFid(card, f.looks[d.pal].id) : 'mag-' + f.looks[d.pal].id;
       if (aiP.aL && Number.isFinite(A.lay)) { const o = f.layouts || ['A', 'B', 'C']; card.layout = o[Math.max(0, Math.min(o.length - 1, Math.round(A.lay)))]; }
-      if (aiP.aK && Number.isFinite(A.ink)) { const n = Math.round(A.ink); card.tink = n === 5 && card.layout !== 'C' ? 2 : Math.max(0, Math.min(5, n)); }
+      if (aiP.aK && Number.isFinite(A.ink)) { const n = Math.round(A.ink); card.tink = n === 5 && card.layout !== 'C' && !f.inkAny ? 2 : Math.max(0, Math.min(5, n)); }
       AD.done = true; AD.prev.push(JSON.stringify(d).slice(0, 160)); push(); draw(); paintStp(); paintInfo();
       return pop(d.why ? String(d.why).slice(0, 40) : '꾸몄어요', null, 'AI 꾸미기');
     }
@@ -4125,7 +4125,7 @@ function viewWrite({ fmt, id, like }) {
       flush();
       if (t === 'font') { const o = fontOf(v); card.font = o.id; did2(); return pop(o.name, null, '글꼴'); }
       if (it === 'tink') { if (x.classList.contains('dimd')) { shake(x); return pop('흰색은 제목 겹침 배치에서 써요', null, '제목 색'); } if (v === 'iA') delete card.tink; else card.tink = +v.slice(1); did2(); return pop(v === 'iA' ? '자동 · 셔플마다 바뀌어요' : ['빨강', '파랑', '검정', '주황', '초록', '흰색'][card.tink] || '', null, '제목 색'); }
-      if (t === 'plo' && v[0] === 'L') { card.layout = v.slice(1); if (card.tink === 5 && card.layout !== 'C') delete card.tink; did2(); return pop(f.layoutName[card.layout], null, '배치'); }   // 166차 포스터
+      if (t === 'plo' && v[0] === 'L') { card.layout = v.slice(1); if (card.tink === 5 && card.layout !== 'C' && !f.inkAny) delete card.tink; did2(); return pop(f.layoutName[card.layout], null, '배치'); }   // 166차 포스터
       if (it === 'look' && v[0] === 'k') { const o = f.looks.find(l => l.id === v.slice(1)); card.filter = f.lookFid ? f.lookFid(card, o.id) : 'mag-' + o.id; did2(); return pop(o.name, null, ITEM_L.look); }
       if (it === 'spd' && v[0] === 'g') { card.gsp = +v.slice(1); did2(); return pop(f.speeds[card.gsp].name, null, '속도'); }
       if (it === 'pat' && v[0] === 'n' && f.pats) { const o = f.pats.find(l => l.id === v.slice(1)); card.filter = f.patFid(card, o.id); did2(); return pop(o.name, null, f.patLabel || '패턴'); }   // 179차 · 188차 롱 셔터 = 움직임

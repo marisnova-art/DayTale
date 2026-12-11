@@ -307,6 +307,7 @@ const SAMPLE = { html: '비가 오는 저녁, 창가 자리에 앉아 오래 밖
 const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 });
 const rnd = n => Math.floor(Math.random() * n);
 const keepPick = () => 0;
+let LASTA = -1;
 
 export default {
   id: 'cdream', name: '코발트 드림', info: '내 사진 · 영상이 한 가지 깊은 색으로 물들고 고른 색만 빛나는 카드 · 세상 색 20 · 남길 색 9', paid: true, css: true,
@@ -320,7 +321,9 @@ export default {
   prep: need,
   // 셔플 = 세상 색 · 남길 색 새로
   // 셔플 = 세상 색 새로 · 남길 색은 직접 고른 색이면 그대로, 아니면 자동
-  shuffle: c => { const [p, m] = parse(c); let a; do a = rnd(PAL.length); while (a === p); c.filter = fid(a, c.sample ? keepPick() : m); },
+  // 230-2: 상세 예시 2 · 3 (c.exs)는 서로 다른 세상 색 + 남길 색도 골고루 (자동만 쓰면 같은 샘플 사진에서 비슷해 보여서)
+  shuffle: c => { const [p, m] = parse(c); let a; do a = rnd(PAL.length); while (a === p || (c.exs != null && (a === LASTA || a === 0))); LASTA = a;
+    c.filter = fid(a, c.exs != null ? 1 + rnd(KEEP.length - 2) : c.sample ? keepPick() : m); },
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '세상 색',
   mixes: MIXES, mixOf, mixThumb, mixFid, mixLabel: '남길 색',
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
