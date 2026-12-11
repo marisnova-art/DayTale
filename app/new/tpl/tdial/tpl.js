@@ -60,12 +60,15 @@ const shapeK = (sh, a) => { const x = Math.sin(a), y = -Math.cos(a); return sh =
 let mcx = null;
 const LCACHE = new Map();
 // 배치 (카드 폭 1000 기준): 글 크기를 키우면서 묶음끼리 안 겹치는 가장 큰 크기. 모양은 카드 비율로 늘려요
-function layout(lines, H, sh, lhk) {
-  const key = JSON.stringify([lines, H | 0, sh, lhk, fontOk()]); if (LCACHE.has(key)) return LCACHE.get(key);
+// 글 크기 단계 (앤드류 228-1): 보통 = 기본 여백, 크게 · 가장 크게 = 가장자리 · 묶음 간격 · 시계 둘레를 줄여 더 크게
+const LOOSE = { m: [.04, .12, .13], l: [.026, .07, .105], xl: [.014, .035, .085] };
+function layout(lines, H, sh, lhk, lv = 'm') {
+  const [mg, gp, rcm] = LOOSE[lv] || LOOSE.m;
+  const key = JSON.stringify([lines, H | 0, sh, lhk, lv, fontOk()]); if (LCACHE.has(key)) return LCACHE.get(key);
   mcx ||= document.createElement('canvas').getContext('2d');
   const W = 1000, cx = W / 2, cy = H / 2, x = mcx;
   const tryFs = fs => {
-    x.font = `${WT} ${fs}px ${FN}`; const lh = fs * .94 * lhk, m = W * .04, g = fs * .12;
+    x.font = `${WT} ${fs}px ${FN}`; const lh = fs * .94 * lhk, m = W * mg, g = fs * gp;
     const S = lines.map((L, i) => { const tw = Math.max(...L.map(t => x.measureText(t).width)), th = L.length * lh, a = i * Math.PI / 6; return { L, tw, th, bw: th, bh: tw, dx: Math.sin(a), dy: -Math.cos(a), k: shapeK(sh, a) }; });
     let Rx = 1e9, Ry = 1e9; S.forEach(b => { if (Math.abs(b.dx * b.k) > 1e-6) Rx = Math.min(Rx, (W / 2 - m - b.bw / 2) / Math.abs(b.dx * b.k)); if (Math.abs(b.dy * b.k) > 1e-6) Ry = Math.min(Ry, (H / 2 - m - b.bh / 2) / Math.abs(b.dy * b.k)); });
     if (!(Rx > 0 && Ry > 0)) return null;
@@ -73,7 +76,7 @@ function layout(lines, H, sh, lhk) {
     const B = S.map(b => { const px = cx + b.dx * b.k * Rx, py = cy + b.dy * b.k * Ry, a = Math.atan2(px - cx, cy - py), s0 = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => wr(Math.atan2(px + u * b.bw / 2 - cx, cy - (py + v * b.bh / 2)) - a))); return { L: b.L, tw: b.tw, a, s0, px, py, x0: px - b.bw / 2, y0: py - b.bh / 2, x1: px + b.bw / 2, y1: py + b.bh / 2 }; });
     if (!B.every((b, i) => B.every((c, j) => j <= i || b.x1 + g < c.x0 || c.x1 + g < b.x0 || b.y1 + g < c.y0 || c.y1 + g < b.y0))) return null;
     const rc = Math.min(...B.map(b => Math.hypot(Math.max(Math.abs(b.px - cx) - (b.x1 - b.x0) / 2, 0), Math.max(Math.abs(b.py - cy) - (b.y1 - b.y0) / 2, 0))));
-    if (rc < W * .13) return null;
+    if (rc < W * rcm) return null;
     return { B, fs, lh, rc };
   };
   let lo = 12, hi = 170, best = tryFs(lo);
@@ -81,13 +84,13 @@ function layout(lines, H, sh, lhk) {
   if (LCACHE.size > 40) LCACHE.delete(LCACHE.keys().next().value);
   LCACHE.set(key, best); return best;
 }
-const SZK = { xs: .74, s: .86, m: 1, l: 1, xl: 1 };
+const SZK = { xs: .74, s: .86, m: 1, l: 1, xl: 1 };   // 작게 쪽은 줄이고, 크게 쪽은 layout 여백으로
 
 function paint(el) {
   const cv = el.querySelector('.tdc'), c = el._c; if (!cv || !c || !el.clientWidth) return;
   const t0 = performance.now(), t = plainOf(el.querySelector('.rb.body')?.innerHTML || ''), text = t || plainOf(SAMPLE.html), seed = t ? c.seed || 1 : SAMPLE.seed;
   const ar = +el.dataset.ar || 1.25, H = 1000 * ar, P = palOf(t ? c : { ...c, seed, pal: c.pal ?? SAMPLE.pal }), sh = shapeOf(seed);
-  const lines = [dateOf(c), ...chunks(text)], Lo = layout(lines, H, sh, LH[c.lh] || 1);
+  const lines = [dateOf(c), ...chunks(text)], Lo = layout(lines, H, sh, LH[c.lh] || 1, c.size === 'l' || c.size === 'xl' ? c.size : 'm');
   const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = Math.round(el.clientWidth * dpr), Hp = Math.round(Wp * ar);
   if (cv.width !== Wp || cv.height !== Hp) { cv.width = Wp; cv.height = Hp; }
   const x = cv.getContext('2d'), s = Wp / 1000; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, Wp, Hp); x.setTransform(s, 0, 0, s, 0, 0);
@@ -104,11 +107,11 @@ function paint(el) {
     x.restore();
   });
   const rc = Lo.rc, R = 1000;
-  const hand = (ang, len, w, col, back) => { x.save(); x.translate(cx, cy); x.rotate(ang); x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(0, back); x.lineTo(0, -len); x.stroke(); x.restore(); };
-  hand(hr / 12 * Math.PI * 2, rc * .62, R * .012, P.hc, R * .02);
-  hand(min / 60 * Math.PI * 2, rc * 1.05, R * .006, P.mc, R * .02);
-  const sl = rc * 1.55; hand(sa, sl, R * .005, P.ac, R * .05);
-  x.save(); x.translate(cx, cy); x.rotate(sa); x.fillStyle = P.ac; x.beginPath(); x.arc(0, -sl * .78, R * .016, 0, 6.2832); x.fill(); x.restore();
+  const hand = (ang, len, w, col, back) => { x.save(); x.translate(cx, cy); x.rotate(ang); x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, back); x.lineTo(0, -len); x.stroke(); x.restore(); };
+  hand(hr / 12 * Math.PI * 2, rc * .62, R * .024, P.hc, R * .03);   // 228-1: 바늘 2배쯤 굵게
+  hand(min / 60 * Math.PI * 2, rc * 1.05, R * .014, P.mc, R * .03);
+  const sl = rc * 1.55; hand(sa, sl, R * .01, P.ac, R * .06);
+  x.save(); x.translate(cx, cy); x.rotate(sa); x.fillStyle = P.ac; x.beginPath(); x.arc(0, -sl * .78, R * .024, 0, 6.2832); x.fill(); x.beginPath(); x.arc(0, 0, R * .018, 0, 6.2832); x.fill(); x.restore();
   el._ms = performance.now() - t0;
 }
 
@@ -158,6 +161,7 @@ export default {
   id: 'tdial', name: '타임 다이얼', info: '글 · 사진 없음 · 지금 시각으로 도는 시계', paid: true, css: true,
   tools: { photo: false, emo: false, page: false, shuf: true, style: true, font: false, bg: 'combo', dp: false, al: false },
   combos: COMBOS,
+  noPlay: true,   // 228-1: 시계는 늘 돌아서 재생 방식이 없어요
   sample: SAMPLE,
   datePos: 'none',
   blank: () => ({ html: '', seed: Math.floor(Math.random() * 1e9), size: 'm', align: { h: 'c', v: 'm' }, datePos: 'none' }),
