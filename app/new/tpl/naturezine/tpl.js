@@ -31,8 +31,19 @@ const patOf = c => PATS[parse(c)[1]];
 const patFid = (c, id) => `nzn-${parse(c)[0]}-${num(id)}`;
 // 글자 크기 = 배치 칸 (A 작게 · B 보통 · C 크게)
 export const LAYOUT_NAME = { A: '글자 작게', B: '글자 보통', C: '글자 크게' };
-// 점 모양 7가지 (점 간격 단위): 한 점 · 두 점 · 세 점 · 세로 두 점 · 삼각 세 점 · 네 점 마름모 · 다섯 점 (옆자리는 90° 돌려요)
-const DOTS = [[[0, 0]], [[-.5, 0], [.5, 0]], [[-1, 0], [0, 0], [1, 0]], [[0, -.5], [0, .5]], [[0, -.45], [-.5, .42], [.5, .42]], [[0, -.7], [-.7, 0], [.7, 0], [0, .7]], [[0, 0], [-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]];
+// 227-3차 점: 네 자리 모두 두 점, 모양 6가지 중 하나 (앤드류 227-3: 원 · 네모 · 세모 · 다이아몬드 · 십자 · 반짝이) (넓이를 원과 비슷하게 맞춰 무게가 같아 보이게, 한 카드 한 모양)
+const DOTS = ['원', '네모', '세모', '다이아몬드', '십자', '반짝이'];
+function mark(x, k, X, Y, r) {
+  const poly = P => { x.moveTo(X + P[0][0], Y + P[0][1]); for (const [u, v] of P.slice(1)) x.lineTo(X + u, Y + v); x.closePath(); };
+  x.beginPath();
+  if (k === 0) x.arc(X, Y, r, 0, 6.2832);
+  else if (k === 1) { const h = r * .886; x.rect(X - h, Y - h, h * 2, h * 2); }
+  else if (k === 2) { const a = r * 2.694, hh = a * .866; poly([[0, -hh * 2 / 3], [a / 2, hh / 3], [-a / 2, hh / 3]]); }
+  else if (k === 3) { const d = r * 1.253; poly([[0, -d], [d, 0], [0, d], [-d, 0]]); }
+  else if (k === 4) { const L = r * 1.35, w = r * .52; x.rect(X - L, Y - w / 2, L * 2, w); x.rect(X - w / 2, Y - L, w, L * 2); }
+  else { const L = r * 1.75, w = r * .42; poly([[0, -L], [w, -w], [L, 0], [w, w], [0, L], [-w, w], [-L, 0], [-w, -w]]); }
+  x.fill();
+}
 const FSK = { A: .026, B: .032, C: .04 };
 export const layoutOf = c => (c?.layout in FSK ? c.layout : 'C');
 // 씨앗마다: 카메라 (줌 · 위치 · 흐름 · 숨) + 글 칸 배치
@@ -168,7 +179,7 @@ function paintText(cv, c, el) {
   const place = (lines, cand) => { for (const s of cand) { const b = boxOf(lines, s); if (fits(b)) { boxes.push(b); s.u = 1; lines.forEach((ln, i) => putLine(ln, s.x * Wp, b[1] + i * lh, s.al)); return s; } } return null; };
   const sh = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const up = t => t.toUpperCase();
-  const rd = Math.max(1.2, Wp * .0042), g = rd * 4.2, shp = DOTS[Math.floor(r() * DOTS.length)];
+  const rd = Math.max(1.6, Wp * .0058), g = rd * 4.2, shp = Math.floor(r() * DOTS.length);
   const spots = sh([[.5, .032, 0], [.5, .968, 0], [.034, .5, 1], [.966, .5, 1]]);
   spots.forEach(([dx, dy]) => { const X = dx * Wp, Y = dy * Hp, e = g * 1.2; boxes.push([X - e, Y - e, X + e, Y + e]); });
   if (o.text) {
@@ -179,7 +190,7 @@ function paintText(cv, c, el) {
   }
   // 227-1차 점: 위·아래·왼쪽·오른쪽 가운데 네 자리 모두 (앤드류 227-2: 항상), 한 카드엔 한 모양 (7가지), 글은 점 자리를 피해요
   x.shadowBlur = fs * .3;
-  spots.forEach(([dx, dy, side]) => { const X = dx * Wp, Y = dy * Hp; for (const [u, v] of shp) { const px = side ? v : u, py = side ? u : v; x.beginPath(); x.arc(X + px * g, Y + py * g, rd, 0, 6.2832); x.fill(); } });
+  spots.forEach(([dx, dy, side]) => { const X = dx * Wp, Y = dy * Hp; for (const u of [-.5, .5]) mark(x, shp, X + (side ? 0 : u * g), Y + (side ? u * g : 0), rd); });
 
 }
 
