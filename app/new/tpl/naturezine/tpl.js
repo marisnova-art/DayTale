@@ -44,6 +44,11 @@ function mark(x, k, X, Y, r) {
   else { const L = r * 1.75, w = r * .42; poly([[0, -L], [w, -w], [L, 0], [w, w], [0, L], [-w, w], [-L, 0], [-w, -w]]); }
   x.fill();
 }
+// 227-4차 효과 › 점 칸: [랜덤] + 6 모양 (card.dot, 셔플해도 그대로)
+const DOT_SVG = ['<circle cx="12" cy="12" r="5"/>', '<rect x="7.6" y="7.6" width="8.8" height="8.8"/>', '<path d="M12 5.3 18.7 17H5.3z"/>', '<path d="M12 5.7 18.3 12 12 18.3 5.7 12z"/>', '<path d="M10.6 5.3h2.8v5.3h5.3v2.8h-5.3v5.3h-2.8v-5.3H5.3v-2.8h5.3z"/>', '<path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z"/>'];
+const DOT_OPTS = [{ id: 'r', name: '랜덤' }, ...DOTS.map((name, i) => ({ id: String(i), name }))];
+const dotOf = c => DOT_OPTS.find(o => o.id === String(Number.isInteger(c.dot) ? c.dot : 'r')) || DOT_OPTS[0];
+const dotIcon = id => id === 'r' ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>' : `<svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none">${DOT_SVG[+id]}</svg>`;
 const FSK = { A: .026, B: .032, C: .04 };
 export const layoutOf = c => (c?.layout in FSK ? c.layout : 'C');
 // 씨앗마다: 카메라 (줌 · 위치 · 흐름 · 숨) + 글 칸 배치
@@ -179,7 +184,7 @@ function paintText(cv, c, el) {
   const place = (lines, cand) => { for (const s of cand) { const b = boxOf(lines, s); if (fits(b)) { boxes.push(b); s.u = 1; lines.forEach((ln, i) => putLine(ln, s.x * Wp, b[1] + i * lh, s.al)); return s; } } return null; };
   const sh = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const up = t => t.toUpperCase();
-  const rd = Math.max(1.6, Wp * .0058), g = rd * 4.2, shp = Math.floor(r() * DOTS.length);
+  const rd = Math.max(1.6, Wp * .0058), g = rd * 4.2, shp0 = Math.floor(r() * DOTS.length), shp = Number.isInteger(c.dot) && c.dot >= 0 && c.dot < DOTS.length ? c.dot : shp0;   // 227-4차: 고른 점 모양 (없으면 랜덤)
   const spots = sh([[.5, .032, 0], [.5, .968, 0], [.034, .5, 1], [.966, .5, 1]]);
   spots.forEach(([dx, dy]) => { const X = dx * Wp, Y = dy * Hp, e = g * 1.2; boxes.push([X - e, Y - e, X + e, Y + e]); });
   if (o.text) {
@@ -216,7 +221,7 @@ function nzn(c, { edit = false } = {}) {
   if (edit) el.querySelector('.mt').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
   return el;
 }
-const key = el => { const c = el._c, o = txt(el), cv = el.querySelector('.acv'); return JSON.stringify([cv.width, o.text && o.title, o.text && o.body, o.text, o.date, c.filter, c.seed, c.layout, photoSrc(c), c.bg?.x, c.bg?.y]); };
+const key = el => { const c = el._c, o = txt(el), cv = el.querySelector('.acv'); return JSON.stringify([cv.width, o.text && o.title, o.text && o.body, o.text, o.date, c.filter, c.seed, c.layout, c.dot, photoSrc(c), c.bg?.x, c.bg?.y]); };
 const fontsOk = () => !document.fonts || document.fonts.check(`500 40px 'Pretendard Variable'`, 'A가');
 async function need(c) {
   const s = photoSrc(c) || SAMPLE_PH;
@@ -285,6 +290,7 @@ export default {
   shuffle: c => { c.layout = layoutOf(c); const [p0] = parse(c); let p; do p = 1 + Math.floor(Math.random() * (PAL.length - 1)); while (p === p0); c.filter = `nzn-${p}-${mirPick(Math.random)}`; },
   looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['A', 'B', 'C'], inkOf: () => '#f5f4ee',
   ploText: true,
+  dots: DOT_OPTS, dotOf, dotIcon, dotLabel: '점', dotIc: 'dot2',
   pats: PATS, patOf, patFid, patThumb, patLabel: '거울', patIcon: 'layers',
   tone: () => '#f5f4ee',
 };

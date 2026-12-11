@@ -63,6 +63,7 @@ const P = {
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   page: '<rect x="5" y="3" width="14" height="18" rx="2"/>',   // 책 표지 한 쪽
   read: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 10h7M9 14h7M9 18h4"/>',   // 글만보기: 글 줄이 있는 종이 (켜지면 종이만 채워요)
+  dot2: '<circle cx="7.5" cy="12" r="2.6"/><path d="m16.5 9.2 2.8 2.8-2.8 2.8-2.8-2.8z"/>',   // 227-4차 네이처 진 점 칸
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   save: '<rect x="3" y="7" width="18" height="14" rx="2.5"/><path d="M12 2v10M8.5 8.5 12 12l3.5-3.5"/><path d="m5.5 18 4-3.5 3 2.5 2.5-2 3.5 3"/>',   // 사진 저장: 액자 + 화살표
   lh: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M5 4v16M3 6.5 5 4l2 2.5M3 17.5 5 20l2-2.5"/>',
