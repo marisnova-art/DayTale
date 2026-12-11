@@ -168,8 +168,8 @@ function paintText(cv, c, el) {
   const place = (lines, cand) => { for (const s of cand) { const b = boxOf(lines, s); if (fits(b)) { boxes.push(b); s.u = 1; lines.forEach((ln, i) => putLine(ln, s.x * Wp, b[1] + i * lh, s.al)); return s; } } return null; };
   const sh = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const up = t => t.toUpperCase();
-  const rd = Math.max(1.2, Wp * .0042), g = rd * 4.2, shp = DOTS[Math.floor(r() * DOTS.length)], nd = 1 + Math.floor(r() * 4);
-  const spots = sh([[.5, .032, 0], [.5, .968, 0], [.034, .5, 1], [.966, .5, 1]]).slice(0, nd);
+  const rd = Math.max(1.2, Wp * .0042), g = rd * 4.2, shp = DOTS[Math.floor(r() * DOTS.length)];
+  const spots = sh([[.5, .032, 0], [.5, .968, 0], [.034, .5, 1], [.966, .5, 1]]);
   spots.forEach(([dx, dy]) => { const X = dx * Wp, Y = dy * Hp, e = g * 1.2; boxes.push([X - e, Y - e, X + e, Y + e]); });
   if (o.text) {
     if (o.title) place(split(up(o.title), 20)[0] || [up(o.title)], sh(slots));
@@ -177,7 +177,7 @@ function paintText(cv, c, el) {
     const body = split(up(o.body)); let last = null; const ord = s => s.ri * 3 + s.ci;
     body.forEach((ln, i) => { const L = slots.filter(s => !s.u && (!last || ord(s) > ord(last))); const k = Math.max(2, Math.floor(L.length / (body.length - i))); const s = place(ln, sh(L.slice(0, k)).concat(L.slice(k))); if (s) last = s; });
   }
-  // 227-1차 점: 위·아래·왼쪽·오른쪽 가운데 네 자리 중 1~4곳, 한 카드엔 한 모양 (7가지), 글은 점 자리를 피해요
+  // 227-1차 점: 위·아래·왼쪽·오른쪽 가운데 네 자리 모두 (앤드류 227-2: 항상), 한 카드엔 한 모양 (7가지), 글은 점 자리를 피해요
   x.shadowBlur = fs * .3;
   spots.forEach(([dx, dy, side]) => { const X = dx * Wp, Y = dy * Hp; for (const [u, v] of shp) { const px = side ? v : u, py = side ? u : v; x.beginPath(); x.arc(X + px * g, Y + py * g, rd, 0, 6.2832); x.fill(); } });
 
