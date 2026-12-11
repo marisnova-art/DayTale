@@ -1212,7 +1212,7 @@ function viewMarks() {
 }
 // 날짜별 2열 (책 · 달력 같이): 날짜 머리 + 2열 칸(더 짧은 열에 차례로) + 칸 아래 [시간 · ⋯] (홈 2열과 같은 줄). 칸은 화면 가까이 올 때 그려요
 // 63 (11-06): 영상 카드 = 영상 아이콘, 움직이는 카드(아트 흐름 · 움직이는 아이콘) = 반짝임 둘. 오른쪽 위 쪽수 알약 안 (쪽수가 없어도 아이콘만)
-const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.ctdl .tdc, .cd.carc .acv, .cd.cnzn .acv, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
+const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.ctdl .tdc, .cd.carc .acv, .cd.cnzn .acv, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.ccbd .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
 function pcNum(pc, t) { if (!pc) return; let b = $('b', pc); if (!b) { b = document.createElement('b'); pc.appendChild(b); } b.textContent = t; pc.hidden = !t && !$('.kic', pc); }
 function markKind(it) {
   return;   // 152차 (앤드류): 모션 ✨ · 영상 배지는 안 붙여요 (무엇인지 알아보기 어려워서). 장 번호(1/3)만 남아요
@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '228-2', BUILD_TAG = '12-11 228-2차';
+const BUILD = '229', BUILD_TAG = '12-11 229차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -3694,7 +3694,7 @@ function viewWrite({ fmt, id, like }) {
     if (st.step === 1) requestAnimationFrame(() => caretEnd(st.pg));
   }
   const STABS = ['ratio', 'fmt', 'font', 'bg', 'img', 'vid', 'aid', 'plo', 'look', 'efx', 'bgx', 'fx', 'loc'];
-  const ITEM_L = { tink: '제목 색', plo: '배치', col: '컬러', pick: '사진', vpick: '영상', flt: '기본 필터', tpos: '글 위치', shuf: '셔플', aiD: 'AI 꾸미기', ...(B4 ? { tfx: '폰트 이펙트', tmo: '폰트 모션' } : {}), spd: '속도', pat: f.patLabel || '패턴', dot: f.dotLabel || '점', mph: '사진', mvd: '영상', look: f.lookLabel || '룩', mix: '섞는 방식', aX: '섞는 방식', noph: efS ? '효과만' : posS ? '사진 없이' : '지우기', delph: '지우기', aK: '제목 색', apal: '색', aC: posS ? f.lookLabel || '룩' : '색', aL: posS ? '배치' : '구도', aM: '모션', aF: '효과', cmb: '색 조합', al: '정렬', cover: '커버', ...(B4 ? {} : { tfx: '효과', tmo: '모션' }), size: '크기', lh: '줄간격', h: '좌우', v: '위아래', bold: '굵게', ink: '글자색', lay: '배치', sol: '단색', gra: '그라데이션', hue: '선택 컬러', dim: '딤', grain: '노이즈', filter: '필터', tl: '타임라인' };
+  const ITEM_L = { tink: '제목 색', plo: '배치', col: '컬러', pick: '사진', vpick: '영상', flt: '기본 필터', tpos: '글 위치', shuf: '셔플', aiD: 'AI 꾸미기', ...(B4 ? { tfx: '폰트 이펙트', tmo: '폰트 모션' } : {}), spd: '속도', pat: f.patLabel || '패턴', dot: f.dotLabel || '점', mph: '사진', mvd: '영상', look: f.lookLabel || '룩', mix: f.mixLabel || '섞는 방식', aX: f.mixLabel || '섞는 방식', noph: efS ? '효과만' : posS ? '사진 없이' : '지우기', delph: '지우기', aK: '제목 색', apal: '색', aC: posS ? f.lookLabel || '룩' : '색', aL: posS ? '배치' : '구도', aM: '모션', aF: '효과', cmb: '색 조합', al: '정렬', cover: '커버', ...(B4 ? {} : { tfx: '효과', tmo: '모션' }), size: '크기', lh: '줄간격', h: '좌우', v: '위아래', bold: '굵게', ink: '글자색', lay: '배치', sol: '단색', gra: '그라데이션', hue: '선택 컬러', dim: '딤', grain: '노이즈', filter: '필터', tl: '타임라인' };
   const bgKind = pb => pb?.id === 'photo' ? (pb.vd ? 'vid' : 'img') : pb?.id === 'hex' ? (pb.pos != null ? 'hue' : 'sol') : findBg(pb?.id || '').kind === 's' ? 'sol' : 'gra';
   const FGRP = ['고딕', '명조', '손글씨', '개성'];
   const hasPh = () => { const pb = ps().bg || {}; return pb.id === 'photo' && !!srcOf(pb); };
@@ -4130,7 +4130,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'spd' && v[0] === 'g') { card.gsp = +v.slice(1); did2(); return pop(f.speeds[card.gsp].name, null, '속도'); }
       if (it === 'pat' && v[0] === 'n' && f.pats) { const o = f.pats.find(l => l.id === v.slice(1)); card.filter = f.patFid(card, o.id); did2(); return pop(o.name, null, f.patLabel || '패턴'); }   // 179차 · 188차 롱 셔터 = 움직임
       if (it === 'dot' && v[0] === 'd' && f.dots) { const id = v.slice(1); if (id === 'r') delete card.dot; else card.dot = +id; did2(); return pop(f.dotOf(card).name, null, f.dotLabel || '점'); }   // 227-4차
-      if (it === 'mix' && v[0] === 'x') { const o = f.mixes.find(l => l.id === v.slice(1)); card.filter = f.mixFid(card, o.id); did2(); return pop(o.name, null, '섞는 방식'); }
+      if (it === 'mix' && v[0] === 'x') { const o = f.mixes.find(l => l.id === v.slice(1)); card.filter = f.mixFid(card, o.id); did2(); return pop(o.name, null, f.mixLabel || '섞는 방식'); }
       if (it === 'tpos' && mpgNow()) { if (x.classList.contains('dimd')) shake(x); return pop(x.classList.contains('dimd') ? '글이 카드 2장 이상이면 쓸 수 없어요' : '글이 2장 이상이면 위에서 시작해요', null, '글 위치'); }   // 176-6차: 고른 위치는 그대로 두고, 1장이 되면 돌아와요
       if (it === 'tpos') {
         const a = ps().align || { h: 'l', v: 'm' };

@@ -1,0 +1,15 @@
+/* 템플릿 틀: 코발트 드림 (이펙트, 229차). 캔버스(.gcv) = 필름 톤으로 바랜 사진. 영상 카드는 장면 캔버스(.bgv, 빛을 섞어 그려요)
+   173-3차: 글은 다른 템플릿과 같은 글자 층(.pg .tx .ttl .body) = 끌어서 옮기기 · 효과 · 모션 */
+.cd.ccbd { overflow: clip; background: #000; display: block; position: relative; }
+.cd.ccbd .gcv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.ccbd .gvb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.ccbd .gvb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.ccbd .pg { position: absolute; inset: 0; aspect-ratio: auto; overflow: hidden; }
+.cd.ccbd .tx { padding: 8cqw; font-family: "Pretendard Variable", Pretendard, sans-serif; font-weight: 600; line-height: 1; letter-spacing: 0; text-shadow: 0 0 .45em rgba(0,0,0,.45); }
+.cd.ccbd .tx.dk { text-shadow: 0 0 .45em rgba(255,255,255,.4); }
+.cd.ccbd .ttl { font-size: calc(8.5cqw * var(--gk, 1)); line-height: calc(1.22 * var(--glk, 1)); margin: 0 0 calc(.45em * var(--glk, 1)); overflow-wrap: break-word; }
+.cd.ccbd .body { min-height: 0; font-size: calc(3.6cqw * var(--gk, 1)); line-height: calc(1.5 * var(--glk, 1)); font-weight: 500; opacity: .92; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.cd.ccbd .body:empty { display: none; }
+.cd.ccbd:not(.hast) .body { font-size: calc(5cqw * var(--gk, 1)); -webkit-line-clamp: 6; }
+.cd.ccbd.non .body { display: none; }   /* 173-5차: 꺼 둔 내용 (편집기가 글 칸을 다시 채워도 숨김) */
+.wr.stp.s1 .stage .cd.ccbd.non .body { display: -webkit-box; }
