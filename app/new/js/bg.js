@@ -2425,7 +2425,7 @@ const sfCache = new Map();
 function seafieldOf(seed) {
   if (sfCache.has(seed)) return sfCache.get(seed);
   const r = rng((seed ^ 0x5eaf1d) >>> 0);
-  const p = { s: (seed >>> 0) % 997, hz: r() < .5 ? .28 + r() * .14 : .58 + r() * .14,   /* 가운데 글자와 수평선 빛이 겹치지 않게 위 · 아래로 */ sun: r() < .78 ? 1 : 0, sx: .2 + r() * .6, sy: .03 + r() * .16, sz: .7 + r() * .6,
+  const p = { s: (seed >>> 0) % 997, hz: r() < .5 ? .28 + r() * .14 : .58 + r() * .14,   /* 가운데 글자와 수평선 빛이 겹치지 않게 위 · 아래로 */ sun: 1, sx: .5, sy: .02 + r() * .1,   /* 230-1 앤드류: 해 · 달은 늘 있고 가로 가운데 */ sz: .7 + r() * .6,
     cl: r() * r() < .5 ? .25 + r() * .75 : r() * .3, cs: .6 + r() * .9, wv: .55 + r() * .9, rf: .45 + r() * .45, gl: .45 + r() * .8, hz2: r() * .9,
     sp: .7 + r() * .6, t0: r() * 80 };
   if (p.hz < .5) p.sy = Math.min(p.sy, Math.max(.01, (.37 - p.hz) / (1 - p.hz)));   // 해가 가운데 글자 뒤로 오지 않게
@@ -2482,8 +2482,8 @@ void main() {
     vec3 base = mix(uS0, uS1, pow(smoothstep(0., 1., d), .7));
     // 물결 결: 가로로 늘어나고, 멀수록 촘촘해져요
     vec2 q = vec2((x - .5) * z * .55, z * 1.15);
-    float w1 = fbm(vec2(q.x * .55 + T * .02, q.y * 2.4 - T * .45));
-    float w2 = fbm(vec2(q.x * 1.6 - T * .03, q.y * 6.5 - T * .8) + 3.1);
+    float w1 = fbm(vec2(q.x * .55 + T * .02, q.y * 2.4 + T * .45));   // 230-1: 물결이 수평선에서 내 쪽으로
+    float w2 = fbm(vec2(q.x * 1.6 - T * .03, q.y * 6.5 + T * .8) + 3.1);
     float wv = (w1 - .5) * .7 + (w2 - .5) * .45;
     float rip = wv * uWv;
     // 반사: 하늘을 거꾸로 (물결에 흔들려요), 수평선 가까이 더 강하게
@@ -2497,7 +2497,7 @@ void main() {
       float wd = .012 + d * .17 * uSz;
       float px = (x - sun.x) / wd;
       float col1 = exp(-px * px) * (uNt > .5 ? .7 : 1.);
-      float sp = fbm(vec2(q.x * 3. + T * .05, q.y * 14. - T * 1.6));
+      float sp = fbm(vec2(q.x * 3. + T * .05, q.y * 14. + T * 1.6));
       float gl = smoothstep(.52, .78, sp + rip * .35) * col1;
       float soft = exp(-px * px * .35) * .22 * (1. - d * .6);
       col += uL * (gl * 1.15 + soft) * (.6 + .4 * smoothstep(0., .3, uSy));
@@ -2545,7 +2545,7 @@ function drawSeafield(cv, seed, t) {
   g.viewport(0, 0, w, h);
   const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
   g.uniform2f(u.uRes, w, h); g.uniform1f(u.uT, P.t0 + t * P.sp); g.uniform1f(u.uS, P.s);
-  g.uniform1f(u.uHz, cl(P.hz, .25, .75)); g.uniform1f(u.uSun, P.sun >= .5 ? 1 : 0); g.uniform1f(u.uSx, cl(P.sx, .1, .9)); g.uniform1f(u.uSy, cl(P.sy, .01, .3)); g.uniform1f(u.uSz, cl(P.sz, .5, 1.5));
+  g.uniform1f(u.uHz, cl(P.hz, .25, .75)); g.uniform1f(u.uSun, 1); g.uniform1f(u.uSx, .5); g.uniform1f(u.uSy, cl(P.sy, .01, .3)); g.uniform1f(u.uSz, cl(P.sz, .5, 1.5));
   g.uniform1f(u.uCl, cl(P.cl, 0, 1)); g.uniform1f(u.uCs, cl(P.cs, .4, 1.6)); g.uniform1f(u.uWv, cl(P.wv, .3, 1.6)); g.uniform1f(u.uRf, cl(P.rf, .2, 1)); g.uniform1f(u.uGl, cl(P.gl, 0, 1.4)); g.uniform1f(u.uHa, cl(P.hz2, 0, 1)); g.uniform1f(u.uNt, C[6] ? 1 : 0);
   ['uK0', 'uK1', 'uS0', 'uS1', 'uL'].forEach((n, i) => g.uniform3fv(u[n], hx3(C[i + 1])));
   g.drawArrays(g.TRIANGLES, 0, 3);
