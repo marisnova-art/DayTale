@@ -32,8 +32,8 @@ export function shapeOf(seed) {
     offY: .06 + r() * .06, fadeTop: .26 + r() * .14 };
 }
 // 배치: A 제목 위 (레퍼런스) · B 제목 아래 (띠 바로 위) · C 제목 겹침 (사진 아래쪽에 크게)
-export const LAYOUT_NAME = { A: '제목 위', B: '제목 아래' };   // 223차 앤드류: 겹침은 빼요
-export const layoutOf = c => { if (['A', 'B'].includes(c?.layout)) return c.layout; if (c?.layout === 'C') return 'B'; return rng(((c?.seed || 1) ^ 0x5bd10028) >>> 0)() < .62 ? 'A' : 'B'; };
+export const LAYOUT_NAME = { A: '제목 위' };   // 225차 앤드류: 제목은 항상 위 (배치 칸 없음)
+export const layoutOf = () => 'A';
 const inkOf = c => PAL[parse(c)[0]][1];   // 223차: 제목도 룩 잉크 (제목 색 칸 대신 하프톤 칸)
 const PATS = HT.map((n, i) => ({ id: 'h' + i, name: n }));
 const patOf = c => PATS[parse(c)[1]];
@@ -156,17 +156,6 @@ addResolver(id => {
 const IM = new Map();
 const load = src => { if (!IM.has(src)) { const o = { img: new Image(), ok: false, p: null }; o.p = new Promise(r => { o.img.onload = () => { o.ok = true; r(o); }; o.img.onerror = () => r(o); }); o.img.src = src; IM.set(src, o); } return IM.get(src); };
 const photoSrc = c => c?.bg?.id === 'photo' ? srcOf(c.bg) : '';
-// 사진이 없으면: 석고 덩어리 같은 기본 모양 (한 번)
-let DEF = null;
-function defImg() {
-  if (DEF) return DEF;
-  const c = document.createElement('canvas'); c.width = 720; c.height = 900; const x = c.getContext('2d'), r = rng(9021);
-  x.fillStyle = '#f2f2f2'; x.fillRect(0, 0, 720, 900);
-  const blob = (cx, cy, rad, tone, n) => { x.save(); x.translate(cx, cy); x.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = rad * (.72 + .28 * Math.sin(a * 3 + r() * 6) + .12 * Math.sin(a * 7 + r() * 6)); x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 1.25); } x.closePath();
-    const g = x.createRadialGradient(-rad * .3, -rad * .35, rad * .1, 0, 0, rad * 1.3); g.addColorStop(0, `rgb(${tone + 70},${tone + 70},${tone + 70})`); g.addColorStop(.6, `rgb(${tone},${tone},${tone})`); g.addColorStop(1, `rgb(${tone - 60},${tone - 60},${tone - 60})`); x.fillStyle = g; x.fill(); x.restore(); };
-  blob(350, 330, 150, 120, 40); blob(270, 300, 95, 150, 32); blob(450, 360, 100, 135, 32); blob(360, 620, 260, 105, 48); blob(250, 700, 160, 140, 36); blob(490, 730, 170, 125, 36);
-  return (DEF = c);
-}
 
 // ── 글자 ──
 const FT = "'DT UnifrakturMaguntia'", FK = "'DT Hahmlet'", FM = "'DT Courier Prime', 'DT Nanum Gothic Coding', monospace";
@@ -228,7 +217,8 @@ const typing = el => !!el.closest('.wr.typ');
 function txt(el) { const c = el._c, t = el.querySelector('.mt'), bd = el.querySelector('.mb'); return { text: !typing(el), title: t ? t.textContent.replace(/\s+/g, ' ').trim() || 'Quiet Archive' : titleOf(c), body: bd ? plain(bd.innerHTML) : plain(htmlOf(c)) }; }
 // 자리 (카드 높이 비율, 위에서부터). 223차 앤드류: 배치 2개, 내 글은 제목 반대쪽, 위 · 아래 둘 다 띠(색인 카드 칸 + 눈금)
 // A 제목 위: 위 띠 → 제목 → 사진 → 내 글 → 아래 띠 · B 제목 아래: 위 띠 → 내 글 → 사진 → 제목 → 아래 띠
-const LY = { A: { t0: .088, tEnd: .19, b0: .785, b1: .9, cut: .225, top: .83 }, B: { t0: .785, tEnd: .9, b0: .098, b1: .205, cut: .215, top: .785 } };
+// 225 시안 (앤드류): 띠 두 줄 사이에 제목 · 내용 글 (칸 · 코드 · 날짜 · 장소 없음). t = 제목 띠, b = 내용 띠 (위아래 선 자리)
+const LY = { A: { t0: .022, tEnd: .142, b0: .84, b1: .975, cut: .17, top: .85 }, B: { t0: .855, tEnd: .975, b0: .022, b1: .157, cut: .155, top: .835 } };
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 // 띠: 칸 3개 (작은 이름 + 값, 세로선으로 나눔), 위아래 가는 선 두 줄
 function band(x, Wp, Hp, y, cells, down) {
@@ -253,36 +243,37 @@ function paintText(cv, c, el) {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, Wp, Hp); x.fillStyle = ink;
   // 바탕 코드 칸 (띠와 내 글 자리는 비워요)
   el._B ||= codeBlocks(S.cseed, lay);
-  const r = rng(S.cseed * 131 + 7 >>> 0), fs = Hp * .0118, lh = fs * 1.5, cw = fs * .6, yA = Hp * .1, yZ = Hp * .9, skip = y => y < yA || y > yZ || (y > Hp * (L.b0 - .012) && y < Hp * L.b1);
+  const r = rng(S.cseed * 131 + 7 >>> 0), fs = Hp * .0118, lh = fs * 1.5, cw = fs * .6, skip = y => (y > Hp * (L.t0 - .012) && y < Hp * (L.tEnd + .004)) || (y > Hp * (L.b0 - .012) && y < Hp * (L.b1 + .004)) || y < Hp * .03 || y > Hp * .965;
   x.font = `${fs}px ${FM}`; x.textBaseline = 'top';
   for (const b of el._B) { const bx = b.x * Wp, by = b.y * Hp;
     for (let i = 0; i < b.lines.length; i++) { const y = by + i * lh; if (skip(y)) continue; const la = .3 + .55 * r(), bd = .55 + .45 * Math.sin(y / Hp * 1600 * .045 + b.ph), ln = b.lines[i]; let X = bx;
       for (let k = 0; k < ln.length; k++) { const ch = ln[k]; if (ch !== ' ') { let a = la * bd * (.55 + .45 * r()); if (r() < .06) a *= .25; x.globalAlpha = Math.max(.05, Math.min(1, a)) * .8; const jy = (r() - .5) * fs * .1; x.fillText(ch, X, y + jy); if (r() < .25) { x.globalAlpha *= .4; x.fillText(ch, X + .6, y + jy); } } X += cw; if (X > Wp * .975) break; } } }
-  // 위 띠 · 아래 띠 (날짜 · 장소가 없으면 랜덤 코드)
-  const rr = rng(S.cseed + 91 >>> 0), dt = c.date ? `${String(c.date).slice(0, 10).replace(/-/g, '.')} ${DAYS[new Date(c.date).getDay()] || ''}`.trim() : '', pl = (c.place || '').trim();
-  const letter = 'ABCDEFGHJKLMN'[(rr() * 13) | 0], shelf = `${letter}-${String(1 + (rr() * 48 | 0)).padStart(2, '0')}`, pg = `${1 + (rr() * 8 | 0)} / ${9 + (rr() * 6 | 0)}`;
-  band(x, Wp, Hp, Hp * .016, [['NO.', recNo(c)], dt ? ['DATE', dt] : ['FILE', `${code2(rr, ['FL', 'RC', 'AR'])}-${rHex(rr, 4)}`], pl ? ['PLACE', pl] : ['ROOM', `${1 + (rr() * 9 | 0)}0${1 + (rr() * 9 | 0)}`]], true);
-  band(x, Wp, Hp, Hp * .93, [['SHELF', shelf], ['PAGE', pg], ['INDEX', rHex(rr, 8)]], false);
+  // 띠 두 줄 (제목 띠 · 내용 띠)
+  const lw = Math.max(1, Hp * .0011), x0 = Wp * .035, ww = Wp * .93; x.fillStyle = ink; x.globalAlpha = .85;
+  for (const y of [L.t0, L.tEnd, L.b0, L.b1]) x.fillRect(x0, Hp * y, ww, lw);
+  x.globalAlpha = 1;
   if (!o.text) { x.globalAlpha = 1; return; }
   // 제목 (+ 장식). A = 위 띠 바로 아래, B = 아래 띠 바로 위
   x.globalAlpha = .97; x.textBaseline = 'alphabetic'; x.fillStyle = inkOf(c);
-  const T = titleLines(x, o.title, Hp * .064, Wp * .78), lh2 = T.fs * 1.08, n = T.lines.length;
-  const y0 = lay === 'A' ? Hp * L.t0 + T.fs * .86 : Hp * L.tEnd - T.fs * .22 - (n - 1) * lh2;
-  T.lines.forEach((ln, i) => { const w = tWidth(x, ln, T.fs), X = (Wp - w) / 2 - (i === n - 1 ? T.fs * .4 : 0), Y = y0 + i * lh2;
-    if (lay === 'B') { x.save(); x.strokeStyle = paper; x.lineWidth = T.fs * .1; x.lineJoin = 'round'; let ww = X; for (const [Lt, s2] of runs(ln)) { x.font = fontOf(Lt, T.fs); x.strokeText(s2, ww, Y); ww += x.measureText(s2).width; } x.restore(); }
-    const end = tDraw(x, ln, X, Y, T.fs);
-    if (i === n - 1) { x.save(); x.translate(end + T.fs * .78, Y - T.fs * .36); mark(x, S.mark, T.fs * .62); x.restore(); } });
+  const T = titleLines(x, o.title, Hp * .064, Wp * .74); if (T.lines.length > 1) T.fs = Math.min(T.fs, (L.tEnd - L.t0) * Hp * .4);   // 두 줄은 띠 안에 들어가게
+  const lh2 = T.fs * 1.08, n = T.lines.length;
+  const y0 = Hp * (L.t0 + L.tEnd) / 2 - ((n - 1) * lh2) / 2 + T.fs * .36;   // 띠 가운데
+  // 장식: 한 줄 = 줄 끝 옆, 두 줄 = 두 줄 높이로 키워서 덩어리 오른쪽 가운데 (225차 앤드류)
+  const ws = T.lines.map(l => tWidth(x, l, T.fs)), mw = Math.max(...ws), mr = n > 1 ? (lh2 + T.fs * .72) / 2 / .8 : T.fs * .62, gap = n > 1 ? T.fs * .3 + mr * .8 : T.fs * .78;
+  const bx = (Wp - (mw + gap + mr * .8)) / 2;
+  T.lines.forEach((ln, i) => { const w = ws[i], X = n > 1 ? bx + (mw - w) / 2 : bx, Y = y0 + i * lh2; tDraw(x, ln, X, Y, T.fs); });
+  x.save(); x.translate(bx + mw + gap, n > 1 ? y0 + lh2 / 2 - T.fs * .36 : y0 - T.fs * .36); mark(x, S.mark, mr); x.restore();
   // 내 글: 제목 반대쪽, 제목 글꼴로 작게 · 가운데 (223-2차 앤드류, 최대 3줄)
   if (o.body) {
     x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.globalAlpha = .95; const mw = Wp * .86;
     const wrap = fb => { const out = []; let ln = '';
       for (const wd of o.body.split(' ')) { const t2 = ln ? ln + ' ' + wd : wd; if (tWidth(x, t2, fb) <= mw) { ln = t2; continue; } if (ln) out.push(ln); ln = ''; for (const ch of wd) { if (tWidth(x, ln + ch, fb) > mw && ln) { out.push(ln); ln = ch; } else ln += ch; } }
       if (ln) out.push(ln); return out; };
-    let fb = Hp * .034, lines = wrap(fb); const room = (L.b1 - L.b0) * Hp;
+    let fb = Hp * .034, lines = wrap(fb); const room = (L.b1 - L.b0 - .02) * Hp;
     while (fb > Hp * .022 && lines.length * fb * 1.32 > room) { fb *= .92; lines = wrap(fb); }
     const lb = fb * 1.32, maxL = Math.max(1, Math.min(3, Math.floor(room / lb))), sh = lines.slice(0, maxL);
     if (lines.length > maxL) { let l = sh[maxL - 1]; while (l && tWidth(x, l + '…', fb) > mw) l = l.slice(0, -1); sh[maxL - 1] = l + '…'; }
-    const top = lay === 'A' ? Hp * L.b1 - sh.length * lb : Hp * L.b0;   // A = 아래 띠 쪽에 붙여서, B = 위 띠 쪽에 붙여서
+    const top = Hp * (L.b0 + L.b1) / 2 - sh.length * lb / 2;   // 띠 가운데
     sh.forEach((l, i) => tDraw(x, l, (Wp - tWidth(x, l, fb)) / 2, top + i * lb + fb * .95, fb));
   }
   x.globalAlpha = 1;
@@ -292,8 +283,8 @@ function paintText(cv, c, el) {
 const live = el => !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
 function paintScene(el, t = null) {
   const c = el._c, cv = el.querySelector('.acv'); if (!cv || !gpu()) return;
-  const s = photoSrc(c), im = s && load(s), src = im?.ok ? im.img : (!s ? defImg() : null); if (!src) return;
-  const tx = texOf(s || 'def', src), q = parse(c), S = { ...shapeOf(c.seed || 1), cut: LY[layoutOf(c)].cut, top: LY[layoutOf(c)].top };
+  const s = photoSrc(c) || SAMPLE_PH, im = load(s), src = im.ok ? im.img : null; if (!src) { im.p.then(() => im.ok && paintScene(el, t)); return; }   // 225차: 사진이 없으면 샘플 사진 (레퍼런스 기본 그림은 안 써요)
+  const tx = texOf(s, src), q = parse(c), S = { ...shapeOf(c.seed || 1), cut: LY[layoutOf(c)].cut, top: LY[layoutOf(c)].top };
   const out = scene(cv.width, cv.height, tx, q, S, t, c.seed || 1);
   cv.getContext('2d').drawImage(out, 0, 0);
 }
@@ -307,14 +298,14 @@ function arc(c, { edit = false } = {}) {
     ${b?.vd ? `<div class="avb" data-ar="1.25"><canvas class="bgv"></canvas></div>` : ''}<canvas class="atx" width="540" height="675"></canvas>
     ${edit ? `<div class="mf mb body" contenteditable="true" spellcheck="false" data-ph="오늘 하루를 짧게 써 보세요">${html}</div>
     <div class="mf mt body" data-f="title" data-l="${layoutOf(c)}" contenteditable="true" spellcheck="false" autocapitalize="off" enterkeyhint="done" data-ph="제목">${esc(c.title ?? '')}</div>
-    ${has ? '' : `<button class="phadd mpa" aria-label="사진 · 영상">${ic('plus')}<span>사진 · 영상</span></button>`}` : ''}`;
+` : ''}`;
   if (edit) el.querySelector('.mt').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
   return el;
 }
 const key = el => { const c = el._c, o = txt(el), cv = el.querySelector('.acv'); return JSON.stringify([cv.width, o.text && o.title, o.text && o.body, o.text, c.filter, c.seed, c.layout, photoSrc(c), c.date, c.place]); };
 const fontsOk = () => !document.fonts || (document.fonts.check(`400 40px ${FT}`, 'Aa') && document.fonts.check(`40px 'DT Courier Prime'`, 'A0'));
 async function need(c) {
-  const s = photoSrc(c), t = titleOf(c) + '가나다';
+  const s = photoSrc(c) || SAMPLE_PH, t = titleOf(c) + '가나다';
   const t2 = t + plain(htmlOf(c)).slice(0, 60);
   await Promise.all([s ? load(s).p : null, document.fonts?.load(`400 40px ${FT}`, t2), document.fonts?.load(`900 40px ${FK}`, t2).catch(() => {}), document.fonts?.load(`900 40px ${FK}`, t).catch(() => {}),
     document.fonts?.load(`40px 'DT Courier Prime'`, 'A0').catch(() => {}), document.fonts?.load(`40px 'DT Nanum Gothic Coding'`, '가나' + plain(htmlOf(c)).slice(0, 40)).catch(() => {})]);
@@ -372,7 +363,6 @@ export default {
   sample: SAMPLE,
   datePos: 'none',
   samplePh: SAMPLE_PH, sampleBg: () => ({ id: 'photo', src: SAMPLE_PH, w: 1024, h: 1024, x: 50, y: 50 }),   // 224차: [사진 바꾸기 · 사진 없이 · 샘플 사진]
-  noPhoto: c => { c.bg = { id: 'photo', x: 50, y: 50 }; }, noPhotoMsg: '기본 모양만 남겼어요', noPhotoTag: '기본 모양',
   blank: () => ({ html: '', title: 'Quiet Archive', seed: firstSeed(), filter: 'arc-0-0', bg: { id: 'photo', src: SAMPLE_PH, w: 1024, h: 1024, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
   render: (c, o) => arc(c, o),
   fit,
@@ -380,7 +370,7 @@ export default {
   prep: need,
   // 셔플: 배치는 그대로, 룩 · 하프톤은 새로 (장식 · 코드는 main.js가 바꾸는 seed로)
   shuffle: c => { c.layout = layoutOf(c); const [p0] = parse(c); let p; do p = Math.floor(Math.random() * PAL.length); while (p === p0); c.filter = `arc-${p}-${htPick(Math.random)}`; },
-  looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['A', 'B'], inkOf,
+  looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['A'], inkOf,
   pats: PATS, patOf, patFid, patThumb, patLabel: '하프톤', patIcon: 'pat',
   tone: c => PAL[parse(c)[0]][1],
 };

@@ -10,6 +10,3 @@
 .wr.typ .cd.carc .mt, .wr.typ .cd.carc .mb { color: var(--ink, #1f3bb3); }
 .wr.typ .cd.carc .mf:empty::before { content: attr(data-ph); opacity: .45; color: var(--ink); }
 .wr.typ .cd.carc .mf:focus { background: rgba(255,255,255,.3); border-radius: .15em; }
-.cd.carc .mpa { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2cqw; padding: 2.4cqw 4cqw; border-radius: 999px; border: 0; background: rgba(20,20,22,.78); color: #fff; font: 500 3.6cqw 'Pretendard Variable', sans-serif; white-space: nowrap; }
-.cd.carc .mpa .ic { width: 4.4cqw; height: 4.4cqw; }
-.wr.typ .cd.carc .mpa { display: none; }

@@ -268,7 +268,7 @@ function mag(c, { edit = false } = {}) {
     ${b?.vd ? `<div class="mvb" data-ar="${(ph / pw).toFixed(4)}"><canvas class="bgv"></canvas></div><img class="msh" src="${U('./shade.webp')}" alt=""><canvas class="mtv"></canvas>` : ''}
     ${edit ? `<div class="mf mb body" contenteditable="true" spellcheck="false" data-ph="오늘 하루를 짧게 써 보세요">${html}</div>
     <div class="mf mt body" data-f="title" contenteditable="true" spellcheck="false" autocapitalize="off" enterkeyhint="done" data-ph="제목 두 단어">${esc(c.title ?? '')}</div>
-    ${has ? '' : `<button class="phadd mpa" aria-label="사진 · 영상">${ic('plus')}<span>사진 · 영상</span></button>`}` : ''}`;
+` : ''}`;   // 225차: 카드 가운데 사진 버튼 없음 (사진 탭에서만)
   if (edit) el.querySelector('.mt').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });   // 제목은 한 줄
   const cv = el.querySelector('.mcv');
   const tv = el.querySelector('.mtv');
