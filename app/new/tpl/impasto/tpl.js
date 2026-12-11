@@ -1,8 +1,8 @@
 // 템플릿 틀: 임파스토 (포스터, 12-11 233차). 앤드류 레퍼런스(바탕색 위 비뚤어진 사각 박스 + 모서리 글)의 느낌만, 식과 코드는 새로 작성:
 // 내 사진이 두꺼운 유화(임파스토)로 바뀌어 사각 계열 박스 안에 들어가요. 붓 뭉침 → 결 따라 붓질(평평한 물감, 두께 = 알파) → 두께에 비끼는 빛 · 캔버스 올
-// 박스 모양 6 (사각 · 비뚤어진 사각 · 깎인 사각 · 여섯 모 · 사다리꼴 · 평행사변형, 앤드류: 사각 계열만) · 기울기 · 크기 · 자리 랜덤 + 그림자
-// 글 = 제목(굵게) + 내용(작게)이 박스 바깥 모서리 한 곳에 (점선 박스 없음) · 바탕색 20 (룩 칸) · 그림 칸 = 임파스토(기본) · 원본
-// c.filter 'imp-<바탕색>-<그림>' (영상도 같은 이름의 필터) · 모션 (A형): 4.5초마다 박스가 다음 모양으로 옮겨 가고, 빛이 천천히 흔들려 물감 결이 반짝여요
+// 233-1차 (앤드류): 박스 = 똑바른 직사각형 하나 (움직이지 않음, 그림자) · 셔플 = 박스 크기 · 바탕색 · 글 모서리
+// 글 = 제목(굵게) + 내용(작게)이 박스 바깥 모서리 한 곳에 (점선 박스 없음) · 바탕색 20 (룩 칸) · 그림 칸 없음 (늘 임파스토)
+// c.filter 'imp-<바탕색>' (영상도 같은 이름의 필터) · 모션 (A형): 박스와 글은 그대로, 붓질이 결 따라 천천히 흐르고 빛이 옮겨 가요
 import { esc, htmlOf, soft, shape, rng } from '../../js/formats.js';
 import { addResolver, srcOf } from '../../js/filters.js';
 
@@ -14,57 +14,28 @@ export const PAL = [['코발트', '#1f4aa8', '#0f1424'], ['슬레이트', '#2a36
   ['크림', '#ece3cf', '#1b1a17'], ['차콜', '#2b2a2a', '#efe8da'], ['프러시안', '#173f5f', '#f1ece2'], ['로즈', '#d98f8c', '#1d1414'], ['라일락', '#a99ac4', '#15131c'],
   ['틸', '#1f6f6c', '#f3efe5'], ['버건디', '#5c1f2a', '#f4ebe2'], ['스카이', '#8fb6d6', '#121820'], ['피스타치오', '#b9c98a', '#151810'], ['오커', '#b9822e', '#16110a']];
 const LOOKS = PAL.map((p, i) => ({ id: 'p' + i, name: p[0] }));
-const PATS = [{ id: 'm0', name: '임파스토' }, { id: 'm1', name: '원본' }];
-export const SHAPES = ['사각', '비뚤어진 사각', '깎인 사각', '여섯 모', '사다리꼴', '평행사변형'];
 const num = id => +String(id).replace(/\D/g, '') || 0;
-const parseId = id => { const m = /^imp-(\d+)-(\d+)$/.exec(id || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(1, +m[2])] : null; };
+const parseId = id => { const m = /^imp-(\d+)(?:-\d+)?$/.exec(id || ''); return m ? [Math.min(PAL.length - 1, +m[1]), 0] : null; };   // 예전 'imp-<색>-<그림>'도 읽어요 (그림은 늘 임파스토)
 const EXF = { 7: [0, 0], 21: [4, 0], 35: [3, 0] };   // 예시 7 · 21 · 35 = 코발트 · 버밀리언 · 샌드
 const parse = c => (!c?.filter && EXF[c?.seed]) || parseId(c?.filter) || EXF[c?.seed] || [Math.floor(rng(((c?.seed || 1) ^ 0x1a9f37) >>> 0)() * PAL.length), 0];
 export const lookOf = c => LOOKS[parse(c)[0]];
-const lookFid = (c, id) => `imp-${num(id)}-${parse(c)[1]}`;
-const patOf = c => PATS[parse(c)[1]];
-const patFid = (c, id) => `imp-${parse(c)[0]}-${num(id)}`;
+const lookFid = (c, id) => `imp-${num(id)}`;
 export const LAYOUT_NAME = { A: '' };   // 배치 칸 없음 (글은 박스 모서리, 셔플로)
 export const layoutOf = () => 'A';
 const inkOf = c => PAL[parse(c)[0]][2];
 const lum = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return (.299 * v[0] + .587 * v[1] + .114 * v[2]) / 255; };
 
-// ── 박스 모양: 단위 상자(-1..1) 안 48점 (모양끼리 점마다 이어져서 옮겨 갈 때 부드럽게) ──
-function resample(p, N = 48) {
-  const seg = []; let L = 0;
-  for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push([a, b, d]); L += d; }
-  const out = []; let k = 0, acc = 0;
-  for (let j = 0; j < N; j++) { const t = j / N * L; while (acc + seg[k][2] < t) { acc += seg[k][2]; k = (k + 1) % seg.length; } const [a, b, d] = seg[k], q = (t - acc) / (d || 1); out.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]); }
-  return out;
-}
-function outline(id, r) {
-  const j = () => (r() - .5) * .22, sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  let p;
-  if (id === 0) p = sq;
-  else if (id === 1) p = sq.map(v => [v[0] + j(), v[1] + j()]);
-  else if (id === 2) { const c = r() * 4 | 0, e = .3 + r() * .25; p = []; sq.forEach((v, i) => { if (i !== c) return p.push(v); const a = sq[(i + 3) % 4], b = sq[(i + 1) % 4]; p.push([v[0] + (a[0] - v[0]) * e / 2, v[1] + (a[1] - v[1]) * e / 2], [v[0] + (b[0] - v[0]) * e / 2, v[1] + (b[1] - v[1]) * e / 2]); }); }
-  else if (id === 3) { const a = .25 + r() * .25, b = .2 + r() * .3; p = [[-1, -1 + a], [-.1, -1], [1, -1 + b * .6], [1, 1 - b], [.1, 1], [-1, 1 - a * .5]]; }
-  else if (id === 4) { const a = .12 + r() * .12; p = r() < .5 ? [[-1 + a, -1], [1 - a, -1], [1, 1], [-1, 1]] : [[-1, -1], [1, -1], [1 - a, 1], [-1 + a, 1]]; }
-  else { const a = (.1 + r() * .1) * (r() < .5 ? 1 : -1); p = [[-1 + Math.max(0, a) * 2, -1], [1 + Math.min(0, a) * 2, -1], [1 - Math.max(0, a) * 2, 1], [-1 - Math.min(0, a) * 2, 1]]; }
-  let bi = 0, bd = 9; p.forEach((v, i) => { const d = Math.hypot(v[0] + 1, v[1] + 1); if (d < bd) { bd = d; bi = i; } });   // 왼쪽 위 꼭짓점부터
-  return resample(p.slice(bi).concat(p.slice(0, bi)));
-}
+// ── 박스: 똑바른 직사각형 (가장자리 48점 = 그림자 · 자르기용 길) ──
+const RECT = (() => { const o = []; for (let i = 0; i < 48; i++) { const k = i % 12 / 12, e = i / 12 | 0; o.push(e === 0 ? [-1 + 2 * k, -1] : e === 1 ? [1, -1 + 2 * k] : e === 2 ? [1 - 2 * k, 1] : [-1, 1 - 2 * k]); } return o; })();
 const SC = new Map();
-function sceneOf(seed, k = 0) {   // 씨앗 + 차례 k → 박스 하나 (모양 · 크기 · 기울기 · 자리 · 글 모서리)
-  const kk = seed + ':' + k; if (SC.has(kk)) return SC.get(kk);
-  const r = rng(((seed || 1) * 977 + k * 131 + 7) >>> 0), id = Math.floor(r() * 6);
-  const pts = outline(id, r); let w = .58 + r() * .24; const asp = .95 + r() * .5; let h = w * VW * asp / VH; if (h > .64) { h = .64; w = h * VH / asp / VW; }
-  const ang = (r() - .5) * .16, corner = r() * 4 | 0, cx = .5 + (r() - .5) * (.9 - w) * .7, cy = (corner > 1 ? .45 : .57) + (r() - .5) * (.8 - h) * .25;
-  const o = { id, pts, w, h, ang, cx, cy, corner };
-  if (SC.size > 400) SC.clear(); SC.set(kk, o); return o;
-}
-const mixS = (a, b, t) => ({ id: t < .5 ? a.id : b.id, pts: a.pts.map((p, i) => [p[0] + (b.pts[i][0] - p[0]) * t, p[1] + (b.pts[i][1] - p[1]) * t]), w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t, ang: a.ang + (b.ang - a.ang) * t, cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, corner: t < .5 ? a.corner : b.corner });
-const PER = 4.5, MOV = 1.6;   // 4.5초마다, 1.6초 동안 옮겨 가요
-function sceneAt(seed, t) {
-  if (t == null) return sceneOf(seed, 0);
-  const k = Math.floor(t / PER), q = Math.min(1, (t - k * PER) / MOV), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
-  const S = q >= 1 ? sceneOf(seed, k + 1) : mixS(sceneOf(seed, k), sceneOf(seed, k + 1), e);
-  return { ...S, cy: S.cy + Math.sin(t * .7) * .006 };
+function sceneOf(seed) {   // 씨앗 → 박스 크기 · 자리 · 글 모서리
+  if (SC.has(seed)) return SC.get(seed);
+  const r = rng(((seed || 1) * 977 + 7) >>> 0);
+  let w = .52 + r() * .26; const asp = .85 + r() * .6; let h = w * VW * asp / VH; if (h > .62) { h = .62; w = h * VH / asp / VW; }
+  const corner = { 7: 0, 21: 2, 35: 1 }[seed] ?? (r() * 4 | 0), sx = corner % 2 ? 1 : -1, sy = corner > 1 ? 1 : -1;
+  const cx = .5 - sx * (.9 - w) * (.1 + r() * .25), cy = .5 - sy * (.06 + (.62 - h) * .3);   // 글 반대쪽으로 조금 비켜서 글 자리를 남겨요
+  const o = { pts: RECT, w, h, ang: 0, cx, cy, corner };
+  if (SC.size > 400) SC.clear(); SC.set(seed, o); return o;
 }
 
 // ── WebGL: 붓 뭉침 → 붓질(두께) → 빛. 모든 카드가 캔버스 하나를 같이 써요 ──
@@ -105,14 +76,18 @@ void main(){vec2 px=1./R,q=vu*R;float c1,c2;
  vec4 r=c1>0.?a:vec4(s(vu),.3);if(c2>0.&&(det>h1(floor(q/8.)+SD)*.9||c1<1.))r=b;
  vec3 c=r.rgb;float l=L(c);c=mix(vec3(l),c,1.25);c=(c-.5)*1.1+.5;gl_FragColor=vec4(clamp(c,0.,1.),r.a);}`;
 // 3) 빛 (매번): 물감 두께에 비끼는 빛 + 캔버스 올. OR = 원본 (사진 그대로)
-const F3 = `precision highp float; varying vec2 vu; uniform sampler2D T; uniform vec2 R, FS, UO, US; uniform float LA, LZ, OR; ${NO}
+const F3 = `precision highp float; varying vec2 vu; uniform sampler2D T; uniform vec2 R, FS, UO, US; uniform float LA, LZ, TM, AMP; ${NO}
 float hh(vec2 u){return texture2D(T,u).a;}
-void main(){vec2 u=UO+vu*US;vec4 o=texture2D(T,u);
- if(OR>.5){gl_FragColor=vec4(o.rgb,1.);return;}
- vec2 px=1./R;float hx=hh(u+vec2(px.x,0))-hh(u-vec2(px.x,0)),hy=hh(u+vec2(0,px.y))-hh(u-vec2(0,px.y));
+void main(){vec2 u=UO+vu*US;vec2 px=1./R;
+ if(AMP>0.){   // 붓질이 제 결(밝기 경계) 방향으로 천천히 흐르듯 일렁여요
+  vec2 e=px*4.;float gx=L(texture2D(T,u+vec2(e.x,0)).rgb)-L(texture2D(T,u-vec2(e.x,0)).rgb),gy=L(texture2D(T,u+vec2(0,e.y)).rgb)-L(texture2D(T,u-vec2(0,e.y)).rgb);
+  vec2 g=vec2(gx,gy);float m=length(g);vec2 t=m>.01?vec2(-g.y,g.x)/m:vec2(0);
+  float w=n(u*R/38.+vec2(TM*.21,-TM*.13))*2.-1.,w2=n(u*R/90.+vec2(-TM*.08,TM*.11))*2.-1.;
+  u+=(t*w*AMP*smoothstep(.01,.08,m)+vec2(w2,w)*AMP*.35)*px; }
+ vec4 o=texture2D(T,u);float hx=hh(u+vec2(px.x,0))-hh(u-vec2(px.x,0)),hy=hh(u+vec2(0,px.y))-hh(u-vec2(0,px.y));
  vec2 cq=vu*FS;float wv=(sin(cq.x*2.3)*.5+.5)*(sin(cq.y*2.3+sin(cq.x*.5))*.5+.5);
  vec3 N=normalize(vec3(-hx*3.4,hy*3.4,1.));N=normalize(N+vec3(wv-.5,wv-.5,0)*.05);
- vec3 Ld=normalize(vec3(cos(LA),sin(LA),LZ));float df=dot(N,Ld);
+ vec3 Ld=normalize(vec3(cos(LA),sin(LA),LZ+.08*sin(TM*.37)));float df=dot(N,Ld);
  vec3 Hv=normalize(Ld+vec3(0,0,1));float sp=pow(max(dot(N,Hv),0.),30.)*.32*smoothstep(.3,.65,o.a);
  vec3 c=o.rgb*(.74+.36*df)+vec3(1.,.97,.9)*sp;c*=.94+.08*wv;
  vec2 e=min(vu,1.-vu);c*=.9+.1*smoothstep(0.,.08,min(e.x,e.y));
@@ -128,7 +103,7 @@ function gpu() {
     const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
     const prog = (fs, names) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, VS)); g.attachShader(p, sh(g.FRAGMENT_SHADER, fs)); g.linkProgram(p); const u = {}; names.forEach(k => { u[k] = g.getUniformLocation(p, k); }); return { p, u, ap: g.getAttribLocation(p, 'p') }; };
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
-    G = { cv, g, buf: b, P1: prog(F1, ['T', 'R', 'KR']), P2: prog(F2, ['T', 'O', 'R', 'SD']), P3: prog(F3, ['T', 'R', 'FS', 'UO', 'US', 'LA', 'LZ', 'OR']), tex: new Map(), fb: g.createFramebuffer(), vt: null };
+    G = { cv, g, buf: b, P1: prog(F1, ['T', 'R', 'KR']), P2: prog(F2, ['T', 'O', 'R', 'SD']), P3: prog(F3, ['T', 'R', 'FS', 'UO', 'US', 'LA', 'LZ', 'TM', 'AMP']), tex: new Map(), fb: g.createFramebuffer(), vt: null };
   } catch (e) { console.warn('impasto gl', e); G = false; }
   return G;
 }
@@ -166,11 +141,11 @@ function oilOf(o) {
   G.g.deleteTexture(t1); o.oil = t2; return t2;
 }
 // 그림 한 장 (박스 크기, 커버) → 공용 캔버스
-function painting(o, mode, bw, bh, gw, gh, la) {
+function painting(o, bw, bh, gw, gh, t) {
   const { cv } = G; if (cv.width !== gw || cv.height !== gh) { cv.width = gw; cv.height = gh; }
   const ia = o.w / o.h, fa = bw / bh; let us = [1, 1], uo = [0, 0];
   if (fa > ia) { us = [1, ia / fa]; uo = [0, (1 - us[1]) / 2]; } else { us = [fa / ia, 1]; uo = [(1 - us[0]) / 2, 0]; }
-  run(G.P3, mode ? o.raw : (o.vid ? o.raw : oilOf(o)), null, gw, gh, { R: [o.w, o.h], FS: [bw, bh], UO: uo, US: us, LA: la, LZ: .75, OR: mode ? 1 : 0 });
+  run(G.P3, o.vid ? o.raw : oilOf(o), null, gw, gh, { R: [o.w, o.h], FS: [bw, bh], UO: uo, US: us, LA: lightAt(t), LZ: .75, TM: t || 0, AMP: t == null ? 0 : 2.4 });
   return cv;
 }
 
@@ -184,7 +159,7 @@ function grain() {
 }
 const SHD = document.createElement('canvas');   // 그림자: 1/4 크기로 흐리게 그려서 늘려요 (매번 큰 shadowBlur 안 써요)
 // 장면 그리기: 바탕 + 그림자 + 박스(그림). x = 2D, D = 배율 (실제 px / 600)
-function drawScene(x, D, c, S, o, la, mode) {
+function drawScene(x, D, c, S, o, t) {
   const P = PAL[parse(c)[0]];
   x.setTransform(D, 0, 0, D, 0, 0); x.globalCompositeOperation = 'source-over';
   x.fillStyle = P[1]; x.fillRect(0, 0, VW, VH);
@@ -200,7 +175,7 @@ function drawScene(x, D, c, S, o, la, mode) {
   let a = 9, b = -9, e = 9, f = -9; S.pts.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); e = Math.min(e, p[1]); f = Math.max(f, p[1]); });
   const bx = a * fw / 2, by = e * fh / 2, bw = (b - a) * fw / 2, bh = (f - e) * fh / 2;
   x.save(); x.translate(cx, cy); x.rotate(S.ang); x.clip(path);
-  if (o) { const gk = Math.min(D, 1.6), gw = Math.max(8, Math.round(bw * gk)), gh = Math.max(8, Math.round(bh * gk)); x.drawImage(painting(o, mode, bw, bh, gw, gh, la), bx, by, bw, bh); }
+  if (o) { const gk = Math.min(D, 1.6), gw = Math.max(8, Math.round(bw * gk)), gh = Math.max(8, Math.round(bh * gk)); x.drawImage(painting(o, bw, bh, gw, gh, t), bx, by, bw, bh); }
   else { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(bx, by, bw, bh); }
   x.restore();
 }
@@ -232,31 +207,32 @@ function paintText(cv, c, el, S) {
   const X = sxn < 0 ? Math.min(...wp.map(p => p[0])) : Math.max(...wp.map(p => p[0])), Y = syn < 0 ? Math.min(...wp.map(p => p[1])) : Math.max(...wp.map(p => p[1]));
   let tx = sxn < 0 ? X : X - tw, ty = syn < 0 ? Y - bh - VH * .022 : Y + VH * .026;
   tx = Math.max(VW * .06, Math.min(VW * .94 - tw, tx)); ty = Math.max(VH * .045, Math.min(VH * .955 - bh, ty));
-  x.fillStyle = inkOf(c); x.textBaseline = 'top'; x.textAlign = 'left';
-  let y = ty; if (o.title) { x.font = `800 ${t1}px ${FONT}`; x.fillText(o.title, tx, y); y += t1 * 1.3; }
-  x.font = `600 ${T2}px ${FONT}`; lines.forEach((l, i) => x.fillText(l, tx, y + i * T2 * 1.45));
+  const right = sxn > 0, ax = right ? tx + tw : tx;   // 오른쪽 모서리면 오른쪽 맞춤
+  x.fillStyle = inkOf(c); x.textBaseline = 'top'; x.textAlign = right ? 'right' : 'left';
+  let y = ty; if (o.title) { x.font = `800 ${t1}px ${FONT}`; x.fillText(o.title, ax, y); y += t1 * 1.3; }
+  x.font = `600 ${T2}px ${FONT}`; lines.forEach((l, i) => x.fillText(l, ax, y + i * T2 * 1.45));
 }
 
 // ── 그림 불러오기 ──
 const IM = new Map();
 const load = src => { if (!IM.has(src)) { const o = { img: new Image(), ok: false, p: null }; o.p = new Promise(r => { o.img.onload = () => { o.ok = true; r(o); }; o.img.onerror = () => r(o); }); o.img.src = src; IM.set(src, o); } return IM.get(src); };
 const photoSrc = c => c?.bg?.id === 'photo' ? srcOf(c.bg) : '';
-const lightAt = t => t == null ? 2.3 : 2.3 + Math.sin(t * .55) * 1.1;
+const lightAt = t => t == null ? 2.3 : 2.3 + Math.sin(t * .42) * 1.25;   // 빛이 천천히 옮겨 가요
 
 // 영상: 같은 바탕색 · 그림 ('imp-<바탕색>-<그림>'). 영상은 가볍게 (붓 뭉침 + 밝기 두께, 폭 320), 박스는 멈춰 있고 빛만 흔들려요
 const VSEED = new Map();
 addResolver(id => {
   const q = parseId(id); if (!q) return null;
   return { id, m: -1, d: 0, name: PAL[q[0]][0], run: src => {
-    if (!gpu()) return src;
+    if (!gpu()) return src;   // 영상: 그림이 늘 임파스토 (가볍게)
     const w = 320, h = Math.round(src.height / src.width * 320);
     if (!G.vt || G.vt.sw !== src.width || G.vt.w !== w || G.vt.h !== h) { G.vt = { src: mkTex(src.width, src.height), raw: null, w, h, sw: src.width, vid: true }; G.vt.k = mkTex(w, h); }
     upload(G.vt.src, src);
     run(G.P1, G.vt.src, G.vt.k, w, h, { R: [src.width, src.height], KR: 2 });
-    const o = { raw: q[1] ? G.vt.src : G.vt.k, w: q[1] ? src.width : w, h: q[1] ? src.height : h, vid: true };
+    const o = { raw: G.vt.k, w, h, vid: true };
     const out = G.vout || (G.vout = document.createElement('canvas')); if (out.width !== src.width || out.height !== src.height) { out.width = src.width; out.height = src.height; }
     const seed = VSEED.get(id) || 7;
-    drawScene(out.getContext('2d'), src.width / VW, { filter: id }, sceneOf(seed, 0), o, lightAt(performance.now() / 1000 % 1000), q[1]);
+    drawScene(out.getContext('2d'), src.width / VW, { filter: id }, sceneOf(seed), o, performance.now() / 1000 % 1000);
     return out;
   } };
 });
@@ -265,14 +241,14 @@ addResolver(id => {
 const live = el => !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
 function paintAll(el, t = null) {
   const c = el._c, cv = el.querySelector('.acv'), tv = el.querySelector('.atx'); if (!cv) return;
-  const vid = !!c.bg?.vd, S = sceneAt(c.seed || 1, vid ? null : t), mode = parse(c)[1];
+  const vid = !!c.bg?.vd, S = sceneOf(c.seed || 1);
   if (c.filter) VSEED.set(c.filter, c.seed || 1);
   if (!vid && gpu()) {
     const s = photoSrc(c) || SAMPLE_PH, im = load(s);
     if (!im.ok) { im.p.then(() => im.ok && paintAll(el, t)); }
-    else { const o = texOf(s, im.img); drawScene(cv.getContext('2d'), cv.width / VW, c, S, o, mode ? 0 : lightAt(t), mode); }
-  } else if (!vid) drawScene(cv.getContext('2d'), cv.width / VW, c, S, null, 0, 1);
-  if (t == null || !vid) paintText(tv, c, el, S);
+    else { const o = texOf(s, im.img); drawScene(cv.getContext('2d'), cv.width / VW, c, S, o, t); }
+  } else if (!vid) drawScene(cv.getContext('2d'), cv.width / VW, c, S, null, null);
+  if (t == null || !tv._ok) { paintText(tv, c, el, S); tv._ok = 1; }   // 글은 움직이지 않아요 (바뀔 때만 다시)
 }
 function imp(c, { edit = false } = {}) {
   const el = document.createElement('div');
@@ -299,7 +275,7 @@ function fit(el, c0) {
   const want = Math.min(W0, Math.round(Wd * Math.min(2, devicePixelRatio || 1)));
   if (Math.abs(cv.width - want) / want > .12) { cv.width = tv.width = want; cv.height = tv.height = Math.round(want * 1.25); el._k = null; }
   const k = key(el);
-  const go = () => { el._k = key(el); paintAll(el, el._t0 ? (performance.now() - el._t0) / 1000 : null); };
+  const go = () => { el._k = key(el); el.querySelector('.atx')._ok = 0; paintAll(el, el._t0 ? (performance.now() - el._t0) / 1000 : null); };
   if (k !== el._k) { el._k = k; go(); if (!(load(photoSrc(c) || SAMPLE_PH).ok && fontsOk())) need(c).then(go); }
   watch(el);
 }
@@ -323,22 +299,22 @@ const watch = el => { LIVE.add(el); if (!raf) raf = requestAnimationFrame(tick);
 
 // 룩(바탕색) · 그림 칸 미리보기: 작은 카드 (내 사진, 없으면 기본 사진)
 const TH = new Map();
-export const lookThumb = (c, id) => thumbQ(c, [num(id), parse(c)[1]]);
-export const patThumb = (c, id) => thumbQ(c, [parse(c)[0], num(id)]);
+export const lookThumb = (c, id) => thumbQ(c, [num(id)]);
 async function thumbQ(c, q) {
   const s = photoSrc(c) || SAMPLE_PH, kk = s + '|' + q.join('-');
   if (TH.has(kk)) return TH.get(kk);
   const o = await load(s).p; if (!o.ok || !gpu()) return '';
   const cv = document.createElement('canvas'); cv.width = 120; cv.height = 150;
-  const S = { ...sceneOf(7, 0), w: .5, h: .44, cx: .5, cy: .5, ang: -.05 };
-  drawScene(cv.getContext('2d'), 120 / VW, { filter: `imp-${q[0]}-${q[1]}` }, S, texOf(s, o.img), q[1] ? 0 : 2.3, q[1]);
+  const S = { pts: RECT, w: .5, h: .44, cx: .5, cy: .5, ang: 0, corner: 0 };
+  drawScene(cv.getContext('2d'), 120 / VW, { filter: `imp-${q[0]}` }, S, texOf(s, o.img), null);
   const sq = document.createElement('canvas'); sq.width = sq.height = 120; sq.getContext('2d').drawImage(cv, 0, -15);
   const u = sq.toDataURL('image/jpeg', .82); TH.set(kk, u); return u;
 }
 
 const SAMPLE = { html: '오후 네 시의 빛이 노란 꽃잎 위에 머물렀다.', title: '해바라기 정원', seed: 7, bg: { id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }, showDate: false };
 const firstSeed = () => Math.floor(Math.random() * 1e9);
-export const _bench = (el, n = 20) => { const a = performance.now(); for (let i = 1; i <= n; i++) paintAll(el, i * .23); return (performance.now() - a) / n; };   // 속도 측정용
+export const _frame = (el, t) => paintAll(el, t);
+export const _bench = (el, n = 20) => { const a = performance.now(); for (let i = 1; i <= n; i++) paintAll(el, i * .05); return (performance.now() - a) / n; };   // 속도 측정용
 
 export default {
   id: 'impasto', name: '임파스토', info: '내 사진 · 영상이 두꺼운 유화로 · 사각 박스 · 모서리 제목과 글', paid: true, css: true,
@@ -346,14 +322,13 @@ export default {
   sample: SAMPLE,
   datePos: 'none',
   samplePh: SAMPLE_PH, sampleBg: () => ({ id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }),
-  blank: () => ({ html: '', title: '', seed: firstSeed(), filter: 'imp-0-0', bg: { id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
+  blank: () => ({ html: '', title: '', seed: firstSeed(), filter: 'imp-0', bg: { id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }, datePos: 'none', showDate: false, ratio: '45', layout: 'A' }),
   render: (c, o) => imp(c, o),
   fit,
   live: true,   // 꾸미기 · 완료에서도 모션 (main.js 포스터 .play)
   prep: need,
-  // 셔플: 그림(임파스토 · 원본)은 그대로, 바탕색은 새로 (박스 모양 · 자리 · 글 모서리는 main.js가 바꾸는 seed로)
-  shuffle: c => { const [p0, m] = parse(c); let p; do p = Math.floor(Math.random() * PAL.length); while (p === p0); c.filter = `imp-${p}-${m}`; c.layout = 'A'; },
+  // 셔플: 바탕색은 새로 (박스 크기 · 자리 · 글 모서리는 main.js가 바꾸는 seed로)
+  shuffle: c => { const [p0] = parse(c); let p; do p = Math.floor(Math.random() * PAL.length); while (p === p0); c.filter = `imp-${p}`; c.layout = 'A'; },
   looks: LOOKS, lookOf, lookFid, lookThumb, lookLabel: '바탕색', layoutOf, layoutName: LAYOUT_NAME, layouts: ['A'], inkOf,
-  pats: PATS, patOf, patFid, patThumb, patLabel: '그림', patIcon: 'img',
   tone: c => PAL[parse(c)[0]][1],
 };
