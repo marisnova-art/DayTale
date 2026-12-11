@@ -2612,6 +2612,7 @@ html:has(body > :is(.sheet-bg, .sv-bg, .ask-bg, .busy)) { background-color: colo
 .wr.stp.s2 .wz3 > .wzg.rto.plo4 > .c i { height: 22px; }
 .wr.stp.dsg .wtt * { pointer-events: none; }   /* 175차: 제목 칸은 보이되 흐리게 (디자인은 내용만) */
 .wr.stp.dsg.aiw2 .wtt { display: none; }
+.wr.stp.dsg.dsgt .wtt { opacity: 1; } .wr.stp.dsg.dsgt .wtt * { pointer-events: auto; }   /* 232차 트레일 타이포: 디자인이지만 제목 칸을 써요 */
 .wr.stp.dsg .wnh i { display: none; }
 .wr.stp.dsg .wnh { pointer-events: none; }
 .wr.stp .wzrow.wzw { justify-content: flex-start; gap: 10px; padding: 0 0 0 14px; overflow: hidden; }

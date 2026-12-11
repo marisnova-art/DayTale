@@ -1212,7 +1212,7 @@ function viewMarks() {
 }
 // 날짜별 2열 (책 · 달력 같이): 날짜 머리 + 2열 칸(더 짧은 열에 차례로) + 칸 아래 [시간 · ⋯] (홈 2열과 같은 줄). 칸은 화면 가까이 올 때 그려요
 // 63 (11-06): 영상 카드 = 영상 아이콘, 움직이는 카드(아트 흐름 · 움직이는 아이콘) = 반짝임 둘. 오른쪽 위 쪽수 알약 안 (쪽수가 없어도 아이콘만)
-const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.ctdl .tdc, .cd.carc .acv, .cd.cnzn .acv, .cd.cprm .acv, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.ccbd .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
+const motionKind = it => (it._card && hasVideo(it._card)) ? 'video' : (it._card && T.tplOfCard(it._card)?.motion === false) ? '' : it.querySelector('canvas.bgc, .cd.rebus .o[data-m], .cd.hilite .hm, .cd.gpl .gp.g, .cd.cdots .cdot, .cd.cwave .wvc, .cd.ctwr .tk, .cd.csym .sy, .cd.clab .ln, .cd.ctyp .tk, .cd.cvst .vpl, .cd.cscu .pc, .cd.cspr .spc, .cd.cdsv .d2, .cd.clnl .llc, .cd.crbn .rbc, .cd.ctdl .tdc, .cd.carc .acv, .cd.cnzn .acv, .cd.cprm .acv, .cd.ctrl .trc, .cd.cglw .gcv, .cd.cpat .gcv, .cd.crpt .gcv, .cd.cech .gcv, .cd.cfrg .gcv, .cd.clsh .gcv, .cd.catl .gcv, .cd.clqs .gcv, .cd.csqn .gcv, .cd.cmbl .gcv, .cd.cspc .gcv, .cd.cshr .gcv, .cd.cskb .gcv, .cd.cflr .gcv, .cd.cbhr .gcv, .cd.ccbd .gcv, .cd.mvx [data-mo]:not([data-mo=""])') ? 'spark2' : '';   // 157-4: 글자 모션 카드도 움직이는 카드
 function pcNum(pc, t) { if (!pc) return; let b = $('b', pc); if (!b) { b = document.createElement('b'); pc.appendChild(b); } b.textContent = t; pc.hidden = !t && !$('.kic', pc); }
 function markKind(it) {
   return;   // 152차 (앤드류): 모션 ✨ · 영상 배지는 안 붙여요 (무엇인지 알아보기 어려워서). 장 번호(1/3)만 남아요
@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '231', BUILD_TAG = '12-11 231차';
+const BUILD = '232', BUILD_TAG = '12-11 232차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -2292,11 +2292,11 @@ function viewWrite({ fmt, id, like }) {
   if (efS && !B4) TAB_L.img = '사진 · 영상';   // 173-2차
   if (B4) Object.assign(TAB_L, { font: '폰트', bgx: '배경', fx: '효과', loc: '위치' });
   const tbHtml = L => L.map(([k, m]) => k ? `<button class="k t ${m} ${k === 'ratio' ? 'rt' : ''}" data-t="${k}"${NOK.has(k) ? ' data-no="1"' : ''} aria-label="${stp ? TAB_L[k] || k : k}">${k === 'ratio' ? '' : stp && (k === 'ai' || k === 'aid') ? '<b class="ait">AI</b>' : ic(TIC[k] || k)}</button>` : `<span class="${m}"></span>`).join('');
-  app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}${dsg ? ' dsg' : ''}${posS ? ' pos' : ''}${efS ? ' efs' : ''}">
+  app.innerHTML = `<div class="wr ${rich ? 'rich' : 'plain'}${stp ? ' stp' : ''}${dsg ? ' dsg' : ''}${dsg && f.title ? ' dsgt' : ''}${posS ? ' pos' : ''}${efS ? ' efs' : ''}">
     ${stp ? `<header class="top wzt"><button class="cb" data-a="back" aria-label="닫기">${ic('close')}</button><div class="wzn"><button class="wzp" data-a="prev">이전</button><button class="wzp w" data-a="ok">다음</button></div></header>
     <div class="wzi"><b class="l1"></b><span class="l2 stt"></span></div>`
     : `<header class="top"><button class="cb" data-a="back" aria-label="뒤로">${ic('back')}</button><div class="nm stt"></div><button class="cb w" data-a="ok" aria-label="완료">${ic('check')}</button></header>`}
-    ${stp ? `<div class="wtt"><button class="whd" data-k="t"><i></i><span>제목</span></button><input class="wzti" maxlength="40" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="${dsg ? '이 템플릿은 제목 없이 내용만 써요' : '제목 · 카드에 크게 들어가요'}"${dsg ? ' readonly tabindex="-1"' : ''}></div>` : ''}
+    ${stp ? `<div class="wtt"><button class="whd" data-k="t"><i></i><span>제목</span></button><input class="wzti" maxlength="40" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="${dsg && !f.title ? '이 템플릿은 제목 없이 내용만 써요' : '제목 · 카드에 크게 들어가요'}"${dsg && !f.title ? ' readonly tabindex="-1"' : ''}></div>` : ''}
     <div class="area">${stp ? `<button class="whd wnh" data-k="n"><i></i><span>내용</span></button>` : ''}<section class="stage"></section>${stp ? `<div class="wza"><div class="wzrows"></div>
       <div class="wzbot"><label class="wzal"><span>추가 입력</span><input class="wzin" maxlength="80" enterkeyhint="go" autocomplete="off" spellcheck="false"></label><button class="okp wzgo" data-w="go">만들기</button></div><div class="wzab"></div></div>` : ''}</div>
     ${stp ? `<div class="wzc"><button class="wck" data-c="d"><i></i><span></span></button><button class="wck" data-c="p"><i></i><span></span></button><button class="wck" data-c="s"><i></i><span></span></button>
@@ -3807,7 +3807,7 @@ function viewWrite({ fmt, id, like }) {
     wtt.classList.toggle('off', card.tOn === false); $('.area').classList.toggle('off', card.nOn === false);
   }
   function ttlChk(k) {
-    if (dsg || (posS && !efS)) return;   // 173-3차 이펙트: 제목 · 내용 켜고 끄기 있어요 / 158차: 디자인은 제목 칸이 없어요 (내용만). 166차 포스터: 제목 · 내용 둘 다 카드에 (끄기 없음)
+    if ((dsg && !f.title) || (posS && !efS)) return;   // 173-3차 이펙트: 제목 · 내용 켜고 끄기 있어요 / 158차: 디자인은 제목 칸이 없어요 (내용만). 166차 포스터: 제목 · 내용 둘 다 카드에 (끄기 없음)
     flush();
     const t = card.tOn !== false, n = card.nOn !== false;
     if (!artS && !efS && ps().bg?.id !== 'photo' && (k === 't' ? t && !n : n && !t)) { const b = k === 't' ? $('.whd', wtt) : wnh; b.classList.remove('shk'); void b.offsetWidth; b.classList.add('shk'); return pop('하나는 꼭 켜져 있어요'); }   // 173-5차 앤드류: 일반 글쓰기만 글이 꼭 있어야 해요 (포토 · 영상 · 아트 · 이펙트는 둘 다 꺼도 돼요)
@@ -3817,13 +3817,13 @@ function viewWrite({ fmt, id, like }) {
   if (stp) {
     [$('.whd', wtt), wnh].forEach(b => {
       b.addEventListener('pointerdown', e => e.preventDefault());   // 눌러도 키보드 · 커서 그대로
-      b.onclick = () => dsg ? (shake(wtt), pop(NOPE, null, '제목')) : ttlChk(b.dataset.k);
+      b.onclick = () => dsg && !f.title ? (shake(wtt), pop(NOPE, null, '제목')) : ttlChk(b.dataset.k);
     });
     wti.addEventListener('input', () => { card.ttl = wti.value; draw(); paintInfo(); pushLater(); });
     wti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); caretEnd(st.pg); } });
     wti.addEventListener('focus', () => { if (st.panel) closePanel(false); chkDone(true); paintInfo(); });
     wti.addEventListener('blur', () => { flush(); setTimeout(paintInfo, 0); });
-    wtt.addEventListener('click', e => { if (dsg) { shake(wtt); return pop(NOPE, null, '제목'); } if (!e.target.closest('.whd') && e.target !== wti) wti.focus(); });   // 175차 디자인: 제목 칸 흐리게 + 안내
+    wtt.addEventListener('click', e => { if (dsg && !f.title) { shake(wtt); return pop(NOPE, null, '제목'); } if (!e.target.closest('.whd') && e.target !== wti) wti.focus(); });   // 175차 디자인: 제목 칸 흐리게 + 안내
     $('.wzk').addEventListener('click', () => wr.classList.contains('aiw2') ? aiClose() : caretEnd(st.pg));   // 176-3차: AI 중이면 '눌러서 쓰기'도 글쓰기로   // "눌러서 쓰기" 자리
   }
   if (stp) {
@@ -3921,7 +3921,7 @@ function viewWrite({ fmt, id, like }) {
       if (it === 'v') h = G('c8', V5.map(v => C(v, ic('v' + v), a.x == null && (a.v || 'm') === v, { cls: 'k' })).join(''));
       if (it === 'bold') h = G('c3', C(0, '보통', !card.bold) + C(1, '굵게', !!card.bold));
       if (it === 'tfx') h = G('lst nm', TFX.map(([id, nm]) => C('X' + id, nm, (card.tfx || '') === id)).join(''));
-      if (it === 'tmo' && dsg) h = G('c3', TMP.map(([id, nm]) => C('Q' + id, nm, (card.tmp || '') === id)).join(''));   // 158차 디자인: 틀의 모션 재생 방식만
+      if (it === 'tmo' && dsg) h = G(f.plays ? 'c2' : 'c3', TMP.filter(o => !f.plays || f.plays.includes(o[0])).map(([id, nm]) => C('Q' + id, nm, (card.tmp || '') === id)).join(''));   // 158차 디자인: 틀의 모션 재생 방식만
       else if (it === 'tmo' && B4) h = st.mp ? G('c3', TMP.map(([id, nm]) => C('Q' + id, nm, (card.tmp || '') === id)).join('')) : G('lst nm', TMO.map(([id, nm]) => C('M' + id, nm, (card.tmo || '') === id)).join(''));
       else if (it === 'tmo') h = G('lst nm', `<button class="c mp" data-v="P" aria-label="재생 방식">${TMP.find(o => o[0] === (card.tmp || ''))[1]}</button><span class="sep"></span>` + TMO.map(([id, nm]) => C('M' + id, nm, (card.tmo || '') === id)).join(''));
       if (it === 'ink') h = `<div class="wzhue"><button class="c wzau${card.ink ? '' : ' on'}" data-v="auto">자동</button><div class="hbar" data-w="ink"><i ${card.inkPos == null ? 'hidden' : ''} style="left:${(card.inkPos ?? .5) * 100}%"></i></div></div>`;

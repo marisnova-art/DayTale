@@ -1,0 +1,7 @@
+/* 템플릿 틀: 트레일 타이포 (232차) — 캔버스 한 장 (바탕 + 잔상 + 끝 박스). 글 상자는 쓰는 중 커서가 있을 때만 보여요 */
+.cd.ctrl { aspect-ratio: 4 / 5; overflow: clip; background: var(--bg, #d9d9d6); display: flow-root; position: relative; font-family: 'Pretendard Variable', sans-serif; }
+.cd.ctrl.r916 { aspect-ratio: 9 / 16; } .cd.ctrl.r11 { aspect-ratio: 1; }
+.cd.ctrl .rb { outline: none; position: absolute; inset: 9cqw; margin: 0; font-size: 6cqw; font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: break-word; visibility: hidden; z-index: 2; color: #111; }
+.cd.ctrl.edit .rb.body:focus { visibility: visible; background: var(--bg); }
+.cd.ctrl .trc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.wr .cd.ctrl { width: var(--cw); margin: 0 auto; border-radius: 14px; }
