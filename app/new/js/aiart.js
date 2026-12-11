@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL } from './bg.js';
+import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -269,6 +269,16 @@ export const AIART = {
     scenes: [
       ['심해', '심해색, 크게, 느리게'], ['숲', '숲색, 보통'], ['노을', '노을색, 잘게'], ['자두', '자두색, 색 뒤집기'],
       ['금빛 자수', '금빛, 잘게 여러 번'], ['밤하늘', '밤하늘색, 크게'], ['종이', '종이색, 보통, 아주 느리게'], ['먹', '먹색, 크게, 가장 느리게'],
+    ],
+  },
+  // ── 226차: 파티클 웨이브 ──
+  pwave: {
+    kv: true, pal: nm(PW_PAL),
+    params: [['form', '모양 (0 바다 물결 · 1 실크 커튼 · 2 리본 · 3 두 겹 · 4 물결 링 · 5 언덕 띠)', 0, 5, '물결 면 모양이 통째로 바뀌어요', 1], ['amp', '물결 세기', .4, 1.4, '작으면 잔잔하게, 크면 크게 일렁여요'],
+      ['fq', '물결 촘촘함', .6, 1.5, '작으면 큰 굽이, 크면 잔물결'], ['foc', '초점 거리', 0, 1, '0은 앞이 또렷, 1은 멀리가 또렷'], ['bk', '흐림(보케)', .3, 1.6, '작으면 전체가 또렷, 크면 앞뒤가 크게 번져요'], ['dens', '입자 밀도', .7, 1.25, '작으면 성글게, 크면 촘촘하게'], V],
+    scenes: [
+      ['밤바다', '심해 블루 또는 아쿠아 글로우, 바다 물결, 잔잔하게, 느리게'], ['오로라', '오로라, 실크 커튼, 보케 크게'], ['노을 파도', '선셋 코랄 또는 앰버 나이트, 바다 물결, 세게'], ['금빛', '골드 더스트 또는 로즈 골드, 언덕 띠, 촘촘하게'],
+      ['네온', '네온 시티 또는 일렉트릭, 리본, 빠르게'], ['꿈', '라벤더 미스트 또는 코스믹, 물결 링, 보케 크게, 느리게'], ['봄', '체리 블라썸 또는 피치 블룸, 두 겹, 잔잔하게'], ['숲', '에메랄드 또는 딥 포레스트, 언덕 띠, 느리게'],
     ],
   },
   // ── 182차: 웨이브 스미어 ──

@@ -35,6 +35,7 @@ export const PAID = [
   { id: 'stars', img: './bg/stars.webp', tone: '#3a3f7a', ink: '#F3E6C8', dim: ['center', '0,0,0', .55] },
   { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
+  { id: 'pwave', code: 'pwave', tone: '#1B3CFF', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 파티클 웨이브 (226차)
   { id: 'smear', code: 'smear', tone: '#1E6E78', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 웨이브 스미어 (182차)
   { id: 'gshape', code: 'gshape', tone: '#8338EC', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 그라데이션 셰이프 (167차)
   { id: 'glyph', code: 'glyph', tone: '#5c4a9c', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 글리프 콜라주 (143차): 글자색은 바탕 밝기로 (formats.js)
@@ -2391,6 +2392,198 @@ function drawSmear(cv, seed, t) {
   g.drawArrays(g.TRIANGLES, 0, 3);
   cv.getContext('2d').drawImage(gc, 0, 0, W, H);
 }
+// ── 파티클 웨이브 (226차, 12-11 앤드류 레퍼런스: 색 입자가 사인 물결을 타고 도는 three.js — 느낌만 · 식과 코드는 새로) ──
+// 앤드류: 레퍼런스는 볼륨 · 리얼리티가 부족 → 입자로 된 3D 물결 면 + 면 기울기로 빛(반짝임 · 가장자리 빛) + 초점 흐림(빛 양은 그대로 퍼지는 보케)
+// + 깊이 안개 + 떠다니는 먼지 + 가끔 반짝이는 입자. 위치는 모두 정점 셰이더에서 계산 (CPU 0) · 망원 시점으로 카드를 꽉 채워요.
+// 가볍게: 면 입자 ≤18k + 먼지 260, 보케 크기 상한, 움직일 땐 폭 540까지만. 셔플 = 모양 6 × 세기 · 촘촘함 · 각도 · 거리 · 초점 · 흐림 (+ 색 20)
+export const PW_PAL = [   // [이름, 바탕 위, 바탕 아래, 색 4 (낮은 곳 → 마루)]
+  ['오로라', '#03060E', '#0A1A24', '#1B3CFF', '#18D6C8', '#7CFF9A', '#F2FFF4'],
+  ['심해 블루', '#01040C', '#061533', '#0E2A8A', '#1E7BFF', '#5FD0FF', '#E8F7FF'],
+  ['선셋 코랄', '#0C0408', '#2A0B16', '#6A1340', '#FF4D5E', '#FF9A5A', '#FFE7C4'],
+  ['골드 더스트', '#070502', '#1A1206', '#5A3208', '#C27A16', '#FFC54A', '#FFF4D2'],
+  ['네온 시티', '#05020C', '#120822', '#4A12C8', '#FF2BD6', '#22E4FF', '#F6F2FF'],
+  ['라벤더 미스트', '#08060F', '#1C1530', '#4B3A9A', '#9C7CFF', '#E0B8FF', '#FFF2FF'],
+  ['에메랄드', '#010805', '#04201A', '#0B5A3E', '#13B57A', '#7DF2B8', '#F0FFF6'],
+  ['루비', '#0A0103', '#24040C', '#6E0A1E', '#E0163E', '#FF6A7E', '#FFE2E6'],
+  ['문라이트', '#040507', '#12161E', '#2E3646', '#7A8AA6', '#C8D4E8', '#FFFFFF'],
+  ['시트러스', '#060702', '#18200A', '#3E6A10', '#B8E024', '#FFE83A', '#FFFFE6'],
+  ['피치 블룸', '#0B0507', '#26121A', '#8A3A5A', '#FF8A9E', '#FFC2A0', '#FFF5EC'],
+  ['아이스 민트', '#020709', '#0A1E26', '#145E78', '#3CC8D8', '#A8FFF0', '#FFFFFF'],
+  ['코스믹', '#04020A', '#140A2A', '#3A0E7A', '#7A2BFF', '#FF6AC8', '#FFE6FA'],
+  ['앰버 나이트', '#060302', '#1A0C04', '#5A1E06', '#E0561A', '#FFB04A', '#FFF0D8'],
+  ['체리 블라썸', '#0A0508', '#221220', '#7A2A5E', '#FF7AB8', '#FFC6DE', '#FFFFFF'],
+  ['아쿠아 글로우', '#01060A', '#03202A', '#0A4A8A', '#00B4D8', '#48F0D0', '#E6FFFA'],
+  ['스펙트럼', '#040408', '#101018', '#FF3B5C', '#FFB23A', '#2BE38A', '#3A8CFF'],
+  ['딥 포레스트', '#020503', '#0A1A10', '#1E4A20', '#5E9A2E', '#D4E86A', '#FFF8DA'],
+  ['로즈 골드', '#080505', '#1E1414', '#6A3A32', '#C87A6A', '#F2C2A2', '#FFF4EA'],
+  ['일렉트릭', '#02030A', '#060E2A', '#1A1AFF', '#4A7CFF', '#B0E0FF', '#FFFFFF'],
+];
+export const pwavePal = (seed, pal) => pal != null && pal !== '' && PW_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % PW_PAL.length;
+export const pwaveLight = () => false;   // 바탕은 모두 어두워요 → 흰 글자
+const pwCache = new Map();
+function pwaveOf(seed) {   // form 0 바다 물결 · 1 실크 커튼 · 2 리본 · 3 두 겹 · 4 물결 링 · 5 언덕 띠
+  if (pwCache.has(seed)) return pwCache.get(seed);
+  const r = rng((seed ^ 0x3a7c55) >>> 0), form = Math.floor(r() * 6);
+  const p = { form, s: (seed >>> 0) % 997, amp: .6 + r() * .7, fq: .7 + r() * .7, chop: r() * .8, dens: .75 + r() * .5,
+    yaw: (r() - .5) * 1.2, pitch: r(), dist: .85 + r() * .35, foc: .35 + r() * .4, bk: .6 + r() * .9, sz: .8 + r() * .5,
+    dust: r() < .75 ? .5 + r() * .8 : 0, sp: .7 + r() * .6, t0: r() * 50, hue: r() };
+  if (pwCache.size > 60) pwCache.delete(pwCache.keys().next().value);
+  pwCache.set(seed, p); return p;
+}
+const PW_VS = `precision highp float;
+attribute vec3 a;   // u, v, 난수
+uniform float uT, uForm, uAmp, uFq, uChop, uS, uAsp, uFoc, uAp, uSz, uPx, uYaw, uPitch, uDist, uHue, uDust;
+uniform vec3 uC0, uC1, uC2, uC3;
+varying vec4 vC; varying float vB;
+float EF;
+float h1(float x) { return fract(sin(x * 91.3458 + uS * 7.13) * 47453.5453); }
+vec3 ramp(float t) { t = clamp(t, 0., 1.) * 3.; return t < 1. ? mix(uC0, uC1, t) : t < 2. ? mix(uC1, uC2, t - 1.) : mix(uC2, uC3, t - 2.); }
+// 물결 면: 바닥 좌표 p(x,z) → 높이. 세 갈래 사인 + 마루를 뾰족하게(chop)
+float wv(vec2 p, float t) {
+  float f = uFq, y = 0.;
+  if (uForm > 3.5 && uForm < 4.5) { float r = length(p - vec2(.15, -.2)); return sin(r * 6. * f - t * 1.6) * .34 * exp(-r * .45) + sin(p.x * 2.1 * f + t * .5) * .05; }
+  if (uForm > 4.5) { y = sin(dot(p, vec2(.9, .45)) * 1.5 * f + t * .35) * .42 + sin(dot(p, vec2(-.3, 1.)) * 2.6 * f + t * .5) * .13 + sin(dot(p, vec2(.6, -.8)) * 5.2 * f - t * .6) * .03; return y; }
+  vec2 d1 = vec2(1., .25), d2 = vec2(.35, 1.), d3 = vec2(-.7, .7);
+  float w1 = dot(p, d1) * 2.2 * f + t * .9, w2 = dot(p, d2) * 3.4 * f - t * .7, w3 = dot(p, d3) * 6.3 * f + t * 1.3;
+  y = sin(w1) * .26 + sin(w2) * .14 + sin(w3) * .05;
+  y += (1. - abs(sin(w1 * .5 + 1.))) * .1 * uChop - .05 * uChop;
+  return y;
+}
+void main() {
+  float t = uT, rn = a.z;
+  vec3 P; vec3 N; float k = 0.; EF = 1.;
+  if (a.y < -.5) {   // 떠다니는 먼지 (부피감)
+    vec3 q = vec3(a.x, fract(rn), floor(rn) / 1000.) * 2. - 1.;
+    P = q * vec3(2.4, 1.1, 2.4) + vec3(sin(t * .13 + rn * 40.) * .15, sin(t * .21 + rn * 23.) * .12 + t * .02, 0.);
+    P.y = mod(P.y + 1.1, 2.2) - 1.1;
+    N = vec3(0., 1., 0.); k = -1.;
+  } else {
+    vec2 j = (vec2(h1(rn), h1(rn + 5.)) - .5) * .012;
+    vec2 g = vec2(a.x, a.y) + j;
+    EF = uForm > 1.5 && uForm < 2.5 ? smoothstep(0., .08, g.x) * smoothstep(1., .92, g.x) : smoothstep(0., .14, g.x) * smoothstep(1., .86, g.x) * smoothstep(0., .14, g.y) * smoothstep(1., .86, g.y);
+    vec2 p = vec2((g.x - .5) * 4.8, (g.y - .5) * 4.8);
+    float lay = 0.;
+    if (uForm > 1.5 && uForm < 2.5) {   // 리본: 좁은 띠가 S로 굽이치며 꼬여요
+      float s = (g.x - .5) * 5.2, w = (g.y - .5) * 2.1, tw = s * 1.3 + t * .35 + uHue * 6.;
+      vec3 c = vec3(s, sin(s * 1.2 + t * .4) * .45 * uAmp, sin(s * .8 - t * .3) * .55);
+      vec3 b = vec3(0., cos(tw), sin(tw));
+      P = c + b * w + vec3(0., sin(w * 9. + s * 3. - t) * .015, 0.);
+      vec3 tg = normalize(vec3(1., cos(s * 1.2 + t * .4) * .54 * uAmp, cos(s * .8 - t * .3) * .44));
+      N = normalize(cross(tg, b)); k = g.y;
+    } else {
+      if (uForm > 2.5 && uForm < 3.5) { lay = step(.5, h1(rn + 9.)); p.y += lay * .37; }
+      float am = uAmp * (uForm > .5 && uForm < 1.5 ? 1.7 : uForm > 4.5 ? 1.35 : 1.);
+      float y = wv(p, t + lay * 2.) * am, e = .03;
+      float yx = wv(p + vec2(e, 0.), t + lay * 2.) * am, yz = wv(p + vec2(0., e), t + lay * 2.) * am;
+      P = vec3(p.x, y + lay * .55 - .1, p.y);
+      N = normalize(vec3(-(yx - y) / e, 1., -(yz - y) / e));
+      if (uForm > .5 && uForm < 1.5) { float c = cos(1.1), s = sin(1.1); P = vec3(P.x, P.y * c - P.z * s, P.y * s + P.z * c); N = vec3(N.x, N.y * c - N.z * s, N.y * s + N.z * c); }
+      k = clamp((y / am + .45) / .9, 0., 1.);
+      if (lay > .5) k = 1. - k * .7;
+    }
+  }
+  // 카메라: 천천히 돌고 숨쉬어요
+  float yaw = uYaw + sin(t * .045) * .22, pit = .5 + uPitch * .35 + sin(t * .06) * .04;
+  if (uForm > .5 && uForm < 1.5) pit = .12 + uPitch * .15;
+  if (uForm > 1.5 && uForm < 2.5) pit = .25 + uPitch * .3;
+  if (uForm > 4.5) pit = .38 + uPitch * .25;
+  float dd = 4.4 * uDist * (uForm > 1.5 && uForm < 2.5 ? .6 : 1.);
+  vec3 eye = vec3(sin(yaw) * cos(pit), sin(pit), cos(yaw) * cos(pit)) * dd;
+  vec3 tgt = vec3(0., -.05, -.25); vec3 fw = normalize(tgt - eye), rt = normalize(cross(fw, vec3(0., 1., 0.))), up = cross(rt, fw);
+  vec3 r = P - eye; vec3 vp = vec3(dot(r, rt), dot(r, up), dot(r, fw));
+  float z = max(vp.z, .05), fl = 2.7;
+  gl_Position = vec4(vp.x * fl / uAsp, vp.y * fl, 0., z);
+  if (vp.z < .15) gl_Position = vec4(9., 9., 9., 1.);
+  // 빛: 비스듬한 위 왼쪽 빛 + 반짝임
+  vec3 L = normalize(vec3(-.5, .8, .3)), V = normalize(eye - P);
+  float di = .35 + .9 * max(dot(N, L), 0.), sp = pow(max(dot(reflect(-L, N), V), 0.), 28.) * 1.6;
+  float rim = pow(1. - abs(dot(N, V)), 3.) * .35;
+  vec3 col = ramp(.18 + k * .72 + sp * .25 + uHue * .1 * sin(P.x + t * .1));
+  float bri = di + sp + rim;
+  float tw = step(.965, h1(rn * 3.7)); bri += tw * (1.2 + sin(t * 2.3 + rn * 17.)) * .9;
+  // 초점 흐림: 초점 거리와 멀수록 크고 흐리게 (빛의 양은 그대로 → 퍼짐)
+  float focus = dd * (.7 + uFoc * .5);
+  float coc = abs(z - focus) / z * uAp * 16.;
+  float base = uSz * uPx * 15. / z;
+  if (k < -.5) { base *= .8; coc = coc * 1.6 + 2.; bri = .5 + .5 * sin(t * .7 + rn * 30.); col = mix(uC2, uC3, .5); }
+  float size = base + coc * uPx * .9;
+  gl_PointSize = min(size, 34. * uPx);
+  float e2 = (base * base) / (size * size);
+  float fog = exp(-max(z - dd * 1.05, 0.) * .6);
+  float al = e2 * fog * EF * (k < -.5 ? uDust * .5 : 1.);
+  vC = vec4(col * bri, al); vB = clamp(coc * .35, 0., 1.);
+}`;
+const PW_FS = `precision highp float;
+varying vec4 vC; varying float vB; uniform float uGain;
+void main() {
+  vec2 q = gl_PointCoord * 2. - 1.; float d = dot(q, q);
+  if (d > 1.) discard;
+  float sharp = exp(-d * 4.) ; float disc = smoothstep(1., .82, d) * (.75 + .25 * smoothstep(.5, .95, d));
+  float m = mix(sharp, disc * .7, vB);
+  gl_FragColor = vec4(vC.rgb * vC.a * m * uGain, 1.);
+}`;
+const PW_BVS = 'attribute vec2 a; varying vec2 v; void main(){ v = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }';
+const PW_BFS = `precision highp float; varying vec2 v; uniform vec3 uB0, uB1, uGl; uniform float uAsp;
+void main(){ vec3 c = mix(uB1, uB0, smoothstep(0., 1., v.y)); vec2 p = (v - vec2(.5, .42)) * vec2(uAsp, 1.); c += uGl * .05 * exp(-dot(p, p) * 3.); gl_FragColor = vec4(c, 1.); }`;
+let PWG = null;
+function pwGl() {
+  if (PWG !== null) return PWG;
+  PWG = false;
+  try {
+    const cv = document.createElement('canvas'), g = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    if (!g) return PWG;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); PWG = null; });   // 180차 규칙: 끊기면 다음 그리기에서 새로 (버퍼도 새로)
+    const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const mk = (v, f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, v)); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); return p; };
+    const pp = mk(PW_VS, PW_FS), bp = mk(PW_BVS, PW_BFS);
+    const qb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, qb); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const U = (p, n) => n.reduce((o, k) => (o[k] = g.getUniformLocation(p, k), o), {});
+    PWG = { cv, g, pp, bp, qb, bufs: new Map(), pa: g.getAttribLocation(pp, 'a'), ba: g.getAttribLocation(bp, 'a'),
+      pu: U(pp, ['uT', 'uForm', 'uAmp', 'uFq', 'uChop', 'uS', 'uAsp', 'uFoc', 'uAp', 'uSz', 'uPx', 'uYaw', 'uPitch', 'uDist', 'uHue', 'uDust', 'uC0', 'uC1', 'uC2', 'uC3', 'uGain']),
+      bu: U(bp, ['uB0', 'uB1', 'uGl', 'uAsp']) };
+  } catch (e) { console.warn('pwave gl', e); PWG = false; }
+  return PWG;
+}
+function pwPts(R, form, dens) {   // 면 입자 격자(u, v, 난수) + 먼지(-1 표시). 모양 · 촘촘함마다 한 번만
+  const rib = form === 2, d = Math.round(Math.max(.6, Math.min(1.3, dens)) * 10) / 10, key = (rib ? 'r' : 's') + d;
+  if (R.bufs.has(key)) return R.bufs.get(key);
+  const gx = Math.round((rib ? 420 : 150) * Math.sqrt(d)), gy = Math.round((rib ? 40 : 120) * Math.sqrt(d)), nd = 260, r = rng(9173 + d * 100 | 0);
+  const A = new Float32Array((gx * gy + nd) * 3); let o = 0;
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { A[o++] = (i + .5) / gx; A[o++] = (j + .5) / gy; A[o++] = r() * 100; }
+  for (let i = 0; i < nd; i++) { A[o++] = r(); A[o++] = -1; A[o++] = Math.floor(r() * 1000) + r(); }
+  const b = R.g.createBuffer(); R.g.bindBuffer(R.g.ARRAY_BUFFER, b); R.g.bufferData(R.g.ARRAY_BUFFER, A, R.g.STATIC_DRAW);
+  const v = { b, n: gx * gy + nd, ns: gx * gy }; R.bufs.set(key, v); return v;
+}
+function pwaveCpu(cv, P, C, t) {   // WebGL이 없을 때: 바탕 + 물결 선 위 점 몇 줄 (가볍게)
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, C[1]); gr.addColorStop(1, C[2]); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  const T = P.t0 + t * P.sp;
+  for (let j = 0; j < 26; j++) { const f = j / 25, y0 = H * (.25 + f * .8), k = W / 60 * (.4 + f * 1.4);
+    x.fillStyle = C[3 + Math.min(3, Math.floor((1 - f) * 4))]; x.globalAlpha = .25 + .5 * (1 - f);
+    for (let i = 0; i < 60; i++) { const xx = i * W / 59, y = y0 + Math.sin(i * .18 * P.fq + T * .8 + j * .5) * H * .05 * P.amp; x.beginPath(); x.arc(xx, y, k * .18, 0, 6.283); x.fill(); } }
+  x.globalAlpha = 1;
+}
+function drawPwave(cv, seed, t) {
+  const W = cv.width, H = cv.height, P = apP(pwaveOf(seed), cv), C = PW_PAL[pwavePal(seed, cv.dataset.pal)], R = pwGl();
+  if (!R) return pwaveCpu(cv, P, C, t);
+  const { cv: gc, g } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 540까지만
+  if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+  g.viewport(0, 0, w, h); g.disable(g.BLEND);
+  g.useProgram(R.bp); g.bindBuffer(g.ARRAY_BUFFER, R.qb); g.enableVertexAttribArray(R.ba); g.vertexAttribPointer(R.ba, 2, g.FLOAT, false, 0, 0);
+  g.uniform3fv(R.bu.uB0, hx3(C[1])); g.uniform3fv(R.bu.uB1, hx3(C[2])); g.uniform3fv(R.bu.uGl, hx3(C[4])); g.uniform1f(R.bu.uAsp, w / h);
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  const form = Math.max(0, Math.min(5, Math.round(P.form))), B = pwPts(R, form, P.dens), u = R.pu;
+  g.useProgram(R.pp); g.bindBuffer(g.ARRAY_BUFFER, B.b); g.enableVertexAttribArray(R.pa); g.vertexAttribPointer(R.pa, 3, g.FLOAT, false, 0, 0);
+  g.uniform1f(u.uT, P.t0 + t * P.sp); g.uniform1f(u.uForm, form); g.uniform1f(u.uAmp, Math.max(.3, Math.min(1.6, P.amp))); g.uniform1f(u.uFq, Math.max(.5, Math.min(1.6, P.fq))); g.uniform1f(u.uChop, P.chop); g.uniform1f(u.uS, P.s);
+  g.uniform1f(u.uAsp, w / h); g.uniform1f(u.uFoc, Math.max(0, Math.min(1, P.foc))); g.uniform1f(u.uAp, Math.max(.2, Math.min(1.8, P.bk))); g.uniform1f(u.uSz, P.sz); g.uniform1f(u.uPx, h / 975);
+  g.uniform1f(u.uYaw, P.yaw); g.uniform1f(u.uPitch, P.pitch); g.uniform1f(u.uDist, Math.max(.75, Math.min(1.3, P.dist))); g.uniform1f(u.uHue, P.hue); g.uniform1f(u.uDust, P.dust);
+  ['uC0', 'uC1', 'uC2', 'uC3'].forEach((n, i) => g.uniform3fv(u[n], hx3(C[i + 3])));
+  g.uniform1f(u.uGain, 1.25 * Math.min(1.6, 18000 / B.ns));
+  g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE);
+  g.drawArrays(g.POINTS, 0, B.n);
+  g.disable(g.BLEND);
+  cv.getContext('2d').drawImage(gc, 0, 0, W, H);
+}
 function drawGshape(cv, seed, t) {
   const W = cv.width, H = cv.height, P = GSHAPE_PAL[gshapePal(seed, cv.dataset.pal)], x = cv.getContext('2d'), m = Math.min(W, H);
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
@@ -2434,6 +2627,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, .025 * grK(cv));
   if (cv.dataset.code === 'valley') return grAfter(cv, drawValley(cv, seed, t));
   if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
+  if (cv.dataset.code === 'pwave') return grAfter(cv, drawPwave(cv, seed, t), 1);
   if (cv.dataset.code === 'smear') return grAfter(cv, drawSmear(cv, seed, t), !smearLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'gshape') return grAfter(cv, drawGshape(cv, seed, t));
   if (cv.dataset.code === 'orb') return grAfter(cv, drawOrb(cv, seed, t));
