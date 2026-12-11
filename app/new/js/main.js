@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '227', BUILD_TAG = '12-11 227차';
+const BUILD = '227-1', BUILD_TAG = '12-11 227-1차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -3894,7 +3894,8 @@ function viewWrite({ fmt, id, like }) {
     const G = (cls, html) => `<div class="wzg ${cls}">${html}</div>`;
     const C = (v, l, on, o = {}) => `<button class="${o.cls || 'c'}${on ? ' on' : ''}" data-v="${esc(String(v))}"${o.st ? ` style="${o.st}"` : ''}${o.al ? ` aria-label="${esc(o.al)}"` : ''}>${l}</button>`;
     let h = '';
-    if (t === 'plo') h = G('c3 rto' + (B4 ? ' plo4' : ''), [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].filter(([k]) => !f.layouts || f.layouts.includes(k)).map(([k, tp, ph]) => C('L' + k, `${f.ploIcon ? f.ploIcon(k) : `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i>`}<span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
+    if (t === 'plo' && f.ploText) h = G('c3', (f.layouts || ['A', 'B', 'C']).map(k => C('L' + k, f.layoutName[k], f.layoutOf(card) === k)).join(''));   // 227-1차 네이처 진: 글자 크기는 글자 칩만
+    else if (t === 'plo') h = G('c3 rto' + (B4 ? ' plo4' : ''), [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].filter(([k]) => !f.layouts || f.layouts.includes(k)).map(([k, tp, ph]) => C('L' + k, `${f.ploIcon ? f.ploIcon(k) : `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i>`}<span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
     if (it === 'tink') { const C5 = f.layoutOf(card) === 'C', cur = f.inkOf(card); h = G('sw', C('iA', '자동', !Number.isInteger(card.tink), { cls: 'c wzau' }) + (f.inks || []).map((x, i) => C('i' + i, '', Number.isInteger(card.tink) && x === cur, { cls: 'sw' + (i === f.inks.length - 1 && !C5 ? ' dimd' : ''), st: `background:${x}`, al: x })).join('')); }   // 177차 포스터: 제목 색 (흰색은 겹침에서만)
     if (it === 'look') h = G('sw ft', f.looks.map(o => C('k' + o.id, `<span>${o.name}</span>`, f.lookOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));
     if (it === 'spd') h = G('c4', f.speeds.map(o => C('g' + o.id, o.name, f.spdOf(card) === o.id)).join(''));   // 173-3차 정지 · 느리게 · 보통 · 빠르게

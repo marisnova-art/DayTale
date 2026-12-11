@@ -10,5 +10,3 @@
 .wr.typ .cd.cnzn .mt, .wr.typ .cd.cnzn .mb { color: #f5f4ee; text-shadow: 0 0 .5em rgba(0,0,0,.4); }
 .wr.typ .cd.cnzn .mf:empty::before { content: attr(data-ph); opacity: .5; color: #f5f4ee; }
 .wr.typ .cd.cnzn .mf:focus { background: rgba(0,0,0,.2); border-radius: .15em; }
-.plo.nzp { display: flex; align-items: center; justify-content: center; }
-.plo.nzp b { font-weight: 500; letter-spacing: .08em; }

@@ -31,6 +31,8 @@ const patOf = c => PATS[parse(c)[1]];
 const patFid = (c, id) => `nzn-${parse(c)[0]}-${num(id)}`;
 // 글자 크기 = 배치 칸 (A 작게 · B 보통 · C 크게)
 export const LAYOUT_NAME = { A: '글자 작게', B: '글자 보통', C: '글자 크게' };
+// 점 모양 7가지 (점 간격 단위): 한 점 · 두 점 · 세 점 · 세로 두 점 · 삼각 세 점 · 네 점 마름모 · 다섯 점 (옆자리는 90° 돌려요)
+const DOTS = [[[0, 0]], [[-.5, 0], [.5, 0]], [[-1, 0], [0, 0], [1, 0]], [[0, -.5], [0, .5]], [[0, -.45], [-.5, .42], [.5, .42]], [[0, -.7], [-.7, 0], [.7, 0], [0, .7]], [[0, 0], [-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]];
 const FSK = { A: .026, B: .032, C: .04 };
 export const layoutOf = c => (c?.layout in FSK ? c.layout : 'C');
 // 씨앗마다: 카메라 (줌 · 위치 · 흐름 · 숨) + 글 칸 배치
@@ -166,18 +168,19 @@ function paintText(cv, c, el) {
   const place = (lines, cand) => { for (const s of cand) { const b = boxOf(lines, s); if (fits(b)) { boxes.push(b); s.u = 1; lines.forEach((ln, i) => putLine(ln, s.x * Wp, b[1] + i * lh, s.al)); return s; } } return null; };
   const sh = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const up = t => t.toUpperCase();
+  const rd = Math.max(1.2, Wp * .0042), g = rd * 4.2, shp = DOTS[Math.floor(r() * DOTS.length)], nd = 1 + Math.floor(r() * 4);
+  const spots = sh([[.5, .032, 0], [.5, .968, 0], [.034, .5, 1], [.966, .5, 1]]).slice(0, nd);
+  spots.forEach(([dx, dy]) => { const X = dx * Wp, Y = dy * Hp, e = g * 1.2; boxes.push([X - e, Y - e, X + e, Y + e]); });
   if (o.text) {
     if (o.title) place(split(up(o.title), 20)[0] || [up(o.title)], sh(slots));
     if (o.date) place([o.date], sh(slots));
     const body = split(up(o.body)); let last = null; const ord = s => s.ri * 3 + s.ci;
     body.forEach((ln, i) => { const L = slots.filter(s => !s.u && (!last || ord(s) > ord(last))); const k = Math.max(2, Math.floor(L.length / (body.length - i))); const s = place(ln, sh(L.slice(0, k)).concat(L.slice(k))); if (s) last = s; });
   }
-  // •• 2~8개: 빈 칸 + 가장자리 가운데, 글 상자와 떨어져서
-  x.shadowBlur = 0;
-  const nd = 2 + Math.floor(r() * 7), rd = Math.max(1, Wp * .0028), gap = rd * 4.2;
-  let free = slots.filter(s => !s.u).map(s => [s.x + (s.al === 'l' ? .01 : s.al === 'r' ? -.01 : 0), s.y + (s.ri >= half ? -.008 : .008)]).concat([[.5, .015], [.5, .985], [.015, .5], [.985, .5]]);
-  free = sh(free.filter(([px, py]) => !boxes.some(q => px * Wp > q[0] - pad && px * Wp < q[2] + pad && py * Hp > q[1] - pad && py * Hp < q[3] + pad)));
-  free.slice(0, nd).forEach(([dx, dy]) => { const X = dx * Wp, Y = dy * Hp; for (const k of [-1, 1]) { x.beginPath(); x.arc(X + k * gap / 2, Y, rd, 0, 6.2832); x.fill(); } });
+  // 227-1차 점: 위·아래·왼쪽·오른쪽 가운데 네 자리 중 1~4곳, 한 카드엔 한 모양 (7가지), 글은 점 자리를 피해요
+  x.shadowBlur = fs * .3;
+  spots.forEach(([dx, dy, side]) => { const X = dx * Wp, Y = dy * Hp; for (const [u, v] of shp) { const px = side ? v : u, py = side ? u : v; x.beginPath(); x.arc(X + px * g, Y + py * g, rd, 0, 6.2832); x.fill(); } });
+
 }
 
 // ── 카드 ──
@@ -270,7 +273,7 @@ export default {
   // 셔플: 글자 크기(배치)는 그대로, 톤 · 거울은 새로 (글 칸 · 카메라는 main.js가 바꾸는 seed로)
   shuffle: c => { c.layout = layoutOf(c); const [p0] = parse(c); let p; do p = 1 + Math.floor(Math.random() * (PAL.length - 1)); while (p === p0); c.filter = `nzn-${p}-${mirPick(Math.random)}`; },
   looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['A', 'B', 'C'], inkOf: () => '#f5f4ee',
-  ploIcon: k => `<i class="plo nzp" style="aspect-ratio:4/5"><b style="font-size:${{ A: 7, B: 9, C: 11 }[k]}px">Aa</b></i>`,
+  ploText: true,
   pats: PATS, patOf, patFid, patThumb, patLabel: '거울', patIcon: 'layers',
   tone: () => '#f5f4ee',
 };
