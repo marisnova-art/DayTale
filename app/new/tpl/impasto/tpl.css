@@ -1,0 +1,12 @@
+/* 템플릿 틀: 임파스토 (포스터, 233차) — 장면(바탕 · 유화 박스) 캔버스 + 글 캔버스. 쓰는 동안만 글 칸이 보여요 */
+.cd.cimp { aspect-ratio: 4 / 5; overflow: clip; background: var(--bgc, #1f4aa8); display: block; position: relative; }
+.cd.cimp .acv, .cd.cimp .atx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.cimp .avb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.cimp .avb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.cimp .mf { position: absolute; left: 7%; right: 7%; margin: 0; padding: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; box-sizing: border-box; font: 600 3cqw/1.45 'Pretendard Variable', 'Pretendard', sans-serif; text-align: left; }
+.cd.cimp .mt { top: 8%; height: 9%; font: 800 5cqw/9cqw 'Pretendard Variable', 'Pretendard', sans-serif; white-space: nowrap; }
+.cd.cimp .mb { top: 18%; height: 20%; overflow-wrap: anywhere; }
+.cd.cimp .mf:empty::before { content: none; }
+.wr.typ .cd.cimp .mt, .wr.typ .cd.cimp .mb { color: var(--ink, #f1ede4); }
+.wr.typ .cd.cimp .mf:empty::before { content: attr(data-ph); opacity: .5; color: var(--ink, #f1ede4); }
+.wr.typ .cd.cimp .mf:focus { background: rgba(255,255,255,.12); border-radius: .15em; }
