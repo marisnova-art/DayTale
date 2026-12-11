@@ -317,8 +317,8 @@ export const _frame = (el, t) => paintAll(el, t);
 export const _bench = (el, n = 20) => { const a = performance.now(); for (let i = 1; i <= n; i++) paintAll(el, i * .05); return (performance.now() - a) / n; };   // 속도 측정용
 
 export default {
-  id: 'impasto', name: '임파스토', info: '내 사진 · 영상이 두꺼운 유화로 · 사각 박스 · 모서리 제목과 글', paid: true, css: true,
-  tools: { photo: 'tab', video: true, look: true, ratio: false, emo: false, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
+  id: 'impasto', name: '임파스토', info: '내 사진이 두꺼운 유화로 · 사각 박스 · 모서리 제목과 글', paid: true, css: true,
+  tools: { photo: 'tab', video: false, look: true, ratio: false, emo: false, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   sample: SAMPLE,
   datePos: 'none',
   samplePh: SAMPLE_PH, sampleBg: () => ({ id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }),
