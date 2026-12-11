@@ -35,6 +35,7 @@ export const PAID = [
   { id: 'stars', img: './bg/stars.webp', tone: '#3a3f7a', ink: '#F3E6C8', dim: ['center', '0,0,0', .55] },
   { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
+  { id: 'seafield', code: 'seafield', tone: '#2a72d0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 씨 필드 (230차)
   { id: 'pwave', code: 'pwave', tone: '#1B3CFF', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 파티클 웨이브 (226차)
   { id: 'smear', code: 'smear', tone: '#1E6E78', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 웨이브 스미어 (182차)
   { id: 'gshape', code: 'gshape', tone: '#8338EC', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 그라데이션 셰이프 (167차)
@@ -2392,6 +2393,164 @@ function drawSmear(cv, seed, t) {
   g.drawArrays(g.TRIANGLES, 0, 3);
   cv.getContext('2d').drawImage(gc, 0, 0, W, H);
 }
+// ── 씨 필드 (230차, 12-11 앤드류 레퍼런스: 하늘 · 바다 두 색면 + 빛나는 수평선 + 가로로 늘어난 물결 결 — 느낌만 · 식과 코드는 새로) ──
+// 레퍼런스와 다른 점 = 진짜 바다 풍경: 하늘이 바다에 비치고(물결에 흔들리는 반사), 해 · 달 아래 반짝이는 빛길, 원근으로 촘촘해지는 물결 결,
+// 수평선 빛과 옅은 안개, 밤에는 은은한 별. 바다 위 흰 점(거품)은 노이즈처럼 보여서 뺐어요. 한 번의 GLSL · 움직일 땐 폭 540까지만.
+// 셔플 = 수평선 높이 · 해/달 자리 · 구름 결 · 물결 세기 · 반사 · 수평선 빛 · 안개 (+ 색 20)
+export const SF_PAL = [   // [이름, 하늘 위, 하늘 수평선, 바다 수평선, 바다 아래, 해 · 달 빛, 밤(별 · 달)]
+  ['새벽 블루', '#1c2a5a', '#f2b8a0', '#c89ab0', '#141c3c', '#fff0d8', 0],
+  ['노을 오렌지', '#3a1a4a', '#ff8a3a', '#ff9a5a', '#24102c', '#ffe2a8', 0],
+  ['한낮 바다', '#2a72d0', '#c4e6ff', '#6ab4e4', '#08346e', '#ffffff', 0],
+  ['밤바다', '#02040e', '#1e2e50', '#182a46', '#01030a', '#e8eeff', 1],
+  ['핑크 아워', '#4a3a7a', '#ffb4c8', '#e89ab8', '#2e2250', '#fff0f4', 0],
+  ['라벤더', '#4e4290', '#e8c8ff', '#b8a0e8', '#221a50', '#ffffff', 0],
+  ['골든 아워', '#5a3010', '#ffd27a', '#e8a84a', '#301606', '#fff4c8', 0],
+  ['민트 아침', '#3aa8a4', '#f0fff4', '#8ae0d0', '#0a5050', '#ffffff', 0],
+  ['레트로 선셋', '#4a0a4a', '#ff6a2a', '#3a6aa0', '#00303e', '#ffd060', 0],
+  ['안개 바다', '#5e626c', '#dcd8d0', '#a8aab0', '#30343e', '#ffffff', 0],
+  ['네온 밤', '#0a0420', '#ff2bd6', '#3a1a8a', '#05020f', '#ffd0ff', 1],
+  ['레몬 하늘', '#a8b828', '#fffaa8', '#c8b860', '#404e30', '#ffffff', 0],
+  ['코랄 블루', '#2a4a8a', '#ff9a8a', '#5a8ac8', '#0a2852', '#fff0e0', 0],
+  ['아이스', '#7aa8d4', '#ffffff', '#c8e4f4', '#30608e', '#ffffff', 0],
+  ['루비 황혼', '#2a0410', '#e8304a', '#8a1a3a', '#160208', '#ffc4a0', 0],
+  ['에메랄드 밤', '#021a14', '#2ad8a0', '#0a5a4a', '#010a08', '#e0fff0', 1],
+  ['사막 노을', '#4a2a3a', '#ffb070', '#c87a5a', '#321616', '#ffe8c0', 0],
+  ['문라이트', '#080c16', '#6a7a96', '#4a5670', '#04060c', '#ffffff', 1],
+  ['피치', '#d88a80', '#fff0d8', '#f4c0a8', '#7a4a5e', '#ffffff', 0],
+  ['인디고 별밤', '#050820', '#3a3a8a', '#1a1e5a', '#02030c', '#f0f0ff', 1],
+];
+export const seafieldPal = (seed, pal) => pal != null && pal !== '' && SF_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % SF_PAL.length;
+export const seafieldLight = () => false;   // 글자는 흰색 + 옅은 그림자 (받침 없이)
+const sfCache = new Map();
+function seafieldOf(seed) {
+  if (sfCache.has(seed)) return sfCache.get(seed);
+  const r = rng((seed ^ 0x5eaf1d) >>> 0);
+  const p = { s: (seed >>> 0) % 997, hz: r() < .5 ? .28 + r() * .14 : .58 + r() * .14,   /* 가운데 글자와 수평선 빛이 겹치지 않게 위 · 아래로 */ sun: r() < .78 ? 1 : 0, sx: .2 + r() * .6, sy: .03 + r() * .16, sz: .7 + r() * .6,
+    cl: r() * r() < .5 ? .25 + r() * .75 : r() * .3, cs: .6 + r() * .9, wv: .55 + r() * .9, rf: .45 + r() * .45, gl: .45 + r() * .8, hz2: r() * .9,
+    sp: .7 + r() * .6, t0: r() * 80 };
+  if (p.hz < .5) p.sy = Math.min(p.sy, Math.max(.01, (.37 - p.hz) / (1 - p.hz)));   // 해가 가운데 글자 뒤로 오지 않게
+  if (sfCache.size > 60) sfCache.delete(sfCache.keys().next().value);
+  sfCache.set(seed, p); return p;
+}
+const SF_GLSL = `precision highp float;
+uniform vec2 uRes; uniform float uT, uS, uHz, uSun, uSx, uSy, uSz, uCl, uCs, uWv, uRf, uGl, uHa, uNt;
+uniform vec3 uK0, uK1, uS0, uS1, uL;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21) + uS * .013); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return s; }
+// 하늘 색 (t = 수평선 0 → 위 1), x = 가로
+vec3 sky(float x, float t, float T) {
+  t = max(t, 0.);
+  vec3 c = mix(uK1, uK0, pow(smoothstep(0., 1., t), .65));
+  // 가로로 길게 늘어난 구름 결 (수평선 쪽으로 갈수록 납작하게)
+  float yy = t * 5. * uCs / (.35 + t);
+  float n = fbm(vec2(x * 1.3 * uCs + T * .012, yy * 3.2 + uS * .1));
+  float cm = smoothstep(.48, .78, n) * uCl * smoothstep(0., .08, t) * (1. - t * .55);
+  vec3 cc = mix(mix(uK1, vec3(1.), .45), uL, .35);
+  c = mix(c, cc, cm * .55);
+  c += (n - .5) * .05 * uCl;
+  return c;
+}
+void main() {
+  vec2 R = uRes, fc = gl_FragCoord.xy; float asp = R.x / R.y;
+  vec2 v = fc / R; float x = (v.x - .5) * asp + .5, y = v.y, T = uT;
+  float hz = uHz + sin(T * .05) * .002;
+  vec2 sun = vec2((uSx - .5) * asp + .5, hz + uSy * (1. - hz));
+  float sr = .035 * uSz * (uNt > .5 ? .8 : 1.);
+  vec3 col;
+  if (y >= hz) {
+    float t = (y - hz) / (1. - hz);
+    col = sky(x, t, T);
+    if (uNt > .5) {   // 은은한 별 (둥근 작은 점, 천천히 반짝)
+      vec2 g = fc / (R.y * .011); vec2 id = floor(g), f = fract(g) - .5;
+      float h = h21(id), on = step(.86, h), sz = .06 + .1 * h21(id + 7.);
+      vec2 o = (vec2(h21(id + 3.), h21(id + 5.)) - .5) * .6;
+      float st = on * smoothstep(sz, 0., length(f - o)) * (.55 + .45 * sin(T * (1. + h * 2.) + h * 40.)) * smoothstep(.05, .45, t);
+      col += vec3(st) * .75;
+    }
+    if (uSun > .5) {
+      vec2 d = vec2(x, y) - sun; d.x *= 1.; float r = length(d);
+      float disc = smoothstep(sr, sr * .82, r);
+      col = mix(col, uL, disc * (uNt > .5 ? .95 : 1.));
+      float lk = dot(uK1, vec3(.3, .55, .15));   // 밝은 하늘은 빛 번짐을 줄여요 (하얗게 날아가지 않게)
+      col += uL * (exp(-r / (sr * 1.8)) * .45 + exp(-r / (sr * 7.)) * .22) * (uNt > .5 ? .55 : 1.) * mix(1., .4, smoothstep(.5, .95, lk));
+    }
+  } else {
+    float d = (hz - y) / hz;   // 수평선 0 → 아래 1
+    float z = 1. / (d + .045);   // 원근: 수평선 쪽일수록 멀리
+    vec3 base = mix(uS0, uS1, pow(smoothstep(0., 1., d), .7));
+    // 물결 결: 가로로 늘어나고, 멀수록 촘촘해져요
+    vec2 q = vec2((x - .5) * z * .55, z * 1.15);
+    float w1 = fbm(vec2(q.x * .55 + T * .02, q.y * 2.4 - T * .45));
+    float w2 = fbm(vec2(q.x * 1.6 - T * .03, q.y * 6.5 - T * .8) + 3.1);
+    float wv = (w1 - .5) * .7 + (w2 - .5) * .45;
+    float rip = wv * uWv;
+    // 반사: 하늘을 거꾸로 (물결에 흔들려요), 수평선 가까이 더 강하게
+    float tr = clamp(d * .9 + rip * .16 * (.3 + d), 0., 1.);
+    vec3 rc = sky(x + rip * .05, tr, T);
+    float fr = mix(.92, .35, pow(d, .5)) * uRf;
+    col = mix(base, rc * mix(vec3(1.), base * 1.6 + .2, .3), fr);
+    col *= 1. + rip * .35;
+    col = mix(col, base, smoothstep(.55, 1., d) * .35);
+    if (uSun > .5) {   // 빛길: 해 · 달 아래로 넓어지는 반짝임 기둥
+      float wd = .012 + d * .17 * uSz;
+      float px = (x - sun.x) / wd;
+      float col1 = exp(-px * px) * (uNt > .5 ? .7 : 1.);
+      float sp = fbm(vec2(q.x * 3. + T * .05, q.y * 14. - T * 1.6));
+      float gl = smoothstep(.52, .78, sp + rip * .35) * col1;
+      float soft = exp(-px * px * .35) * .22 * (1. - d * .6);
+      col += uL * (gl * 1.15 + soft) * (.6 + .4 * smoothstep(0., .3, uSy));
+    }
+  }
+  // 수평선 빛 + 옅은 안개 띠 (숨 쉬듯)
+  float dy = abs(y - hz), br = .85 + .15 * sin(T * .35);
+  vec3 hc = mix(uK1, uL, .55);
+  col += hc * (exp(-dy * 320.) * .55 + exp(-dy * 42.) * .18) * uGl * br;
+  col = mix(col, mix(uK1, uS0, .5) * 1.05, exp(-dy * 16.) * .35 * uHa);
+  // 가장자리 살짝 어둡게
+  vec2 c = v - .5; col *= 1. - dot(c, c) * .35;
+  gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}`;
+let SFG = null;
+function sfGl() {
+  if (SFG !== null) return SFG;
+  SFG = false;
+  try {
+    const cv = document.createElement('canvas'), g = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!g) return SFG;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); SFG = null; });   // 180차 규칙: 끊기면 다음 그리기에서 새로
+    const sh = (type, src) => { const o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram();
+    g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'));
+    g.attachShader(pr, sh(g.FRAGMENT_SHADER, SF_GLSL)); g.linkProgram(pr); g.useProgram(pr);
+    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+    const u = {}; ['uRes', 'uT', 'uS', 'uHz', 'uSun', 'uSx', 'uSy', 'uSz', 'uCl', 'uCs', 'uWv', 'uRf', 'uGl', 'uHa', 'uNt', 'uK0', 'uK1', 'uS0', 'uS1', 'uL'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
+    SFG = { cv, g, u };
+  } catch (e) { console.warn('seafield gl', e); SFG = false; }
+  return SFG;
+}
+function seafieldCpu(cv, P, C) {   // WebGL이 없을 때: 하늘 · 바다 그라데이션 + 수평선 빛
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), hy = H * (1 - P.hz);
+  let g = x.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, C[1]); g.addColorStop(1, C[2]); x.fillStyle = g; x.fillRect(0, 0, W, hy);
+  g = x.createLinearGradient(0, hy, 0, H); g.addColorStop(0, C[3]); g.addColorStop(1, C[4]); x.fillStyle = g; x.fillRect(0, hy, W, H - hy);
+  x.fillStyle = C[5]; x.globalAlpha = .5; x.fillRect(0, hy - 1, W, 2); x.globalAlpha = 1;
+}
+function drawSeafield(cv, seed, t) {
+  const W = cv.width, H = cv.height, P = apP(seafieldOf(seed), cv), C = SF_PAL[seafieldPal(seed, cv.dataset.pal)], R = sfGl();
+  if (!R) return seafieldCpu(cv, P, C);
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 540까지만
+  if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+  g.viewport(0, 0, w, h);
+  const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
+  g.uniform2f(u.uRes, w, h); g.uniform1f(u.uT, P.t0 + t * P.sp); g.uniform1f(u.uS, P.s);
+  g.uniform1f(u.uHz, cl(P.hz, .25, .75)); g.uniform1f(u.uSun, P.sun >= .5 ? 1 : 0); g.uniform1f(u.uSx, cl(P.sx, .1, .9)); g.uniform1f(u.uSy, cl(P.sy, .01, .3)); g.uniform1f(u.uSz, cl(P.sz, .5, 1.5));
+  g.uniform1f(u.uCl, cl(P.cl, 0, 1)); g.uniform1f(u.uCs, cl(P.cs, .4, 1.6)); g.uniform1f(u.uWv, cl(P.wv, .3, 1.6)); g.uniform1f(u.uRf, cl(P.rf, .2, 1)); g.uniform1f(u.uGl, cl(P.gl, 0, 1.4)); g.uniform1f(u.uHa, cl(P.hz2, 0, 1)); g.uniform1f(u.uNt, C[6] ? 1 : 0);
+  ['uK0', 'uK1', 'uS0', 'uS1', 'uL'].forEach((n, i) => g.uniform3fv(u[n], hx3(C[i + 1])));
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  cv.getContext('2d').drawImage(gc, 0, 0, W, H);
+}
 // ── 파티클 웨이브 (226차, 12-11 앤드류 레퍼런스: 색 입자가 사인 물결을 타고 도는 three.js — 느낌만 · 식과 코드는 새로) ──
 // 앤드류: 레퍼런스는 볼륨 · 리얼리티가 부족 → 입자로 된 3D 물결 면 + 면 기울기로 빛(반짝임 · 가장자리 빛) + 초점 흐림(빛 양은 그대로 퍼지는 보케)
 // + 깊이 안개 + 떠다니는 먼지 + 가끔 반짝이는 입자. 위치는 모두 정점 셰이더에서 계산 (CPU 0) · 망원 시점으로 카드를 꽉 채워요.
@@ -2627,6 +2786,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'plasma') return drawPlasma(cv, seed, t, .025 * grK(cv));
   if (cv.dataset.code === 'valley') return grAfter(cv, drawValley(cv, seed, t));
   if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
+  if (cv.dataset.code === 'seafield') return grAfter(cv, drawSeafield(cv, seed, t));
   if (cv.dataset.code === 'pwave') return grAfter(cv, drawPwave(cv, seed, t), 1);
   if (cv.dataset.code === 'smear') return grAfter(cv, drawSmear(cv, seed, t), !smearLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'gshape') return grAfter(cv, drawGshape(cv, seed, t));

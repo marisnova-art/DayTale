@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL } from './bg.js';
+import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -272,6 +272,16 @@ export const AIART = {
     ],
   },
   // ── 226차: 파티클 웨이브 ──
+  // ── 230차: 씨 필드 ──
+  seafield: {
+    kv: true, pal: nm(SF_PAL),
+    params: [['hz', '수평선 높이', .3, .7, '작으면 바다가 넓게, 크면 하늘이 넓게'], ['sun', '해 · 달 (0 없음 · 1 있음)', 0, 1, '해나 달과 그 아래 빛길', 1], ['sx', '해 · 달 가로 자리', .15, .85, '0은 왼쪽, 1은 오른쪽'], ['sy', '해 · 달 높이', .02, .25, '작으면 수평선에 걸쳐요'],
+      ['cl', '구름 결', 0, 1, '0은 맑은 하늘, 1은 길게 늘어난 구름'], ['wv', '물결 세기', .4, 1.5, '작으면 거울 같은 바다, 크면 일렁여요'], ['gl', '수평선 빛', .2, 1.3, '수평선이 빛나는 정도'], V],
+    scenes: [
+      ['새벽', '새벽 블루 또는 핑크 아워, 해 낮게, 잔잔하게'], ['노을', '노을 오렌지 또는 골든 아워 또는 사막 노을, 해 수평선에 걸쳐'], ['한낮', '한낮 바다 또는 민트 아침, 구름 결 조금'], ['밤바다', '밤바다 또는 문라이트, 달, 느리게'],
+      ['별밤', '인디고 별밤 또는 에메랄드 밤, 달 작게, 잔잔하게'], ['그리움', '안개 바다 또는 라벤더, 해 없음, 느리게'], ['여름', '레몬 하늘 또는 코랄 블루, 물결 세게'], ['꿈', '네온 밤 또는 라벤더, 수평선 빛 강하게'],
+    ],
+  },
   pwave: {
     kv: true, pal: nm(PW_PAL),
     params: [['form', '모양 (0 바다 물결 · 1 실크 커튼 · 2 리본 · 3 두 겹 · 4 물결 링 · 5 언덕 띠)', 0, 5, '물결 면 모양이 통째로 바뀌어요', 1], ['amp', '물결 세기', .4, 1.4, '작으면 잔잔하게, 크면 크게 일렁여요'],
