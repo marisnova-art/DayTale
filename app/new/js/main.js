@@ -2075,7 +2075,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '228-1', BUILD_TAG = '12-11 228-1차';
+const BUILD = '228-2', BUILD_TAG = '12-11 228-2차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -3708,7 +3708,7 @@ function viewWrite({ fmt, id, like }) {
       if (k === 'fx' && el?.classList.contains('mpg') && !dsg) { st.g = null; return null; }   // 176-5차: 글이 2장 이상이면 아무것도 열지 않아요
       if (k === 'fx' && efS) { st.g = 'look'; return 'look'; }   // 178차 이펙트: 색 조합부터
       if (k === 'fx' && posS) { st.g = 'aiD'; return null; }   // 177차 포스터: AI 꾸미기부터
-      if (k === 'fx') { if (dsg) { st.g = 'tmo'; st.mp = true; return 'tmo'; } st.g = 'tfx'; return 'tfx'; }   // 175차 디자인: 재생 방식
+      if (k === 'fx') { if (dsg && NOK.has('tmo')) { st.g = null; st.mp = false; return null; } if (dsg) { st.g = 'tmo'; st.mp = true; return 'tmo'; } st.g = 'tfx'; return 'tfx'; }   // 175차 디자인: 재생 방식
       if (k === 'loc') { st.g = null; return 'lay'; }
       if (k === 'font') { st.g = fontOf(card.font).grp || '고딕'; return null; }
       st.g = null;
@@ -3981,7 +3981,7 @@ function viewWrite({ fmt, id, like }) {
   if (poS) ITEM_L.flt = f.lookLabel || '룩';
   const mpgNow = () => !!el && el.classList.contains('mpg');   // 176-3차: 일반 글 카드 2장 이상
   function paintB4(K, iconOf, vid) {
-    if (st.tab === 'fx' && (st.g === 'tfx' || st.g === 'tmo') && mpgNow()) { st.g = null; st.item = null; st.mp = false; }   // 176-5차 (12-09 앤드류): 2장 이상이면 2줄에서 끝 (3 · 4줄 닫기)
+    if (st.tab === 'fx' && ((st.g === 'tfx' || st.g === 'tmo') && mpgNow() || NOK.has(st.g))) { st.g = null; st.item = null; st.mp = false; }   // 176-5차 (12-09 앤드류): 2장 이상이면 2줄에서 끝 (3 · 4줄 닫기)
     const tab = st.tab, it = st.item, g = st.g;
     const chips = h => { row2.className = 'st2 wzr aidr'; row2.innerHTML = `<div class="wzg">${h}</div>`; };
     if (tab === 'ratio') { row2.className = 'st2 g6 wzr none'; row2.innerHTML = ''; }
