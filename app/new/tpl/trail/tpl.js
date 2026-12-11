@@ -110,6 +110,10 @@ const textOf = el => {
 
 // 모션: 피드 가운데 카드 · 꾸미기 (.play)만, 초당 30번. 반복 = 그려 나가기 GROW초 + 쉬기 REST초, 한 번 후 멈춤 = 다 그리고 그대로
 const GROW = 2.8, REST = 2.4;
+// 233차 (앤드류): 모션 자리(꾸미기 · 완료 · 피드 가운데)에서는 빈 바탕에서 시작해요. 한 번 다 그린 장면(DEV)은 다시 가운데로 와도 완성된 상태에서 이어가요
+const DEV = new Set();
+const keyOf = el => { const c = el._c; return JSON.stringify([textOf(el), c.seed, c.pal, c.size, c.lh, +el.dataset.ar || 1.25]); };
+const onAir = el => !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
 const ease = q => 1 - Math.pow(1 - q, 2.2);
 const LIVE = new Set(); let raf = 0, lastT = 0;
 function tick(now) {
@@ -118,10 +122,11 @@ function tick(now) {
     lastT = now;
     for (const el of LIVE) {
       if (!el.isConnected) { LIVE.delete(el); continue; }
-      const on = !!el.closest(':is(.fi, .tt, .rp).play:not(.intro)') && !el.closest('.intro');
-      if (!on) { if (el._t0) { el._t0 = 0; paint(el, 1); } continue; }
-      if (!el._t0) el._t0 = now;
+      if (!onAir(el)) { if (el._t0) { el._t0 = 0; paint(el, 1); } continue; }
+      const k = keyOf(el);
+      if (!el._t0 || el._k !== k) { el._k = k; el._t0 = DEV.has(k) ? now - GROW * 1000 : now; }   // 이미 그린 장면 = 다 그린 상태(쉬는 구간)부터
       const sec = (now - el._t0) / 1000;
+      if (sec >= GROW) { DEV.add(k); if (DEV.size > 300) DEV.delete(DEV.values().next().value); }
       if (el.dataset.mp) { if (sec > GROW) { if (el._held) continue; el._held = 1; paint(el, 1); continue; } el._held = 0; paint(el, ease(sec / GROW)); continue; }
       const q = sec % (GROW + REST); paint(el, q < GROW ? ease(q / GROW) : 1);
     }
@@ -146,10 +151,10 @@ function fit(el, c) {
   el.style.height = W * (+el.dataset.ar || 1.25) + 'px';
   if (c) el._c = c;
   el.style.setProperty('--bg', palOf(el._c)[1]);
-  if (!fontOk()) document.fonts.load(`800 40px 'Pretendard Variable'`, '가A').then(() => { el._sc = null; paint(el, 1); });
-  el._t0 = 0; el._sc = null; paint(el, 1); watch(el);
+  if (!fontOk()) document.fonts.load(`800 40px 'Pretendard Variable'`, '가A').then(() => { el._sc = null; paint(el, onAir(el) && !DEV.has(keyOf(el)) ? 0 : 1); });
+  el._t0 = 0; el._sc = null; paint(el, onAir(el) && !DEV.has(keyOf(el)) ? 0 : 1); watch(el);
 }
-function place(root) { const el = root.closest('.cd.ctrl'); if (el?._c && el.clientWidth) { el._sc = null; paint(el, 1); } return false; }
+function place(root) { const el = root.closest('.cd.ctrl'); if (el?._c && el.clientWidth) { el._sc = null; paint(el, onAir(el) && !DEV.has(keyOf(el)) ? 0 : 1); } return false; }
 
 export const _bench = (el, n = 30) => { const a = performance.now(); for (let i = 1; i <= n; i++) paint(el, i / n); return (performance.now() - a) / n; };
 export default {
