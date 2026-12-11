@@ -94,7 +94,7 @@ function paint(el, t = 1) {
   const T = el._tr, tx = T.cv.getContext('2d');
   // 진행이 되돌아가면 (반복 다시 시작) 잔상을 비워요
   const want = S.parts.map(p => Math.round(p.N * Math.max(0, Math.min(1, t))));
-  if (want.some((w, i) => w < T.n[i])) { tx.clearRect(0, 0, Wp, Hp); T.n = S.parts.map(() => 0); }
+  if (want.some((w, i) => w < T.n[i])) { tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, Wp, Hp); T.n = S.parts.map(() => 0); }
   tx.setTransform(k, 0, 0, k, 0, 0);
   S.parts.forEach((p, i) => { for (let j = T.n[i]; j < want[i]; j++) { const [px, py] = p.f(j / p.N); tx.drawImage(p.b, px, py); } T.n[i] = want[i]; });
   const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0);
