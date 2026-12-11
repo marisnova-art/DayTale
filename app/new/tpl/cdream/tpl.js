@@ -21,14 +21,15 @@ export const PAL = [
   ['스틸 블루', '#0e1a28', '#3a5878', '#d0e2f2'], ['프러시안', '#041428', '#0f3a6a', '#b0d4f0'], ['올리브', '#12140a', '#4a5028', '#e4e6c4'], ['로즈', '#2a0e1c', '#9a3a6a', '#ffd0e6'],
   ['선셋 오렌지', '#240c04', '#8a3a12', '#ffd2a8'], ['민트', '#0a1c18', '#3a8a76', '#d8fff2'], ['네온 퍼플', '#12042a', '#6a1ad0', '#f0c8ff'], ['모스', '#0c140c', '#345034', '#d0e4c8'],
 ];
-// 남길 색 8 [이름, 색상 가운데(0~1), 폭, 따뜻한 색 전부?]   (섞는 방식 칸 = '남길 색')
-const KEEP = [['따뜻한 색', 0, 0, 1], ['빨강', .0, .055, 0], ['주황', .075, .045, 0], ['노랑', .14, .05, 0], ['핑크', .9, .07, 0], ['초록', .3, .1, 0], ['파랑', .6, .09, 0], ['남기지 않음', 0, 0, 0]];
+// 남길 색 9 [이름, 색상 가운데(0~1, -1 = 자동), 폭, 따뜻한 색 전부?]   (섞는 방식 칸 = '남길 색')
+// 자동 = 사진에서 가장 선명하고 눈에 띄는 색을 찾아서 남겨요 (기본 · 셔플)
+const KEEP = [['자동', -1, 0, 0], ['따뜻한 색', 0, 0, 1], ['빨강', .0, .055, 0], ['주황', .075, .045, 0], ['노랑', .14, .05, 0], ['핑크', .9, .07, 0], ['초록', .3, .1, 0], ['파랑', .6, .09, 0], ['남기지 않음', 0, 0, 0]];
 export const MIX = KEEP.map(k => k[0]);
 const LOOKS = PAL.map((p, i) => ({ id: 'p' + i, name: p[0] }));
 const MIXES = MIX.map((m, i) => ({ id: 'm' + i, name: m }));
 
 // 상세 예시 1 · 2 · 3 (seed 7 · 21 · 35) = 코발트 따뜻한 색 / 인디고 빨강 / 딥 틸 노랑
-const EXF = { 7: [0, 0], 21: [2, 1], 35: [4, 3] }, EXT = { 7: '비 오는 저녁', 21: '한 송이', 35: '창가의 불빛' };
+const EXF = { 7: [0, 1], 21: [2, 2], 35: [4, 4] }, EXT = { 7: '비 오는 저녁', 21: '한 송이', 35: '창가의 불빛' };
 const fid = (p, m) => `cbd-${p}-${m}`;
 const parseId = id => { const m = /^cbd-(\d+)-(\d+)$/.exec(id || ''); return m ? [Math.min(PAL.length - 1, +m[1]), Math.min(MIX.length - 1, +m[2])] : null; };
 const parse = c => (c?.sample && EXF[c.seed]) || parseId(c?.filter) || [(c?.seed | 0) % PAL.length, 0];
@@ -118,6 +119,31 @@ function smalls(src, o = {}) {
   const cx = b2.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(b1, 0, 0, b2.width, b2.height);
   return { b1, b2, o };
 }
+// 자동: 작은 사진(64w)에서 색상 36칸 점수 = 그 칸의 선명함 합 × 평균 선명함 (넓게 깔린 배경보다 작고 쨍한 색이 이겨요)
+// → 고를 때 세상 색과 비슷한 색상은 깎아요 (파란 세상에 파랑을 남기면 티가 안 나서). 선명한 색이 거의 없으면 따뜻한 색 전부
+const AK = new WeakMap(), AN = 36;
+function autoKeep(b1) {
+  if (AK.has(b1) && !b1._live) return AK.get(b1);
+  let d; try { d = b1.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, b1.width, b1.height).data; } catch { return null; }
+  const hb = new Float32Array(AN), hn = new Float32Array(AN); let tot = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+    if (mx < .16 || c < .12) continue;
+    const s = c / mx; let h = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4; h = (h / 6 + 1) % 1;
+    const w = s * s * c * (.4 + mx), k = Math.floor(h * AN) % AN; hb[k] += w; hn[k]++; tot += w;
+  }
+  const n = d.length / 4, sc = new Float32Array(AN);
+  for (let i = 0; i < AN; i++) { const a = (i + AN - 1) % AN, z = (i + 1) % AN, W = hb[a] * .5 + hb[i] + hb[z] * .5, N = hn[a] * .5 + hn[i] + hn[z] * .5; sc[i] = N ? W * (W / N) : 0; }
+  const out = tot / n < .004 ? null : sc;
+  AK.set(b1, out); return out;
+}
+const hueOf = hex => { const [r, g, b] = col(hex), mx = Math.max(r, g, b), c = mx - Math.min(r, g, b); if (c < .04) return -1; const h = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4; return (h / 6 + 1) % 1; };
+function pickKeep(sc, P) {
+  if (!sc) return [0, 0, 1];
+  const wh = hueOf(P[2]); let bi = 0, bv = -1;
+  for (let i = 0; i < AN; i++) { let v = sc[i]; if (wh >= 0) { let dd = Math.abs((i + .5) / AN - wh); dd = Math.min(dd, 1 - dd); v *= .15 + .85 * Math.min(1, Math.max(0, (dd - .05) / .12)); } if (v > bv) { bv = v; bi = i; } }
+  return bv > 0 ? [(bi + .5) / AN, .075, 0] : [0, 0, 1];
+}
 // ── 사진 · 사진이 없을 때 ─────────────────────────────────────
 const IM = new Map();
 const load = src => { if (!IM.has(src)) { const o = { img: new Image(), ok: false, p: null }; o.p = new Promise(r => { o.img.onload = () => { o.ok = true; r(o); }; o.img.onerror = () => r(o); }); o.img.src = src; IM.set(src, o); } return IM.get(src); };
@@ -156,13 +182,14 @@ function fitTitle(el) {
 }
 
 // dv = 번진 정도 (0 원래 사진 → 1 다 번짐), t = 안개 · 숨 시간
-function draw(W, H, q, dv, t, tx, src, sm) {
+function draw(W, H, q, dv, t, tx, src, sm, ak) {
+  if (ak !== undefined && q.length < 3) q = [...q, ak];
   const R = gl(); if (!R) return null;
   const { cv, g, u } = R; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   g.viewport(0, 0, W, H);
   if (!tx) { if (!R.vt || R.vt._g !== g) { R.vt = [newTex(g), newTex(g), newTex(g)]; R.vt._g = g; } tx = R.vt; g.activeTexture(g.TEXTURE0); up(g, tx[0], src); g.activeTexture(g.TEXTURE1); up(g, tx[1], sm.b1); g.activeTexture(g.TEXTURE2); up(g, tx[2], sm.b2); }
   tx.forEach((x, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); });
-  const [pi, mi] = q, P = PAL[pi], K = KEEP[mi];
+  const [pi, mi] = q, P = PAL[pi], K0 = KEEP[mi], K = K0[1] < 0 ? ['', ...pickKeep(q[2] !== undefined ? q[2] : sm ? autoKeep(sm.b1) : null, P)] : K0;
   g.uniform2f(u.R, W, H); g.uniform1f(u.SD, SEED); g.uniform1f(u.TM, t); g.uniform1f(u.DV, dv);
   g.uniform1f(u.KH, K[1]); g.uniform1f(u.KW, K[2]); g.uniform1f(u.KM, K[3]); g.uniform1f(u.KA, mi === KEEP.length - 1 ? 0 : 1);
   ['SH', 'MD', 'HI'].forEach((k, i) => g.uniform3fv(u[k], col(P[i + 1])));
@@ -181,7 +208,7 @@ function blankSrc(W, H, pi, seed) {
 const VF = new Map(), VLV = { o: {} };
 addResolver(id => {
   const q = parseId(id); if (!q) return null;
-  if (!VF.has(id)) VF.set(id, { id, m: -1, d: 0, name: MIX[q[1]], run: src => { const n = performance.now(), sm = smalls(src, VLV.o); return draw(src.width, src.height, q, 1, n / 1000 * VSP, null, src, sm); } });
+  if (!VF.has(id)) VF.set(id, { id, m: -1, d: 0, name: MIX[q[1]], run: src => { const n = performance.now(), sm = smalls(src, VLV.o); if (!VLV.at || n - VLV.at > 1000) { sm.b1._live = 1; VLV.ak = autoKeep(sm.b1); VLV.at = n; } return draw(src.width, src.height, q, 1, n / 1000 * VSP, null, src, sm, VLV.ak); } });
   return VF.get(id);
 });
 
@@ -208,7 +235,7 @@ function texOf(el) {
   const s = photoSrc(c), o = s && load(s), W = cv.width, H = cv.height, g = R.g;
   const src = o?.ok && o.img.naturalWidth ? fitPhoto(o, Math.min(W, 900), Math.min(H, Math.round(900 * H / W)), c.bg) : blankSrc(360, Math.round(360 * H / W), parse(c)[0], c.seed);
   if (el._tx && el._txg === GEN) el._tx.forEach(x => g.deleteTexture(x));
-  const sm = smalls(src); el._tx = [newTex(g), newTex(g), newTex(g)]; g.activeTexture(g.TEXTURE0); up(g, el._tx[0], src); up(g, el._tx[1], sm.b1); up(g, el._tx[2], sm.b2); el._txg = GEN;
+  const sm = smalls(src); el._tx = [newTex(g), newTex(g), newTex(g)]; g.activeTexture(g.TEXTURE0); up(g, el._tx[0], src); up(g, el._tx[1], sm.b1); up(g, el._tx[2], sm.b2); el._txg = GEN; el._ak = autoKeep(sm.b1);
   el._lk = k; return el._tx;
 }
 // 번지는 시간: 보통 3.6초 (속도로 바뀌어요). 정지 = 바로 다 번진 모습
@@ -218,7 +245,7 @@ function paint(el, t = null) {
   SEED = ((el._c?.seed | 0) % 997) * .37 + 1;
   const cv = el.querySelector('.gcv'); if (!cv) return;
   const t0 = performance.now(), W = cv.width, H = cv.height, x = cv.getContext('2d');
-  const tx = texOf(el), out = tx && draw(W, H, parse(el._c), devOf(el, t), (t ?? 6) * (spdOf(el._c)[2] || 0), tx, null, null);
+  const tx = texOf(el), out = tx && draw(W, H, [...parse(el._c), el._ak], devOf(el, t), (t ?? 6) * (spdOf(el._c)[2] || 0), tx, null, null);
   if (out && !G?.g?.isContextLost?.()) { x.drawImage(out, 0, 0); cv._drawn = 1; if (el._eb !== el.style.background) { try { const d = x.getImageData(1, cv.height >> 1, 1, 1).data; el.style.background = `rgb(${d[0]},${d[1]},${d[2]})`; el._eb = el.style.background; } catch { } } }
   else if (!G) { const s = photoSrc(el._c), o = s && load(s); if (o?.ok) x.drawImage(fitPhoto(o, W, H, el._c.bg), 0, 0); else { x.fillStyle = PAL[parse(el._c)[0]][1]; x.fillRect(0, 0, W, H); } cv._drawn = 1; }
   el._ms = performance.now() - t0;
@@ -279,11 +306,10 @@ export const _bench = (el, n = 20) => { const a = performance.now(); for (let i 
 const SAMPLE = { html: '비가 오는 저녁, 창가 자리에 앉아 오래 밖을 봤다. 장미 한 송이와 작은 불빛이 오늘을 따뜻하게 했다.', title: '비 오는 저녁', seed: 7, ratio: '45', align: { h: 'l', v: 'b' }, bg: { id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 }, filter: fid(0, 0), datePos: 'none' };
 const blankBg = () => ({ id: 'photo', src: SAMPLE_PH, w: 895, h: 1120, x: 50, y: 50 });
 const rnd = n => Math.floor(Math.random() * n);
-// 셔플할 때 남길 색: 따뜻한 색이 절반, 나머지는 고르게 (남기지 않음은 가끔)
-const keepPick = () => { const r = Math.random(); return r < .45 ? 0 : r < .93 ? 1 + rnd(KEEP.length - 2) : KEEP.length - 1; };
+const keepPick = () => 0;
 
 export default {
-  id: 'cdream', name: '코발트 드림', info: '내 사진 · 영상이 한 가지 깊은 색으로 물들고 고른 색만 빛나는 카드 · 세상 색 20 · 남길 색 8', paid: true, css: true,
+  id: 'cdream', name: '코발트 드림', info: '내 사진 · 영상이 한 가지 깊은 색으로 물들고 고른 색만 빛나는 카드 · 세상 색 20 · 남길 색 9', paid: true, css: true,
   tools: { photo: 'tab', video: true, look: true, efx: true, ratio: true, emo: true, page: false, shuf: true, style: false, font: false, bg: false, dp: false },
   sample: SAMPLE,
   sampleBg: () => blankBg(),
@@ -293,7 +319,8 @@ export default {
   fit,
   prep: need,
   // 셔플 = 세상 색 · 남길 색 새로
-  shuffle: c => { const [p] = parse(c); let a; do a = rnd(PAL.length); while (a === p); c.filter = fid(a, keepPick()); },
+  // 셔플 = 세상 색 새로 · 남길 색은 직접 고른 색이면 그대로, 아니면 자동
+  shuffle: c => { const [p, m] = parse(c); let a; do a = rnd(PAL.length); while (a === p); c.filter = fid(a, c.sample ? keepPick() : m); },
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '세상 색',
   mixes: MIXES, mixOf, mixThumb, mixFid, mixLabel: '남길 색',
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
