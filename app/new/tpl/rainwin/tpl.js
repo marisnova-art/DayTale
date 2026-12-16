@@ -21,7 +21,7 @@ export const PAL = [['원본', '#000000', '#ffffff', 0, 1, 1], ['새벽 블루',
   ['차가운 회색', '#181c22', '#e4ecf2', .6, 1.04, .45], ['세피아', '#2b1a0e', '#f3d9a8', .8, 1.02, .5], ['밤바다', '#06142e', '#8fb8ff', .55, 1.08, .9], ['복숭아 빛', '#3a1f1a', '#ffd8c2', .42, .98, .95], ['민트 안개', '#0c2a26', '#d6fff2', .45, .98, .8],
   ['와인 밤', '#2e0a18', '#ffc2cf', .5, 1.06, .95], ['바랜 필름', '#2a2a36', '#f2ead8', .4, .92, .6], ['겨울 아침', '#1a2838', '#f4fbff', .5, .96, .6], ['골드 저녁', '#2a1800', '#ffe08a', .5, 1.04, 1], ['코발트 밤', '#0a1240', '#9fb4ff', .55, 1.1, 1]];
 // 빗방울 세기 (빗방울 칸) [이름, 큰 방울 수, 최소 · 최대 반지름(지도 폭 180 기준), 초당 새 방울, 고운 물방울 양, 고운 물방울 크기, 미끄러짐, 흐르는 빠르기]
-const INT = [['가랑비', 70, 1.4, 2.6, 10, 2.6, .8, .06, .6], ['보슬비', 100, 1.8, 3.6, 14, 1.9, .9, .4, .8], ['소나기', 200, 2.2, 5, 85, 1.5, 1, 3.5, 3]]   // 244차: 소나기 = 새 방울 85/초 · 미끄러짐 2.5배 · 빠르기 2.5배 · 한도 카드 폭 6%;
+const INT = [['가랑비', 70, 1.4, 2.6, 10, 2.6, .8, .06, .6], ['보슬비', 100, 1.8, 3.6, 14, 1.9, .9, .4, .8], ['소나기', 170, 2, 4, 70, 1.9, .9, 3, 2.4]]   // 245차: 소나기 = 보슬비 방울을 조금 굵게(한도 카드 폭 5%), 새 방울 70/초 · 미끄러짐 7배 · 빠르기 3배 (물줄기 막 없이);
 export const RAIN = ['자동', '가랑비', '보슬비', '소나기'];
 // 섞는 방식 20 = 유리창 상태 { fog 김(안쪽), wipe 닦은 자국 0 없음 · 1 손바닥 두 번 · 2 동그라미 · 3 손가락 줄, fg 김 모양 0 고르게 · 1 위쪽 · 2 아래쪽,
 //   bok 밝은 곳 빛망울, sl 미끄러짐 배수, ai 자동일 때 빗방울(0 가랑비 · 1 보슬비 · 2 소나기), mk 방울 자리 0 고르게 · 1 가장자리 · 2 아래 · 3 위, wd 바람(비스듬히), mi 고운 물방울 배수, sp 새 방울 배수 }
@@ -94,7 +94,7 @@ class Sim {
   }
   dot() { const r = this.r, s = (.6 + r() * r() * 1.8) * this.p.ms * this.k, [x, y] = this.pos(); this.ms.drawImage(this.sp(s), x - s, y - s, s * 2, s * 2.1); }
   spawn(init) {
-    const r = this.r, p = this.p, k = this.k, rad = (p.r0 + (p.ii === 2 ? r() : r() * r()) * (p.r1 - p.r0)) * k, [x, y] = this.pos();
+    const r = this.r, p = this.p, k = this.k, rad = (p.r0 + (p.ii === 2 ? Math.pow(r(), 1.5) : r() * r()) * (p.r1 - p.r0)) * k, [x, y] = this.pos();
     this.drops.push({ g: 1, x, y: init ? y : Math.min(y, this.mh * .9), r: rad, vy: 0, slip: r() < p.sl * .3 ? 1 : 0, wob: r() * 6, ly: 0 });
   }
   fogInit() {
@@ -126,12 +126,10 @@ class Sim {
       if (!d.slip && d.r > p.r0 * k * 1.3 && r() < p.sl * dt * .25 * (d.r / k / 3)) d.slip = 1;
       if (!d.slip) continue;
       const tv = p.v * k * (5 + d.r / k * 5); d.vy += (tv - d.vy) * Math.min(1, dt * 2); if (r() < dt * .5) d.vy *= .3;
-      d.y += d.vy * dt; d.x += Math.sin(this.t * .9 + d.wob) * .05 * k + (p.wd + gu * .5) * d.vy * dt * .35;
+      d.y += d.vy * dt; d.x += Math.sin(this.t * .9 + d.wob) * .05 * k + (p.wd + gu * .2) * d.vy * dt * .35;
       this.ms.globalCompositeOperation = 'destination-out'; this.ms.fillRect(d.x - d.r * .55, d.y - d.r * 1.2, d.r * 1.1, d.r * .9); this.ms.globalCompositeOperation = 'source-over';   // 지나간 길은 고운 물방울이 쓸려요
-      if (p.ii === 2) { const w = d.r * .32, h = d.vy * dt + d.r * .9; this.ms.drawImage(this.sp(w), d.x - w, d.y - d.r * 1.3 - h, w * 2, h); }   // 소나기: 흘러간 자리에 물줄기가 남아요
       if (d.y - d.ly > d.r * 1.6) { d.ly = d.y; if (r() < .75) { const s = d.r * (.18 + r() * .14); this.ms.drawImage(this.sp(s), d.x - s + (r() - .5) * d.r * .3, d.y - d.r * 1.5 - s, s * 2, s * 2.2); d.r *= .985; } }
     }
-    if (p.ii === 2) { this.ms.globalCompositeOperation = 'destination-out'; this.ms.fillStyle = `rgba(0,0,0,${Math.min(1, .6 * dt)})`; this.ms.fillRect(0, 0, this.mw, this.mh); this.ms.globalCompositeOperation = 'source-over'; }   // 소나기: 물줄기는 천천히 마르고 새 물방울로 바뀌어요
     if (p.fog) { this.fx.fillStyle = `rgba(255,255,255,${.012 * dt})`; this.fx.fillRect(0, 0, this.fog.width, this.fog.height); }   // 닦은 자리도 아주 천천히 다시 흐려져요
     const cap = p.r1 * k * 1.12;   // 합쳐도 이 크기까지만 (카드 폭 5% 안) — 넘치면 흘러내려요
     for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) {
