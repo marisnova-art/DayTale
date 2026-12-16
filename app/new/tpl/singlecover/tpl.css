@@ -1,0 +1,12 @@
+/* 템플릿 틀: 싱글 커버 (포스터, 240차) — 사진 장면 캔버스 + 글 캔버스. 쓰는 동안만 글 칸이 보여요 */
+.cd.csgc { aspect-ratio: 4 / 5; overflow: clip; background: #16161a; display: block; position: relative; }
+.cd.csgc .acv, .cd.csgc .atx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.csgc .avb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.csgc .avb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.csgc .mf { position: absolute; left: 14%; right: 14%; margin: 0; padding: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; box-sizing: border-box; font: 400 2.6cqw/1.62 'DT EB Garamond', 'DT Gowun Batang', serif; text-align: center; }
+.cd.csgc .mt { top: 40%; height: 11.2%; font: 400 11cqw/11.2cqw 'DT Great Vibes', 'DT Nanum Brush Script', cursive; white-space: nowrap; }
+.cd.csgc .mb { top: 82%; height: 14%; overflow-wrap: anywhere; }
+.cd.csgc .mf:empty::before { content: none; }
+.wr.typ .cd.csgc .mt, .wr.typ .cd.csgc .mb { color: #f5f4ee; text-shadow: 0 0 .5em rgba(0,0,0,.4); }
+.wr.typ .cd.csgc .mf:empty::before { content: attr(data-ph); opacity: .5; color: #f5f4ee; }
+.wr.typ .cd.csgc .mf:focus { background: rgba(0,0,0,.2); border-radius: .15em; }
