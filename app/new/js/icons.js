@@ -63,6 +63,7 @@ const P = {
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   page: '<rect x="5" y="3" width="14" height="18" rx="2"/>',   // 책 표지 한 쪽
   read: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 10h7M9 14h7M9 18h4"/>',   // 글만보기: 글 줄이 있는 종이 (켜지면 종이만 채워요)
+  frame: '<path d="m8.5 6.5 3.5-3.5 3.5 3.5"/><rect x="4" y="6.5" width="16" height="14.5" rx="1.5"/><rect x="8" y="10.2" width="8" height="7" rx=".6"/>',   // 241-1차 싱글 커버 액자 칸 (벽에 건 액자, 배경 탭 사진 · 배치 아이콘과 다르게)
   dot2: '<circle cx="7.5" cy="12" r="2.6"/><path d="m16.5 9.2 2.8 2.8-2.8 2.8-2.8-2.8z"/>',   // 227-4차 네이처 진 점 칸
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   save: '<rect x="3" y="7" width="18" height="14" rx="2.5"/><path d="M12 2v10M8.5 8.5 12 12l3.5-3.5"/><path d="m5.5 18 4-3.5 3 2.5 2.5-2 3.5 3"/>',   // 사진 저장: 액자 + 화살표

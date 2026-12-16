@@ -324,6 +324,6 @@ export default {
   prep: need,
   // 셔플: 제목 자리 · 액자 모양은 그대로, 색감 · 제목 색(자동으로)은 새로, 빛 쪽 · 숨은 main.js가 바꾸는 seed로
   shuffle: c => { c.layout = layoutOf(c); const fr = frmOf(c), p0 = parse(c); let p; do p = Math.floor(Math.random() * PAL.length); while (p === p0); c.filter = `sgc-${p}-${fr}`; },
-  looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['O', 'A', 'B', 'C'], ploText: true, pats: FRAMES, patOf, patFid, patLabel: '액자', patIcon: 'img', inkOf, inks: INKS, inkAny: true,
+  looks: LOOKS, lookOf, lookFid, lookThumb, layoutOf, layoutName: LAYOUT_NAME, layouts: ['O', 'A', 'B', 'C'], ploText: true, pats: FRAMES, patOf, patFid, patLabel: '액자', patIcon: 'frame', inkOf, inks: INKS, inkAny: true,
   tone: c => inkOf(c),
 };
