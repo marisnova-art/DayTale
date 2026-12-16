@@ -325,7 +325,7 @@ function waitCard(c, opt) {
 export const placeObjects = (root, seed, fmt) => FORMATS[fmt]?.place?.(root, seed) || false;
 export const rbMargins = (el, fmt) => FORMATS[fmt]?.margins?.(el) || [72, 72];
 // 158차: 디자인 틀(색 조합 칩을 쓰는 한 덩어리 글)의 모션 재생 방식 = 반복 · 한 번 후 멈춤 · 한 번 후 사라짐. --mpd = 틀 모션 한 바퀴(초)
-const MPD = { rebus: 3.6, hilite: 7, pill: 7, dots: 7, wave: 5.2, tower: 12, symbol: 3.2, label: 7, typer: 7, vset: 6, sculpt: 8, spiral: 24, dissolve: 7, lline: 10, ribbon: 9.6, trail: 2.8, tcloud: 4.6 };
+const MPD = { rebus: 3.6, hilite: 7, pill: 7, dots: 7, wave: 5.2, tower: 12, symbol: 3.2, label: 7, typer: 7, vset: 6, sculpt: 8, spiral: 24, dissolve: 7, lline: 10, ribbon: 9.6, trail: 2.8, tcloud: 7.2 };
 const MPI = { sculpt: .84, hilite: .84, dots: .84, label: .9, typer: .96 };   // 159차: 끝 프레임이 사라지는 모양 → 다 보이는 자리에서 멈춤
 const isDsgF = c => { const f = FORMATS[c.fmt]; return !!f && !f.rich && f.tools?.bg === 'combo'; };
 export function renderCard(c, opt) {
