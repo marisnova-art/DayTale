@@ -1,4 +1,4 @@
-// 템플릿 틀: 타이핑 클라우드 (디자인, 12-16 237차). 앤드류 레퍼런스(단어마다 둥근 라벨이 깔리고 위아래 라벨이 붙어 구름 덩어리가 되는 글 아트)의 느낌만, 식과 코드는 새로 작성.
+// 템플릿 틀: 블롭 타이포 (디자인, 12-16 237차 · 239차 이름 바꿈, 예전 이름 타이핑 클라우드). 앤드류 레퍼런스(단어마다 둥근 라벨이 깔리고 위아래 라벨이 붙어 구름 덩어리가 되는 글 아트)의 느낌만, 식과 코드는 새로 작성.
 // 핵심 (앤드류 12-16): 단어 박스가 서로 '연결'되는 것. 줄 높이보다 박스가 조금 커서 위아래 줄 박스가 겹치면 하나로 붙고, 붙은 덩어리의 바깥 · 안쪽 모서리가 모두 둥글어요
 // 글자 = 바탕색 (덩어리에서 뚫린 듯). 반전 = 단어 대신 빈칸이 덩어리. 글꼴이 핵심이라 이 템플릿만 폰트 탭을 켜요 (고른 글꼴은 셔플해도 그대로, 안 고르면 셔플마다 어울리는 8가지 중 하나)
 // 셔플 = 색 조합(20) · 글꼴 · 빈칸 폭 · 둥근 정도 · 글자 크기 느낌 · 반전. 모션 (238차) = 구름 덩어리가 잔잔하게 숨 쉬어요 (재생 방식 없음)
@@ -22,18 +22,25 @@ export function palOf(c) {
   if (isHex(p)) { const a = p.toUpperCase(); return ['직접 색', contrast(a, '#111111') >= 3 ? '#111111' : '#FFFFFF', a]; }   // 직접 색 = 구름
   return PAL[Math.floor(rng(((c?.seed || 1) ^ 0x3c19a7) >>> 0)() * PAL.length)];
 }
-const fontPick = c => { if (c?.font) { const f = fontOf(c.font); return [`'${f.fam}', ${f.gen}`, f.id === 'sans' ? 800 : 400, f.k || 1]; } const r = rng(((c?.seed || 1) ^ 0x51f00d) >>> 0); r(); const [id, w] = FSET[Math.floor(r() * FSET.length)], f = fontOf(id); return [`'${f.fam}', ${f.gen}`, w, f.k || 1]; };
+// 239차 AI 꾸미기 모양 값 card.ap 'k:v' (aiart.js tcloud): w 빈칸 0 좁게 · 1 넓게, sp 빈칸 폭 0–1, rad 둥근 정도 0–1, pad 박스 여백 0–1, inv 반전 0/1, f 글꼴 0–7 (직접 고른 글꼴이 없을 때)
+const apOf = c => { const o = {}; String(c?.ap || '').split(',').forEach(x => { const [k, v] = x.split(':'); if (k && v !== '' && Number.isFinite(+v)) o[k] = +v; }); return o; };
+const fontPick = c => { const A = apOf(c); if (!c?.font && Number.isFinite(A.f)) { const [id, w] = FSET[Math.max(0, Math.min(FSET.length - 1, Math.round(A.f)))], f = fontOf(id); return [`'${f.fam}', ${f.gen}`, w, f.k || 1]; }
+  if (c?.font) { const f = fontOf(c.font); return [`'${f.fam}', ${f.gen}`, f.id === 'sans' ? 800 : 400, f.k || 1]; } const r = rng(((c?.seed || 1) ^ 0x51f00d) >>> 0); r(); const [id, w] = FSET[Math.floor(r() * FSET.length)], f = fontOf(id); return [`'${f.fam}', ${f.gen}`, w, f.k || 1]; };
 const plainOf = h => { const t = document.createElement('div'); t.innerHTML = (h || '').replace(/<br\s*\/?>|<\/(div|p|li|h2|h3)>/gi, ' '); return t.textContent.replace(/\s+/g, ' ').trim(); };
 
 // 모양 값 (셔플): 빈칸 폭(글자 크기 배수) · 둥근 정도 · 좌우 여백 · 위아래 여백(줄 높이보다 커서 위아래가 붙어요) · 채울 높이 · 반전
 function styleOf(c) {
   const r = rng(((c?.seed || 1) * 2654435761 + 7) >>> 0); r(); r();
   const kind = r(), inv = kind < .45 && r() < .45;   // 반전은 넓은 빈칸일 때만 (빈칸이 덩어리가 돼요)
-  return {
-    wide: kind < .45, sw: r(),   // 넓은 빈칸 (레퍼런스 랜덤 1: 단어 사이가 뚫려요) · 좁은 빈칸 (랜덤 3: 한 줄이 한 덩어리)
+  const A = apOf(c), wide = Number.isFinite(A.w) ? A.w >= .5 : kind < .45, sw = Number.isFinite(A.sp) ? A.sp : r();
+  const out = {
+    wide, sw,   // 넓은 빈칸 (레퍼런스 랜덤 1: 단어 사이가 뚫려요) · 좁은 빈칸 (랜덤 3: 한 줄이 한 덩어리)
     rad: .22 + r() * .38, ph: .18 + r() * .2, pv: .08 + r() * .1,
-    fill: .5 + r() * .3, ind: r() < .5 ? 0 : .5 + r() * 2.5, inv,
+    fill: .5 + r() * .3, ind: r() < .5 ? 0 : .5 + r() * 2.5, inv: Number.isFinite(A.inv) ? A.inv >= .5 && wide : inv && wide,
   };
+  if (Number.isFinite(A.rad)) out.rad = .22 + A.rad * .38;
+  if (Number.isFinite(A.pad)) out.ph = .18 + A.pad * .2;
+  return out;
 }
 // 줄 나누기: 단어 + 빈칸을 폭에 맞게 흘려요 (레퍼런스처럼 줄 끝에 안 들어가면 다음 줄 앞으로)
 // 빈칸: 넓으면 박스 사이가 또렷이 뚫리고(가는 틈 없이 최소 .5), 좁으면 박스가 겹쳐 한 줄이 한 덩어리 (글자 사이만 띄워요)
@@ -76,7 +83,7 @@ function sceneOf(c, el, words) {
   // 반전: 단어 사이 빈칸 + 줄 끝 남는 자리를 박스로 (단어와 박스 사이는 ph 만큼 띄워요)
   const boxes = st.inv ? best.L.flatMap((ln, li) => { const y = top + li * lead, out = []; if (ln[0] && ln[0].x - M > fs * .6) out.push([M - ph, y, ln[0].x - ph - (M - ph)]); ln.forEach((o, j) => { const n = ln[j + 1], a = o.x + o.ww + ph, b = n ? n.x - ph : W - M + ph; if (b - a > fs * .15) out.push([a, y, b - a]); }); return out; }) : items.map(o => [o.x, o.y, o.ww]);
   return { W, H, P, fam, wt, fs, lead, asc, ph, pv, rad: fs * st.rad, inv: st.inv, wide: st.wide, items, boxes, n: items.length,
-    key: JSON.stringify([words, c.seed, c.pal, c.font, c.size, c.lh, c.align?.v, ar]) };
+    key: JSON.stringify([words, c.seed, c.pal, c.ap, c.font, c.size, c.lh, c.align?.v, ar]) };
 }
 // 직사각형들의 합집합 → 외곽선(구멍 포함) → 모든 모서리(바깥 · 안쪽)를 둥글게
 function unionPath(x, R, rad, k) {
@@ -121,7 +128,7 @@ const PER = 7.2, W0 = Math.PI * 2 / PER;
 function paint(el, sec = 0) {
   const cv = el.querySelector('.tcc'), c = el._c; if (!cv || !c || !el.clientWidth) return;
   const words = wordsOf(el);
-  const key = JSON.stringify([words, c.seed, c.pal, c.font, c.size, c.lh, c.align?.v, +el.dataset.ar || 1.25]);
+  const key = JSON.stringify([words, c.seed, c.pal, c.ap, c.font, c.size, c.lh, c.align?.v, +el.dataset.ar || 1.25]);
   if (!el._sc || el._sc.key !== key) el._sc = sceneOf(c, el, words);
   const S = el._sc, dpr = Math.min(2, window.devicePixelRatio || 1), Wp = Math.round(el.clientWidth * dpr), Hp = Math.round(Wp * S.H / S.W);
   if (cv.width !== Wp || cv.height !== Hp) { cv.width = Wp; cv.height = Hp; }
@@ -174,21 +181,21 @@ function tcloud(c, { edit = false } = {}) {
   el._c = c;
   return el;
 }
-const famLoad = c => { const [fam, wt] = fontPick(c), q = `${wt} 40px ${fam}`; try { return document.fonts.check(q, '가A') ? null : document.fonts.load(q, '가나다라마바사A'); } catch { return null; } };
+const famLoad = (c, txt) => { const [fam, wt] = fontPick(c), q = `${wt} 40px ${fam}`, t = (txt || '') + '가A'; try { return document.fonts.check(q, t) ? null : document.fonts.load(q, t); } catch { return null; } };   // 239차: 글꼴 조각(유니코드 범위)마다 내려받으니 실제 글자로 불러와요
 function fit(el, c) {
   const W = el.clientWidth; if (!W) return;
   el.style.height = W * (+el.dataset.ar || 1.25) + 'px';
   if (c) el._c = c;
   el.style.setProperty('--bg', palOf(el._c)[1]);
-  const ld = famLoad(el._c); if (ld) ld.then(() => { el._sc = null; paint(el, 0); });
+  const ld = famLoad(el._c, wordsOf(el).join('')); if (ld) ld.then(() => { el._sc = null; paint(el, 0); });
   el._on = 0; el._sc = null; paint(el, 0); watch(el);
 }
-function place(root) { const el = root.closest('.cd.ctcl'); if (el?._c && el.clientWidth) { el._sc = null; paint(el, 0); } return false; }
+function place(root) { const el = root.closest('.cd.ctcl'); if (el?._c && el.clientWidth) { el._sc = null; paint(el, 0); const ld = famLoad(el._c, wordsOf(el).join('')); if (ld) ld.then(() => { el._sc = null; paint(el, 0); }); } return false; }
 
 export const _paint = paint;
 export const _bench = (el, n = 30) => { const a = performance.now(); for (let i = 1; i <= n; i++) paint(el, i * .25); return (performance.now() - a) / n; };
 export default {
-  id: 'tcloud', name: '타이핑 클라우드', info: '글 · 사진 없음 · 셔플마다 새 구름 모양 · 색 · 글꼴', paid: true, css: true,
+  id: 'tcloud', name: '블롭 타이포', info: '글 · 사진 없음 · 셔플마다 새 구름 모양 · 색 · 글꼴', paid: true, css: true,
   tools: { photo: false, emo: false, page: false, shuf: true, style: true, font: true, bg: 'combo', dp: false, al: false },
   fontOn: true,   // 237차: 디자인이지만 폰트 탭을 켜요 (글꼴이 핵심)
   noPlay: true,   // 238차: 계속 잔잔하게 숨 쉬는 모션 하나라 재생 방식은 흐리게
