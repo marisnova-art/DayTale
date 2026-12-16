@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { RAIL_PAL, MR_PAL, LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
+import { RAIL_PAL, SEG_PAL, MR_PAL, LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -284,6 +284,16 @@ export const AIART = {
     ],
   },
   // ── 226차: 파티클 웨이브 ──
+  // ── 252차: 디지털 리버 ──
+  segflow: {
+    kv: true, pal: nm(SEG_PAL),
+    params: [['set', '글자 종류 (0 숫자만 · 1 숫자+16진수 · 2 알파벳)', 0, 2, '숫자만이면 담백하게, 알파벳이면 더 디지털하게', 1], ['cols', '칸 수', 12, 28, '적으면 숫자가 크게, 많으면 잘게 질감처럼', 1],
+      ['ang', '기울기 (도)', -30, 30, '0이면 반듯하게, 클수록 비스듬히'], ['wa', '물결', 0, .07, '0이면 곧은 줄, 크면 출렁이게'], ['alt', '지그재그 (0 · 1)', 0, 1, '1이면 줄마다 반대 방향으로 흘러요', 1], V],
+    scenes: [
+      ['터미널', '터미널 그린, 숫자만, 반듯하게'], ['밤 도시', '네온 블루 또는 코발트, 지그재그, 비스듬히'], ['레트로', '앰버 모니터, 숫자+16진수, 느리게'], ['강렬', '핫 핑크 또는 선셋, 크게'],
+      ['미니멀', '모노 블랙 또는 아이스, 잘게, 물결 없이'], ['꿈', '바이올렛 시안, 물결 크게, 느리게'], ['일', '크롬 또는 딥 포레스트, 숫자만, 잘게'], ['기쁨', '라임 퍼플 또는 레몬 블랙, 알파벳, 지그재그'],
+    ],
+  },
   // ── 234차: 미스트 리지 ──
   mist: {
     kv: true, pal: nm(MR_PAL),

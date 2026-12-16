@@ -37,6 +37,7 @@ export const PAID = [
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
   { id: 'seafield', code: 'seafield', tone: '#2a72d0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 씨 필드 (230차)
   { id: 'rail', code: 'rail', tone: '#ff4fa3', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 컬러 레일 (242차): 글자색 · 글로우는 바탕 밝기로 (formats.js)
+  { id: 'segflow', code: 'segflow', tone: '#3c9f52', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 세그먼트 플로우 (252차): 글자색은 색 조합마다 (formats.js)
   { id: 'mist', code: 'mist', tone: '#cc6470', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 미스트 리지 (234차)
   { id: 'pwave', code: 'pwave', tone: '#1B3CFF', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 파티클 웨이브 (226차)
   { id: 'smear', code: 'smear', tone: '#1E6E78', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 웨이브 스미어 (182차)
@@ -2739,6 +2740,130 @@ function drawMist(cv, seed, t) {
   g.drawArrays(g.TRIANGLES, 0, 3);
   cv.getContext('2d').drawImage(gc, 0, 0, W, H);
 }
+// ── 세그먼트 플로우 (252차, 12-16 앤드류 레퍼런스: 비스듬한 판 위 디지털 숫자 패턴이 줄마다 어긋나게 흐름 — 느낌만 · 식과 코드는 새로) ──
+// 레퍼런스의 무작위 획 조각(읽히지 않는 글자) · 일반 패턴은 빼고, 칸마다 완성된 글자 하나만 (앤드류): 7획 숫자 · 16진수(A b C d E F) · 16획 알파벳.
+// 글자는 획이 하나씩 바뀌며 다른 글자로 넘어가요 (중간 모양은 잠깐만). 꺼진 획은 아주 흐리게 (액정 깊이). 줄마다 다른 속도, 10번 중 7번은 지그재그(위아래 반대 방향).
+// 글이 있는 높이는 글자 바뀜이 느려요 (박스 · 딤 없이). 켜진 획은 중간 밝기, 제목은 가장 밝은 색. 셔플 = 기울기 · 물결 · 칸 크기 · 흐름 · 글자 종류 (+ 색 20)
+export const SEG_PAL = [   // [이름, 바탕, 켜진 획, 글자색, 빛 번짐, 꺼진 획]
+  ['터미널 그린', '#0d2410', '#3c9f52', '#dcffe0', .5, .07], ['앰버 모니터', '#1c1005', '#c2741a', '#ffe6b8', .55, .07],
+  ['코발트', '#0b1866', '#3a64e6', '#ffffff', .35, .08], ['핫 핑크', '#36051f', '#c93489', '#ffe3f2', .5, .07],
+  ['라임 퍼플', '#c6e05a', '#7448a8', '#260b45', 0, .09], ['레드 민트', '#b0222b', '#5cb386', '#fff4e8', .15, .07],
+  ['바이올렛 시안', '#250d62', '#2399a8', '#f2fbff', .5, .07], ['오렌지 네이비', '#ff6417', '#1d2c72', '#0d1438', 0, .09],
+  ['모노 블랙', '#0a0a0a', '#4d4d4d', '#ffffff', .2, .06], ['아이스', '#dbe6f0', '#8aaac6', '#0c2135', 0, .08],
+  ['버건디 골드', '#380913', '#ad8129', '#ffe8ad', .4, .07], ['틸 코랄', '#0c474b', '#d8664a', '#fff0e6', .3, .07],
+  ['블루 레몬', '#1622f0', '#8e8a3c', '#ffffff', .2, .08], ['마젠타 라임', '#540944', '#6c9330', '#f6ffe0', .35, .07],
+  ['선셋', '#ff3a55', '#ffa733', '#2a0510', 0, .08], ['딥 포레스트', '#091c15', '#2a8063', '#e4fff3', .45, .06],
+  ['크롬', '#2a2e35', '#808a9a', '#ffffff', .2, .07], ['레몬 블랙', '#efe03a', '#857a17', '#111111', 0, .1],
+  ['네온 블루', '#050a1a', '#2a62f0', '#d6e4ff', .7, .06], ['로즈 그린', '#f2b4c4', '#3a8456', '#173322', 0, .09],
+];
+export const segPal = (seed, pal) => pal != null && pal !== '' && SEG_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % SEG_PAL.length;
+export const segInk = (seed, pal) => SEG_PAL[segPal(seed, pal)][3];
+export const segLight = (seed, pal) => { const c = segInk(seed, pal); return parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16) < 380; };   // 글자가 어두운 색 = 밝은 바탕
+const S7 = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111, A: 119, b: 124, C: 57, d: 94, E: 121, F: 113 };   // 7획: a b c d e f g
+const N16 = ['a1', 'a2', 'b', 'c', 'd1', 'd2', 'e', 'f', 'g1', 'g2', 'h', 'i', 'j', 'k', 'l', 'm'];
+const F16 = { 0: 'a1 a2 b c d1 d2 e f j k', 1: 'b c j', 2: 'a1 a2 b d1 d2 e g1 g2', 3: 'a1 a2 b c d1 d2 g2', 4: 'b c f g1 g2', 5: 'a1 a2 c d1 d2 f g1 g2', 6: 'a1 a2 c d1 d2 e f g1 g2', 7: 'a1 a2 b c', 8: 'a1 a2 b c d1 d2 e f g1 g2', 9: 'a1 a2 b c d1 d2 f g1 g2',
+  A: 'a1 a2 b c e f g1 g2', B: 'a1 a2 b c d1 d2 g2 i l', C: 'a1 a2 d1 d2 e f', D: 'a1 a2 b c d1 d2 i l', E: 'a1 a2 d1 d2 e f g1', F: 'a1 a2 e f g1', G: 'a1 a2 c d1 d2 e f g2', H: 'b c e f g1 g2', I: 'a1 a2 d1 d2 i l', J: 'b c d1 d2 e', K: 'e f g1 j m', L: 'd1 d2 e f', M: 'b c e f h j',
+  N: 'b c e f h m', O: 'a1 a2 b c d1 d2 e f', P: 'a1 a2 b e f g1 g2', Q: 'a1 a2 b c d1 d2 e f m', R: 'a1 a2 b e f g1 g2 m', S: 'a1 a2 c d1 d2 f g1 g2', T: 'a1 a2 i l', U: 'b c d1 d2 e f', V: 'e f k j', W: 'b c e f k m', X: 'h j k m', Y: 'h j l', Z: 'a1 a2 d1 d2 j k' };
+const m16 = s => s.split(' ').reduce((a, n) => a + (1 << N16.indexOf(n)), 0);
+const D7 = '0123456789'.split('').map(c => S7[c]);
+export const SEG_SETS = [   // 글자 종류: [이름, 획(0 = 7획 · 1 = 16획), 글자 획 목록, 숫자 수, 글자 비율]
+  ['숫자만', 0, D7, 10, 0], ['숫자 + 16진수', 0, D7.concat('AbCdEF'.split('').map(c => S7[c])), 10, .16],
+  ['16획 알파벳', 1, [...Array(10)].map((_, i) => m16(F16[i])).concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => m16(F16[c]))), 10, .28],
+];
+const sgCache = new Map();
+function segOf(seed) {
+  if (sgCache.has(seed)) return sgCache.get(seed);
+  const r = rng((seed ^ 0x5e6f10) >>> 0);
+  const p = { s: (seed >>> 0) % 997, ang: r() < .18 ? 0 : (r() < .5 ? -1 : 1) * (8 + r() * 22), wa: r() < .35 ? 0 : .02 + r() * .05, wf: 3 + r() * 6,
+    cols: 15 + Math.floor(r() * 12), asp: .58 + r() * .08, gap: .2 + r() * .15, sp: .25 + r() * .5, var: .4 + r() * .9, alt: r() < .7 ? 1 : 0,
+    rate: .12 + r() * .3, sl: .08 + r() * .1, th: .12 + r() * .05, set: [0, 1, 1, 1, 2][Math.floor(r() * 5)], t0: r() * 40 };
+  if (sgCache.size > 60) sgCache.delete(sgCache.keys().next().value);
+  sgCache.set(seed, p); return p;
+}
+const SEG_GLSL = `precision highp float;
+uniform vec2 R; uniform float T, ANG, WA, WF, COLS, ASP, GAP, SP, VAR, ALT, RATE, SL, TH, ST, NG, ND, LP, GLW, GHO, SD, TY0, TY1;
+uniform vec3 BG, LIT; uniform float GM[36];
+float h1(float n){ return fract(sin(n * 12.9898 + SD * .731) * 43758.5453); }
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)) + SD * 1.37) * 43758.5453); }
+float bit(float m, float b){ return mod(floor(m / exp2(b)), 2.); }
+float sdS(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h); }
+float getM(float i){ float m = 0.; for (int k = 0; k < 36; k++) { if (float(k) == i) m = GM[k]; } return m; }
+float glyph(vec2 c, float k){ float r = h2(c + k * vec2(17.3, 5.1)); return getM(h2(c * 1.7 + k * vec2(3.1, 9.7)) < LP ? ND + floor(r * (NG - ND)) : floor(r * ND)); }
+void seg7(int s, out vec2 a, out vec2 b){
+  if (s == 0) { a = vec2(-.5, 1.); b = vec2(.5, 1.); } else if (s == 1) { a = vec2(.5, 1.); b = vec2(.5, 0.); } else if (s == 2) { a = vec2(.5, 0.); b = vec2(.5, -1.); }
+  else if (s == 3) { a = vec2(-.5, -1.); b = vec2(.5, -1.); } else if (s == 4) { a = vec2(-.5, 0.); b = vec2(-.5, -1.); } else if (s == 5) { a = vec2(-.5, 1.); b = vec2(-.5, 0.); }
+  else { a = vec2(-.5, 0.); b = vec2(.5, 0.); } }
+void seg16(int s, out vec2 a, out vec2 b){
+  if (s == 0) { a = vec2(-.5, 1.); b = vec2(0., 1.); } else if (s == 1) { a = vec2(0., 1.); b = vec2(.5, 1.); } else if (s == 2) { a = vec2(.5, 1.); b = vec2(.5, 0.); }
+  else if (s == 3) { a = vec2(.5, 0.); b = vec2(.5, -1.); } else if (s == 4) { a = vec2(-.5, -1.); b = vec2(0., -1.); } else if (s == 5) { a = vec2(0., -1.); b = vec2(.5, -1.); }
+  else if (s == 6) { a = vec2(-.5, 0.); b = vec2(-.5, -1.); } else if (s == 7) { a = vec2(-.5, 1.); b = vec2(-.5, 0.); } else if (s == 8) { a = vec2(-.5, 0.); b = vec2(0., 0.); }
+  else if (s == 9) { a = vec2(0., 0.); b = vec2(.5, 0.); } else if (s == 10) { a = vec2(-.5, 1.); b = vec2(0., 0.); } else if (s == 11) { a = vec2(0., 1.); b = vec2(0., 0.); }
+  else if (s == 12) { a = vec2(.5, 1.); b = vec2(0., 0.); } else if (s == 13) { a = vec2(0., 0.); b = vec2(-.5, -1.); } else if (s == 14) { a = vec2(0., 0.); b = vec2(0., -1.); }
+  else { a = vec2(0., 0.); b = vec2(.5, -1.); } }
+void main(){
+  vec2 f = gl_FragCoord.xy, uv = (f - .5 * R) / R.x; float sy = 1. - f.y / R.y;
+  float c = cos(ANG), s = sin(ANG); uv = mat2(c, -s, s, c) * uv; uv.y += sin(uv.x * WF) * WA;
+  float cw = 1. / COLS, ch = cw / ASP * (1. + GAP), row = floor(uv.y / ch);
+  float dir = ALT > .5 ? (mod(row, 2.) < .5 ? 1. : -1.) : 1.;
+  float x = uv.x / cw + T * SP * (1. + VAR * (h1(row) - .5) * 2.) * dir + h1(row + 40.) * 30.;
+  vec2 id = vec2(floor(x), row);
+  vec2 cu = vec2(fract(x) - .5, fract(uv.y / ch) * (1. + GAP) - .5 * (1. + GAP));
+  vec2 q = vec2(cu.x / .7, cu.y / .41); q.x -= q.y * SL;
+  float calm = clamp(smoothstep(0., .08, TY0 - sy) + smoothstep(0., .08, sy - TY1), 0., 1.);   // 글이 있는 높이는 천천히 바뀌어요
+  float ph = T * RATE * (.6 + .8 * h2(id * .37)) * mix(.15, 1., calm) + h2(id * 2.3) * 9., k = floor(ph), fr = fract(ph);
+  float A = glyph(id, k), B = glyph(id, k + 1.), dl = 9., da = 9.;
+  if (ST < .5) { for (int i = 0; i < 7; i++) { vec2 a, b; seg7(i, a, b); vec2 dv = normalize(b - a) * .084; float d = sdS(q, a + dv, b - dv), fi = float(i);
+      float on = fr > .82 + .16 * h2(id + fi * 3.3) ? bit(B, fi) : bit(A, fi); da = min(da, d); if (on > .5) dl = min(dl, d); } }
+  else { for (int i = 0; i < 16; i++) { vec2 a, b; seg16(i, a, b); vec2 dv = normalize(b - a) * .096; float d = sdS(q, a + dv, b - dv), fi = float(i);
+      float on = fr > .82 + .16 * h2(id + fi * 3.3) ? bit(B, fi) : bit(A, fi); da = min(da, d); if (on > .5) dl = min(dl, d); } }
+  float px = 1.5 / (R.x * cw * .7), th = TH * .5;
+  float lit = 1. - smoothstep(th - px, th + px, dl), gh = (1. - smoothstep(th - px, th + px, da)) * GHO, gl = exp(-max(dl - th, 0.) * 9.) * GLW * .35;
+  lit *= mix(.62, 1., calm); gl *= calm;   // 글이 있는 높이는 획을 한 톤 낮춰 글이 앞에 떠요 (박스 · 딤 없이 패턴만)
+  vec3 col = mix(BG, LIT, gh); col += LIT * gl * (1. - lit); col = mix(col, LIT, lit);
+  gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}`;
+let SGG = null;
+function sgGl() {
+  if (SGG !== null) return SGG;
+  SGG = false;
+  try {
+    const cv = document.createElement('canvas'), g = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!g) return SGG;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); SGG = null; });   // 180차 규칙
+    const sh = (type, src) => { const o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram();
+    g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'));
+    g.attachShader(pr, sh(g.FRAGMENT_SHADER, SEG_GLSL)); g.linkProgram(pr); g.useProgram(pr);
+    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+    const u = {}; ['R', 'T', 'ANG', 'WA', 'WF', 'COLS', 'ASP', 'GAP', 'SP', 'VAR', 'ALT', 'RATE', 'SL', 'TH', 'ST', 'NG', 'ND', 'LP', 'GLW', 'GHO', 'SD', 'TY0', 'TY1', 'BG', 'LIT', 'GM'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
+    SGG = { cv, g, u };
+  } catch (e) { console.warn('segflow gl', e); SGG = false; }
+  return SGG;
+}
+const SG_TY = { t: [.05, .38], tm: [.15, .47], m: [.33, .67], bm: [.53, .85], b: [.62, .95] };
+function segCpu(cv, P, C) {   // WebGL이 없을 때: 바탕 + 숫자 줄 (기울기만)
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), fs = W / P.cols * 1.2;
+  x.fillStyle = C[1]; x.fillRect(0, 0, W, H); x.save(); x.translate(W / 2, H / 2); x.rotate(-P.ang * Math.PI / 180);
+  x.fillStyle = C[2]; x.font = `italic 700 ${fs}px ui-monospace, monospace`; const r = rng(P.s + 1);
+  for (let y = -H; y < H; y += fs * 1.3) { let s = ''; for (let i = 0; i < P.cols * 2.4; i++) s += '0123456789'[Math.floor(r() * 10)]; x.fillText(s, -W * 1.2, y); }
+  x.restore();
+}
+function drawSeg(cv, seed, t) {
+  const W = cv.width, H = cv.height, P = apP(segOf(seed), cv), C = SEG_PAL[segPal(seed, cv.dataset.pal)], R = sgGl();
+  if (!R) return segCpu(cv, P, C);
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 540까지만
+  if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+  g.viewport(0, 0, w, h);
+  const cl = (v, a, b) => Math.max(a, Math.min(b, +v)), S = SEG_SETS[Math.round(cl(P.set, 0, 2))], ty = SG_TY[cv.dataset.tv] || SG_TY.m;
+  g.uniform2f(u.R, w, h); g.uniform3fv(u.BG, hx3(C[1])); g.uniform3fv(u.LIT, hx3(C[2]));
+  const gm = new Float32Array(36); S[2].forEach((v, i) => { gm[i] = v; }); g.uniform1fv(u.GM, gm);
+  const f = { T: P.t0 + t, ANG: cl(P.ang, -35, 35) * Math.PI / 180, WA: cl(P.wa, 0, .08), WF: P.wf, COLS: Math.round(cl(P.cols, 10, 30)), ASP: P.asp, GAP: P.gap, SP: cl(P.sp, 0, 1.2), VAR: P.var,
+    ALT: +P.alt > .5 ? 1 : 0, RATE: cl(P.rate, .05, .6), SL: P.sl, TH: P.th, ST: S[1], NG: S[2].length, ND: S[3], LP: S[4], GLW: C[4], GHO: C[5], SD: P.s, TY0: ty[0], TY1: ty[1] };
+  for (const n in f) g.uniform1f(u[n], f[n]);
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  cv.getContext('2d').drawImage(gc, 0, 0, W, H);
+}
 // ── 파티클 웨이브 (226차, 12-11 앤드류 레퍼런스: 색 입자가 사인 물결을 타고 도는 three.js — 느낌만 · 식과 코드는 새로) ──
 // 앤드류: 레퍼런스는 볼륨 · 리얼리티가 부족 → 입자로 된 3D 물결 면 + 면 기울기로 빛(반짝임 · 가장자리 빛) + 초점 흐림(빛 양은 그대로 퍼지는 보케)
 // + 깊이 안개 + 떠다니는 먼지 + 가끔 반짝이는 입자. 위치는 모두 정점 셰이더에서 계산 (CPU 0) · 망원 시점으로 카드를 꽉 채워요.
@@ -2976,6 +3101,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
   if (cv.dataset.code === 'seafield') return grAfter(cv, drawSeafield(cv, seed, t));
   if (cv.dataset.code === 'mist') return grAfter(cv, drawMist(cv, seed, t));
+  if (cv.dataset.code === 'segflow') return grAfter(cv, drawSeg(cv, seed, t), !segLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'rail') return grAfter(cv, drawRail(cv, seed, t), !railLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'pwave') return grAfter(cv, drawPwave(cv, seed, t), 1);
   if (cv.dataset.code === 'smear') return grAfter(cv, drawSmear(cv, seed, t), !smearLight(seed, cv.dataset.pal));

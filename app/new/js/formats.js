@@ -1,5 +1,5 @@
 // 포맷 = 데이터 + 그리기. 카드는 가로 1080 기준으로 디자인하고 cqw 단위로 그려서, 화면 크기와 저장 이미지가 같은 모양이에요
-import { find as findBg, dimCss, drawCode, railLight, glyphLight, glyphLetters, slitLum, swirlLight, neonLight, tunnelLight, smearLight, pwaveLight, eclipseLight, meshLight, pixelLight, retroLight, gbandLight, cubeLight, ccompLight, bmodLight, wintLight, specLight, cityLight, blobLight, lensLight, fieldLight, liquidLight, floatLight, cloudLight, dotwLight, swarmLight, foldLight, crainLight, orbLight, valleyLight, plasmaLight, fractalLight } from './bg.js';
+import { find as findBg, dimCss, drawCode, segInk, segLight, railLight, glyphLight, glyphLetters, slitLum, swirlLight, neonLight, tunnelLight, smearLight, pwaveLight, eclipseLight, meshLight, pixelLight, retroLight, gbandLight, cubeLight, ccompLight, bmodLight, wintLight, specLight, cityLight, blobLight, lensLight, fieldLight, liquidLight, floatLight, cloudLight, dotwLight, swarmLight, foldLight, crainLight, orbLight, valleyLight, plasmaLight, fractalLight } from './bg.js';
 import { bgUrl, keyOf, fidOf, grainLv, GRAPHIC } from './filters.js';
 import { rangeAt } from './rich.js';
 import { hydrate } from './stickers.js';
@@ -93,7 +93,7 @@ function bgLayer(c, page, pages) {
     if (u && cb.vd) base += '<canvas class="bgv"></canvas>';   // 영상: 커버 위에서 재생 (재생 중인 카드만 그려요)
   }
   else if (b.img) base = `<div class="bgi" style="background-image:url(${b.img});background-position:50% ${Math.round(shift * 100)}%"></div>`;
-  else if (b.code) base = `<canvas class="bgc" data-code="${b.code}" data-seed="${cb.seed || 1}" data-shift="${shift}"${cb.pal != null ? ` data-pal="${cb.pal}"` : ''}${cb.ap ? ` data-ap="${cb.ap}"` : ''}${cb.dir ? ` data-dir="${cb.dir}"` : ''}${b.code === 'glyph' ? ` data-lt="${glyphLetters(cardText(c)).join('')}"` : ''}${c.grp ? ` data-gr="${grainLv(cb)}"` : cb.grain === false ? ' data-gr="0"' : ''}></canvas>`;   // 161-2차: 단계 쓰기 아트는 노이즈 칩(기본 끔) 그대로
+  else if (b.code) base = `<canvas class="bgc" data-code="${b.code}" data-seed="${cb.seed || 1}" data-shift="${shift}"${cb.pal != null ? ` data-pal="${cb.pal}"` : ''}${cb.ap ? ` data-ap="${cb.ap}"` : ''}${cb.dir ? ` data-dir="${cb.dir}"` : ''}${b.code === 'segflow' ? ` data-tv="${pageAlign(c, page).v || 'm'}"` : ''}${b.code === 'glyph' ? ` data-lt="${glyphLetters(cardText(c)).join('')}"` : ''}${c.grp ? ` data-gr="${grainLv(cb)}"` : cb.grain === false ? ' data-gr="0"' : ''}></canvas>`;   // 161-2차: 단계 쓰기 아트는 노이즈 칩(기본 끔) 그대로
   else base = `<div class="bgi" style="background:${b.css}"></div>${grainLayer(cb)}`;   // 색 배경도 노이즈 (사진은 사진에 구워 넣어요)
   const gfx = b.photo && GRAPHIC.has(c.filter) && cb?.dim !== 'light' ? '<div class="dimL" style="background:rgba(0,0,0,.18)"></div>' : '';   // 그래픽 필터는 점이 굵어 글 뒤를 조금 더
   const ex = EXTRA[dimLv(cb?.dim)];
@@ -106,6 +106,7 @@ function bgLayer(c, page, pages) {
   if (b.code === 'glyph' && cb?.dim !== 'light') { const lt = glyphLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'l' : 'd'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 글리프 콜라주 (143차): 글 뒤를 가리지 않고 글자에 옅은 그림자만
   if (b.code === 'valley' && cb?.dim !== 'light') { const lt = valleyLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'l' : 'd'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 앱스트랙트 밸리 (132차): 글 뒤를 가리지 않고 글자에 옅은 그림자만
   if (b.code === 'rail' && cb?.dim !== 'light') { const lt = railLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#16161a' : '#fff' }; }   // 컬러 레일 (242차, 앤드류): 글자에 아웃터 글로우 + 드롭 섀도를 기본으로
+  if (b.code === 'segflow' && cb?.dim !== 'light') { const lt = segLight(cb.seed || 1, cb.pal); return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: ex >= .4 ? '#fff' : segInk(cb.seed || 1, cb.pal) }; }   // 세그먼트 플로우 (252차): 제목은 색 조합의 가장 밝은(밝은 바탕은 가장 짙은) 색 + 글로우 · 그림자, 받침 없이
   if (b.code === 'mist' && cb?.dim !== 'light') return { html: base + more + '<i class="fsh d"></i>', ink: '#fff' };   // 미스트 리지 (234차): 받침 없이 글자 그림자만
   if (b.code === 'seafield' && cb?.dim !== 'light') return { html: base + more + '<i class="fsh d"></i>', ink: '#fff' };   // 씨 필드 (230차): 받침 없이 글자 그림자만
   if (b.code === 'pwave' && cb?.dim !== 'light') return { html: base + more + '<i class="fsh d"></i>', ink: '#fff' };   // 파티클 웨이브 (226차): 받침 없이 글자 그림자만
