@@ -13,7 +13,10 @@ import { hydrate } from '../../js/stickers.js';
 const SAMPLE_PH = 'tpl/rainwin/sample.webp';   // 기본 샘플 (12-16 앤드류가 보낸 안개 낀 강가 도시 · 가로등, 아래 글자 마크 지움)
 export const SPD = [['stop', '정지', 0], ['slow', '느리게', .55], ['mid', '보통', 1], ['fast', '빠르게', 1.7]];   // 방울이 흐르는 빠르기
 const spdOf = c => SPD[c?.gsp ?? 2] || SPD[2];
-let VSP = 1;
+let VSP = 1, VBL = 1;
+// 247차 배경 흐림 (배경 탭 기본 필터 자리): 약 · 중(처음 시안) · 강 = 작게 줄인 사진(폭 w)에서 흐림 반지름 w/100 · w/60 · w/30
+export const BLUR = [['0', '약', 100], ['1', '중', 60], ['2', '강', 30]];
+const blvOf = c => BLUR[+(c?.rbl ?? 1)] || BLUR[1];
 
 // 색 조합 20 [이름, 어두운 쪽 색, 밝은 쪽 색, 물들임 양, 대비, 채도]
 export const PAL = [['원본', '#000000', '#ffffff', 0, 1, 1], ['새벽 블루', '#14243f', '#c7e0ff', .55, 1.05, .8], ['호박색 램프', '#331a0d', '#ffd18c', .5, 1.05, 1], ['흑백 필름', '#0d0d0f', '#f2f0e6', 1, 1.12, 0], ['네온 밤', '#2e0d4d', '#80f2ff', .5, 1.1, 1.15],
@@ -243,9 +246,9 @@ function blankSrc(W, H, seed) {
   return c;
 }
 // 흐린 사진 (작게 줄여서 한 번만)
-function blurOf(src, w, c = document.createElement('canvas'), fk = 1) {
+function blurOf(src, w, c = document.createElement('canvas'), fk = 1, dv = 60) {
   const h = Math.max(2, Math.round(w * src.height / src.width)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  const x = c.getContext('2d'); const m = w / 12; x.drawImage(src, -m, -m * h / w, w + m * 2, h + m * 2 * h / w); return blurCv(c, Math.max(2, w / 30 * fk));   // 244차: 흐림 2배 (카드 폭 약 3.5%), 김 서린 창 계열은 더
+  const x = c.getContext('2d'); const m = w / 12; x.drawImage(src, -m, -m * h / w, w + m * 2, h + m * 2 * h / w); return blurCv(c, Math.max(1, w / dv * fk));   // 244차: 흐림 2배 (카드 폭 약 3.5%), 김 서린 창 계열은 더
 }
 // 방울 속 사진: 조금 작게 (방울 안에서 줄어 보여서 결이 깨지지 않게)
 function sharpOf(src, w, c = document.createElement('canvas')) { const h = Math.round(w * src.height / src.width); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c; }
@@ -267,7 +270,7 @@ function syncText(el) {
   hydrate(el);
   el.classList.toggle('hast', !!el.querySelector('.ttl')); el.classList.toggle('non', c.nOn === false && (!!titleOf(c) && c.tOn !== false || c.tOn === false));
   if (c.tmp) el.dataset.mp = c.tmp; else delete el.dataset.mp;
-  if (c.bg?.vd) VSP = spdOf(c)[2];
+  if (c.bg?.vd) { VSP = spdOf(c)[2]; VBL = +(c.rbl ?? 1); }
 }
 function fitTitle(el) {
   const t = el.querySelector('.ttl'); if (!t) return; t.style.fontSize = '';
@@ -284,7 +287,7 @@ addResolver(id => {
     const W = src.width, H = src.height, mh = Math.round(MW * H / W), key = id + '|' + W + 'x' + H, now = performance.now();
     let s = VSIM.get(key); if (!s) { s = { sim: new Sim(MW, mh, simP(q[1], q[2]), 7), t: now, cs: document.createElement('canvas'), cb: document.createElement('canvas') }; VSIM.set(key, s); if (VSIM.size > 6) VSIM.delete(VSIM.keys().next().value); }
     s.sim.step(Math.min(.1, (now - s.t) / 1000) * VSP); s.t = now;
-    up(R.g, 0, R.vs, sharpOf(src, Math.min(480, W), s.cs)); up(R.g, 1, R.vb, blurOf(src, 100, s.cb, s.sim.p.fog ? 1.35 : 1));
+    up(R.g, 0, R.vs, sharpOf(src, Math.min(480, W), s.cs)); up(R.g, 1, R.vb, blurOf(src, 100, s.cb, s.sim.p.fog ? 1.35 : 1, BLUR[VBL]?.[2] || 60));
     return draw(W, H, q[0], s.sim, R.vs, R.vb, now / 1000) || src;
   } });
   return VF.get(id);
@@ -307,7 +310,8 @@ function rainwin(c) {
   return el;
 }
 const fkOf = c => simP(parse(c)[1], 0).fog ? 1.35 : 1;
-const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.seed, fkOf(c), s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z]); };
+const dvOf = c => blvOf(c)[2];
+const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.seed, fkOf(c), dvOf(c), s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z]); };
 // 사진 텍스처 두 장(방울 속 · 흐린 바깥)은 바뀔 때만 다시 올려요
 function texOf(el) {
   const R = gl(); if (!R) return null;
@@ -317,7 +321,7 @@ function texOf(el) {
   const src = o?.ok && o.img.naturalWidth ? fitPhoto(o, Math.min(W, 720), Math.min(H, Math.round(720 * H / W)), c.bg) : blankSrc(360, Math.round(360 * H / W), c.seed);
   if (el._ts && el._txg === GEN) { g.deleteTexture(el._ts); g.deleteTexture(el._tb); }
   el._ts = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, sharpOf(src, Math.min(480, src.width)));
-  el._tb = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, blurOf(src, 180, undefined, fkOf(c)));
+  el._tb = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, blurOf(src, 180, undefined, fkOf(c), dvOf(c)));
   el._txg = GEN; el._lk = k; return [el._ts, el._tb];
 }
 // 빗방울 (카드 · 섞는 방식 · 빗방울 칸 · 비율이 바뀌면 새로)
@@ -406,6 +410,7 @@ export default {
   shuffle: c => { const [p, m, r] = parse(c); let a, b; do a = rnd(PAL.length); while (a === p); do b = rnd(MIX.length); while (b === m); c.filter = fid(a, b, r); },
   looks: LOOKS, lookOf, lookThumb, lookFid, lookLabel: '색 조합',
   mixes: MIXES, mixOf, mixThumb, mixFid,
+  bopts: BLUR.map(b => ({ id: b[0], name: b[1] })), bopKey: 'rbl', bopDef: '1', bopLabel: '배경 흐림', bopIcon: 'blur',   // 247차: 배경 탭 기본 필터 자리 = 배경 흐림 (셔플해도 그대로)
   pats: RAINS, patOf: rainOf, patFid: rainFid, patLabel: '빗방울', patIcon: 'rain',   // 243차: 네 번째 점선 칸 = 빗방울 세기 (그림 없는 칩)
   speeds: SPD.map((o, i) => ({ id: i, name: o[1] })), spdOf: c => c?.gsp ?? 2,
   samplePh: SAMPLE_PH,
