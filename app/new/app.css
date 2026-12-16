@@ -2157,8 +2157,10 @@ html:not(.kb-open):not(.pan) .wr.aiw:not(.ki) .aip { padding-bottom: max(8px, va
 /* 컬러 필드 (123차): 글 뒤를 가리지 않고 글자에 아주 옅은 그림자만 (앤드류 시안 v4) */
 .pg:has(> .fsh.d) .tx { text-shadow: 0 0 .6em rgba(0,0,0,.45); }
 .pg:has(> .fsh.l) .tx { text-shadow: 0 0 .6em rgba(255,255,255,.55); }
-.pg:has(> .fsh.dg) .tx { text-shadow: 0 0 1px rgba(0,0,0,.7), 0 0 .18em rgba(0,0,0,.75), 0 0 .55em rgba(0,0,0,.6), 0 0 1.3em rgba(0,0,0,.45), 0 .06em .14em rgba(0,0,0,.55); }   /* 12-16: 글 뒤 딤 대신 더 진한 아웃터 글로우 + 드롭 섀도 */   /* 242차 컬러 레일: 아웃터 글로우 + 드롭 섀도 */
-.pg:has(> .fsh.lg) .tx { text-shadow: 0 0 1px rgba(255,255,255,.8), 0 0 .18em rgba(255,255,255,.85), 0 0 .55em rgba(255,255,255,.7), 0 0 1.3em rgba(255,255,255,.5), 0 .06em .14em rgba(255,255,255,.4); }
+.pg:has(> .fsh.dg) .tx { text-shadow: 0 0 .1em rgba(0,0,0,.5), 0 0 .26em rgba(0,0,0,.32), 0 .05em .1em rgba(0,0,0,.45); }   /* 254차: 글자 획을 따라가는 좁은 글로우 + 짧은 드롭 섀도 (넓은 번짐은 줄끼리 이어져 막 · 네모가 보여서 뺌) */
+.pg:has(> .dimL + .fsh.dg) .tx { text-shadow: 0 0 .12em rgba(0,0,0,.3), 0 .04em .08em rgba(0,0,0,.35); }   /* 딤 중 · 강: 바탕이 이미 어두워서 옅게 */   /* 242차 컬러 레일: 아웃터 글로우 + 드롭 섀도 */
+.pg:has(> .fsh.lg) .tx { text-shadow: 0 0 .1em rgba(255,255,255,.6), 0 0 .26em rgba(255,255,255,.4), 0 .05em .1em rgba(255,255,255,.4); }
+.pg:has(> .dimL + .fsh.lg) .tx { text-shadow: 0 0 .12em rgba(255,255,255,.35), 0 .04em .08em rgba(255,255,255,.3); }
 .fsh { display: none; }
 
 /* 146차 (11-27 앤드류): 아트 · 포스터 키보드 쓰기 = 위 가운데 작은 카드 + 내용글 · 좋은글 · 제목글 칸 */
@@ -2211,7 +2213,7 @@ html:not(.kb-open):not(.pan) .wr.aiw:not(.ki) .aip { padding-bottom: max(8px, va
 .cd .body .stk { -webkit-text-fill-color: initial; }
 
 /* 모션: 홈 가운데 카드 · 쓰기메인 카드에서만 (저장 이미지 · 키보드 쓰기 작은 카드 · 나머지 카드는 다 나타난 모습). 6초마다 1.5~2초 나타나고 쉬어요 */
-.fi.play .cd.capc .body[data-mo], .wr:not(.typ) .stage .cd.capc .body[data-mo] { --mo: 6.5s; animation-duration: var(--mo); animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.25,.6,.3,1); }
+.fi.play .cd.capc .body[data-mo], .wr:not(.typ) .stage .cd.capc .body[data-mo] { --mo: 11s; animation-duration: var(--mo); animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.25,.6,.3,1); }
 .fi.play .cd.capc .body[data-mo=fade], .wr:not(.typ) .stage .cd.capc .body[data-mo=fade] { animation-name: tmFade; }
 .fi.play .cd.capc .body[data-mo=rise], .wr:not(.typ) .stage .cd.capc .body[data-mo=rise] { animation-name: tmRise; }
 .fi.play .cd.capc .body[data-mo=settle], .wr:not(.typ) .stage .cd.capc .body[data-mo=settle] { animation-name: tmSettle; }
@@ -2220,19 +2222,22 @@ html:not(.kb-open):not(.pan) .wr.aiw:not(.ki) .aip { padding-bottom: max(8px, va
 .fi.play .cd.capc .body[data-mo=type], .wr:not(.typ) .stage .cd.capc .body[data-mo=type] { -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%); -webkit-mask-size: 200% 100%; mask-size: 200% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; animation-name: tmType; animation-timing-function: linear; }
 .fi.play .cd.capc .body[data-mo=seep], .wr:not(.typ) .stage .cd.capc .body[data-mo=seep] { -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent 100%); mask-image: radial-gradient(closest-side, #000 60%, transparent 100%); -webkit-mask-position: 50% 50%; mask-position: 50% 50%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; animation-name: tmSeep; }
 .fi.play .cd.capc .body[data-mo=near], .wr:not(.typ) .stage .cd.capc .body[data-mo=near] { animation-name: tmNear; }
-.fi.play .cd.capc .body[data-mo=breath], .wr:not(.typ) .stage .cd.capc .body[data-mo=breath] { animation-name: tmBreath; animation-duration: 4.5s; animation-timing-function: ease-in-out; }
+.fi.play .cd.capc .body[data-mo=breath], .wr:not(.typ) .stage .cd.capc .body[data-mo=breath] { animation-name: tmBreath; animation-duration: 6s; animation-timing-function: ease-in-out; }
 .fi.play .cd.capc .body[data-mo=track], .wr:not(.typ) .stage .cd.capc .body[data-mo=track] { animation-name: tmTrack; }
 .fi.play .cd.capc .body[data-mo=sheen]:not([data-fx=grain]):not([data-fx=grad]):not([data-fx=hollow]), .wr:not(.typ) .stage .cd.capc .body[data-mo=sheen]:not([data-fx=grain]):not([data-fx=grad]):not([data-fx=hollow]) { background: linear-gradient(100deg, currentColor 42%, color-mix(in srgb, currentColor 30%, #fff) 50%, currentColor 58%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation-name: tmSheen; animation-timing-function: ease-in-out; }
-@keyframes tmFade { 0% { opacity: 0; } 28% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes tmRise { 0% { opacity: 0; transform: translateY(.45em); } 30% { opacity: 1; transform: none; } 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
-@keyframes tmSettle { 0% { opacity: 0; transform: translateY(-.45em); } 30% { opacity: 1; transform: none; } 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
-@keyframes tmFocus { 0% { opacity: 0; filter: blur(.35em); } 30% { opacity: 1; filter: blur(0); } 90% { opacity: 1; filter: blur(0); } 100% { opacity: 0; filter: blur(.15em); } }
-@keyframes tmWipe { 0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; } 32% { -webkit-mask-position: 0 0; mask-position: 0 0; } 90% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 1; } 100% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 0; } }
-@keyframes tmType { 0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; } 30% { -webkit-mask-position: 0 0; mask-position: 0 0; } 90% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 1; } 100% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 0; } }
-@keyframes tmSeep { 0% { -webkit-mask-size: 0% 0%; mask-size: 0% 0%; opacity: .2; } 32% { -webkit-mask-size: 260% 360%; mask-size: 260% 360%; opacity: 1; } 90% { -webkit-mask-size: 260% 360%; mask-size: 260% 360%; opacity: 1; } 100% { -webkit-mask-size: 260% 360%; mask-size: 260% 360%; opacity: 0; } }
-@keyframes tmNear { 0% { opacity: 0; transform: scale(.94); } 30% { opacity: 1; transform: none; } 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+/* 254차 (앤드류): 한 바퀴 11초 = 천천히 나타나기 ~1.8초 · 머무르기 ~6초 · 천천히 사라지기 ~1.8초 · 쉬기 ~1.4초 */
+/* 254차: 글꼴이 다 받아질 때까지 글자 모션을 첫 장면에서 기다려요 (formats.js fontGate) */
+.cd.fwait [data-mo] { animation-play-state: paused !important; }
+@keyframes tmFade { 0% { opacity: 0; } 16% { opacity: 1; } 72% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes tmRise { 0% { opacity: 0; transform: translateY(.45em); } 16% { opacity: 1; transform: none; } 72% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; transform: none; } }
+@keyframes tmSettle { 0% { opacity: 0; transform: translateY(-.45em); } 16% { opacity: 1; transform: none; } 72% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; transform: none; } }
+@keyframes tmFocus { 0% { opacity: 0; filter: blur(.35em); } 16% { opacity: 1; filter: blur(0); } 72% { opacity: 1; filter: blur(0); } 88%, 100% { opacity: 0; filter: blur(.15em); } }
+@keyframes tmWipe { 0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; opacity: 1; } 18% { -webkit-mask-position: 0 0; mask-position: 0 0; } 72% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 1; } 88%, 100% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 0; } }
+@keyframes tmType { 0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; opacity: 1; } 18% { -webkit-mask-position: 0 0; mask-position: 0 0; } 72% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 1; } 88%, 100% { -webkit-mask-position: 0 0; mask-position: 0 0; opacity: 0; } }
+@keyframes tmSeep { 0% { -webkit-mask-size: 0% 0%; mask-size: 0% 0%; opacity: .2; } 18% { -webkit-mask-size: 260% 360%; mask-size: 260% 360%; opacity: 1; } 72% { -webkit-mask-size: 260% 360%; mask-size: 260% 360%; opacity: 1; } 88%, 100% { -webkit-mask-size: 260% 360%; mask-size: 260% 360%; opacity: 0; } }
+@keyframes tmNear { 0% { opacity: 0; transform: scale(.94); } 16% { opacity: 1; transform: none; } 72% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; transform: none; } }
 @keyframes tmBreath { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
-@keyframes tmTrack { 0% { opacity: 0; letter-spacing: .14em; } 32% { opacity: 1; letter-spacing: 0; } 90% { opacity: 1; letter-spacing: 0; } 100% { opacity: 0; letter-spacing: 0; } }
+@keyframes tmTrack { 0% { opacity: 0; letter-spacing: .14em; } 18% { opacity: 1; letter-spacing: 0; } 72% { opacity: 1; letter-spacing: 0; } 88%, 100% { opacity: 0; letter-spacing: 0; } }
 @keyframes tmSheen { 0%, 25% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }
 /* 타자: 마스크를 계단식으로 (글자를 치듯) */
 .fi.play .cd.capc .body[data-mo=type], .wr:not(.typ) .stage .cd.capc .body[data-mo=type] { animation-timing-function: steps(14, end); }
@@ -2563,7 +2568,7 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { flex: 0 1 auto; min-height: 96px;
 .cd .ttl[data-fx=dual] { text-shadow: .045em .03em 0 rgba(255,140,170,.55), -.035em -.025em 0 rgba(120,210,255,.5); }
 .cd .ttl[data-fx=rim] { -webkit-text-stroke: .018em rgba(255,255,255,.9); text-shadow: 0 0 .18em rgba(255,255,255,.55), 0 0 .5em rgba(255,255,255,.22); }
 .cd .ttl[data-fx=glass] { -webkit-text-fill-color: color-mix(in srgb, currentColor 34%, transparent); -webkit-text-stroke: .014em color-mix(in srgb, currentColor 80%, transparent); text-shadow: 0 .02em 0 rgba(255,255,255,.35), 0 .14em .34em rgba(0,0,0,.22); }
-.fi.play .cd.mvx :is(.body, .ttl)[data-mo], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo] { --mo: 6.5s; animation-duration: var(--mo); animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.25,.6,.3,1); }
+.fi.play .cd.mvx :is(.body, .ttl)[data-mo], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo] { --mo: 11s; animation-duration: var(--mo); animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.25,.6,.3,1); }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=fade], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=fade] { animation-name: tmFade; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=rise], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=rise] { animation-name: tmRise; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=settle], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=settle] { animation-name: tmSettle; }
@@ -2572,14 +2577,14 @@ html:not(.kb-open):not(.pan) .wr.stp.s1 .wzk { flex: 0 1 auto; min-height: 96px;
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=type], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=type] { -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%); -webkit-mask-size: 200% 100%; mask-size: 200% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; animation-name: tmType; animation-timing-function: linear; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=seep], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=seep] { -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent 100%); mask-image: radial-gradient(closest-side, #000 60%, transparent 100%); -webkit-mask-position: 50% 50%; mask-position: 50% 50%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; animation-name: tmSeep; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=near], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=near] { animation-name: tmNear; }
-.fi.play .cd.mvx :is(.body, .ttl)[data-mo=breath], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=breath] { animation-name: tmBreath; animation-duration: 4.5s; animation-timing-function: ease-in-out; }
+.fi.play .cd.mvx :is(.body, .ttl)[data-mo=breath], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=breath] { animation-name: tmBreath; animation-duration: 6s; animation-timing-function: ease-in-out; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=track], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=track] { animation-name: tmTrack; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=sheen]:not([data-fx=grain]):not([data-fx=grad]):not([data-fx=hollow]), .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=sheen]:not([data-fx=grain]):not([data-fx=grad]):not([data-fx=hollow]) { background: linear-gradient(100deg, currentColor 42%, color-mix(in srgb, currentColor 30%, #fff) 50%, currentColor 58%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation-name: tmSheen; animation-timing-function: ease-in-out; }
 .fi.play .cd.mvx :is(.body, .ttl)[data-mo=type], .wr:not(.typ):not(.s1) .stage .cd.mvx :is(.body, .ttl)[data-mo=type] { animation-timing-function: steps(14, end); }
 /* 제목 먼저, 내용 0.3초 뒤 */
 .cd.mvx.hast .body[data-mo]:not([data-mo='']) { animation-delay: .3s; animation-fill-mode: both; }
 /* 재생 방식: 한 번 후 멈춤 = 다 보인 모습에서 멈춰요 (90%) · 한 번 후 사라짐 = 끝까지 */
-.cd.mvx[data-mp=stop] :is(.body, .ttl)[data-mo] { animation-iteration-count: .9 !important; animation-fill-mode: both; }
+.cd.mvx[data-mp=stop] :is(.body, .ttl)[data-mo] { animation-iteration-count: .6 !important; animation-fill-mode: both; }
 .cd.mvx[data-mp=hide] :is(.body, .ttl)[data-mo] { animation-iteration-count: 1 !important; animation-fill-mode: both; }
 /* 2/3 끄는 동안 십자 안내선은 흐리게 보이고, 가운데에 붙으면 밝아져요 */
 .wr.stp.drag .gds [data-k=gx], .wr.stp.drag .gds [data-k=gy] { opacity: .3; }

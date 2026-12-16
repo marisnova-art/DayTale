@@ -331,7 +331,19 @@ export function renderCard(c, opt) {
   if (el && isDsgF(c)) { el.classList.add('dsg'); if (c.tmp) { el.dataset.mp = c.tmp; el.style.setProperty('--mpd', (MPD[c.fmt] || 6) + 's'); el.style.setProperty('--mpi', MPI[c.fmt] || 1); } else delete el.dataset.mp; }
   return el;
 }
-export function fitCard(el, c) { if (!el.classList.contains("wait")) { FORMATS[c.fmt]?.fit(el, c); multiPg(el, c); } }
+export function fitCard(el, c) { if (!el.classList.contains("wait")) { FORMATS[c.fmt]?.fit(el, c); multiPg(el, c); fontGate(el); } }
+// 254차 (12-16 앤드류: 글자 모션이 두 번 버벅여요): 카드의 글꼴이 실제 글자로 다 받아진 뒤에 모션을 시작해요 (도중에 글꼴이 바뀌며 튀지 않게).
+// 카드마다 한 번만 · 1.5초가 지나면 그냥 시작해요
+function fontGate(el) {
+  if (el._fg || typeof document === 'undefined' || !document.fonts) return;
+  const ns = [...el.querySelectorAll('[data-mo]')].filter(n => n.dataset.mo); if (!ns.length) return;
+  el._fg = 1; el.classList.add('fwait');
+  const go = () => el.classList.remove('fwait');
+  try {
+    const ps = ns.map(n => { const s = getComputedStyle(n); return document.fonts.load(`${s.fontStyle} ${s.fontWeight} 40px ${s.fontFamily}`, (n.textContent || 'A').slice(0, 300)); });
+    Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 1500))]).then(go, go);
+  } catch { go(); }
+}
 // 176-3차 (12-09 앤드류): 일반 글이 카드 2장 이상이면 폰트 이펙트 · 모션은 쉬어요 (고른 값은 그대로, 1장이 되면 다시)
 // 176-4차: 아트(단계 쓰기)도. 쓰는 화면에서 잰 결과를 카드에 적어 두고(c.mpg), 홈 · 저장 이미지처럼 장을 나눠 그릴 때도 그대로 쉬어요
 export const isMulti = (el, c) => !!c.grp && !!el && el.classList.contains('text') && FORMATS[c.fmt]?.tools?.bg !== 'combo' && (el.querySelectorAll('.pg').length > 1 || !!el.querySelector('.pg.long'));
