@@ -67,7 +67,7 @@ export function prompt2(o: V2 & { style?: number }) {
   const lang = LANG[o.lang] || LANG.ko, cjk = o.lang === 'ko' || o.lang === 'ja', st = STYLES[(o.style ?? Math.floor(Math.random() * STYLES.length)) % STYLES.length];
   const ban = BAN[o.lang] || BAN.en;
   const about = [o.mood && `감성: ${o.mood}`, o.topic && `주제: ${o.topic}`, o.extra && `사용자가 적은 말(꼭 반영): ${o.extra}`].filter(Boolean).join(' / ') || (o.tpl?.name ? '정한 주제 없음 → 위 템플릿 중심 낱말에서 떠오르는 오늘 하루의 한 장면' : '정한 주제 없음 → 날짜의 계절감이 나는 평범한 하루의 한 장면');
-  const n = o.body, perLine = cjk ? [14, 18] : [5, 7];
+  const n = o.body, perLine = cjk ? [12, 16] : [5, 7];   // 239-1차: 줄당 약 16자 (넘으면 서버가 문장 끝에서 잘라요)
   const headRule = o.head === 'kw' ? (cjk ? '키워드 1~2개, 8자 이하' : '1-2 keywords, at most 3 words')
     : o.head === '2' ? (cjk ? '짧은 두 줄 (줄마다 12자 이하, 줄바꿈 한 번)' : 'two short lines (each at most 5 words, one line break)')
     : (cjk ? '한 줄, 3어절 이하 12자 이하' : 'one line, at most 4 words');
@@ -79,7 +79,7 @@ export function prompt2(o: V2 & { style?: number }) {
     t.words.length ? `- 중심 낱말: ${t.words.join(', ')} → 글의 소재 · 장면 · 분위기를 이 낱말들 쪽에서 골라요. 낱말을 줄줄이 나열하지 말고 한두 개가 자연스럽게 장면에 녹아들게.` : '',
     '- 감성 · 주제 · 사용자가 적은 말이 있으면 그것을 이 템플릿 분위기 안에서 써요 (둘이 부딪히면 사용자가 적은 말이 먼저, 말투와 장면은 템플릿 쪽으로).',
     t.kind === '디자인' ? '- 디자인 카드는 글 자체가 그림이 돼요: 짧고 리듬 있는 문장, 숫자 · 시간 · 고유한 사물 같은 눈에 띄는 낱말을 하나쯤 넣어요.' : '');
-  if (n > 0) L.push(`[내용글] 카드 아래에 붙는 글. 길이: 약 ${n}줄 (${cjk ? `${n * perLine[0]}~${n * perLine[1]}자` : `${n * perLine[0]}-${n * perLine[1]} words`}). 넘기지 마.`,
+  if (n > 0) L.push(`[내용글] 카드 아래에 붙는 글. 길이: ${n}줄 = ${cjk ? `${n * perLine[0]}~${n * perLine[1]}자 (공백 포함), 최대 ${n * perLine[1]}자` : `${n * perLine[0]}-${n * perLine[1]} words, at most ${n * perLine[1]} words`}. ${n === 1 ? '짧은 한 문장만.' : n === 2 ? '한두 문장.' : `${Math.max(2, n - 1)}~${n} 문장.`} 이 길이를 꼭 지켜요 (넘으면 잘려요).`,
     `- 말투: ${st}`,
     '- 1인칭(나). 구체적인 장면 · 사물 · 소리 · 냄새 하나로, 남들이 잘 쓰지 않는 예상 밖의 디테일을 꼭 하나 넣어요.',
     '- 끝에 정리 · 교훈 · 감상 요약을 붙이지 말고 장면 안에서 툭 끝내요. 줄바꿈 없이 한 덩어리로.');
@@ -95,13 +95,29 @@ export function prompt2(o: V2 & { style?: number }) {
   L.push('답은 아래 모양 그대로, 다른 말 없이:', ...(n > 0 ? ['<<BODY>>', '(내용글)'] : []), ...(o.head ? ['<<HEAD>>', '(제목글)'] : []));
   return L.filter(Boolean).join('\n');
 }
-export function parse2(raw: string, o: { body: number; head: Head }) {
+// 239-1차 (12-16 앤드류: 1줄 · 2줄인데 글이 아주 길어요): 내용글 길이를 서버에서 강제해요. 한도 안의 마지막 문장 끝에서 자르고, 첫 문장부터 넘으면 띄어쓰기에서 잘라요
+export function fitLen(t: string, n: number, cjk: boolean) {
+  if (!t || n <= 0) return t;
+  const size = (x: string) => cjk ? [...x].length : x.split(/\s+/).filter(Boolean).length;
+  const max = cjk ? n * 16 + 4 : n * 7 + 1;
+  if (size(t) <= max) return t;
+  const sents = t.match(/[^.!?。！？…]+[.!?。！？…]+["'”’)]*\s*|[^.!?。！？…]+$/g) || [t];
+  let out = '';
+  for (const x of sents) { if (size(out + x) > max) break; out += x; }
+  out = out.trim();
+  if (out) return out;
+  // 첫 문장부터 너무 길면 한도 안의 마지막 띄어쓰기에서 잘라요
+  const w = t.split(/\s+/); let cut = '';
+  for (const x of w) { const nx = cut ? cut + ' ' + x : x; if (size(nx) > max) break; cut = nx; }
+  return (cut || t).trim();
+}
+export function parse2(raw: string, o: { body: number; head: Head; lang?: string }) {
   const s = raw.replace(/\r/g, '');
   const pick = (tag: string) => { const m = s.match(new RegExp(`<<${tag}>>\\s*([\\s\\S]*?)(?=<<[A-Z]+>>|$)`)); return m ? m[1].trim() : ''; };
   let body = o.body > 0 ? pick('BODY') : '', head = o.head ? pick('HEAD') : '';
   if (o.body > 0 && !body && !o.head) body = s.trim();
   if (o.head && !head && !o.body) head = s.trim();
-  body = body ? tidy(body, false, '2') : '';
+  body = body ? fitLen(tidy(body, false, '2'), o.body, o.lang === 'ko' || o.lang === 'ja' || !o.lang) : '';
   if (head) {
     head = head.replace(/\*\*|__|`/g, '').replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/gm, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
     const lines = head.split(/\n+/).map(x => x.trim().replace(/[.。!！]+$/, '')).filter(Boolean);
@@ -175,7 +191,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b?.date || '') ? b.date : undefined;
   const key = deps.env('GEMINI_API_KEY'); if (!key) return json({ error: 'no_key' }, 503, cors);
   const text = prompt({ topic, len, lang, date, design });
-  return run(deps, key, text, len, cors, t => ({ text: tidy(t, design, len) }));
+  return run(deps, key, text, len, cors, t => ({ text: len === 't' ? tidy(t, design, len) : fitLen(tidy(t, design, len), len === '5' ? 5 : 2, lang === 'ko' || lang === 'ja') }));   // 239-1차: 2줄 · 5줄도 길이 강제
 }
 
 async function run(deps: Deps, key: string, text: string, len: Len, cors: Record<string, string>, done: (t: string) => Record<string, unknown> | null, asJson = false) {

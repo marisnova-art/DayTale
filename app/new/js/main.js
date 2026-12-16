@@ -2117,7 +2117,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '239', BUILD_TAG = '12-16 239차';
+const BUILD = '239-1', BUILD_TAG = '12-16 239-1차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -2731,16 +2731,8 @@ function viewWrite({ fmt, id, like }) {
     if (r.error) return pop(aiErr(r.error));
     aiPut(r); pop('다시 만들었어요', null, 'AI 글쓰기');
   }
-  function aiTap() {
-    if (!st.aiLast?.res) return aiSheet();
-    st.hold = true; document.activeElement?.blur?.();
-    const sh = panelSheet(`<div class="grp"><button class="it" data-a="again">다시 생성</button><button class="it" data-a="set">설정하기</button></div><div class="grp"><button class="it" data-a="no">취소</button></div>`, 'aact');
-    sh.bg.addEventListener('click', e => {
-      const a = e.target === sh.bg ? 'no' : e.target.closest('[data-a]')?.dataset.a; if (!a) return;
-      if (a === 'set') { sh.close(); return aiSheet(); }
-      backToKb(); sh.close(); if (a === 'again') aiAgain();
-    });
-  }
+  // 239-1차 (12-16 앤드류): 넣은 뒤 AI를 다시 눌러도 '다시 생성 · 설정하기' 작은 시트 없이 늘 같은 AI 글쓰기 시트 (지난 설정 그대로). 넣기는 방금 AI가 넣은 글만 바꿔요 (aiPut · st.aiLast)
+  function aiTap() { return aiSheet(); }
   $$('button', aip).forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
   $$('.len', aip).forEach(b => { b.onclick = () => { st.aiLen = b.dataset.l; paintAi(); }; });
   aigo.onclick = aiMake;
@@ -3004,7 +2996,7 @@ function viewWrite({ fmt, id, like }) {
       if (stp && (k === 'emo' || k === 'quote') && wr.classList.contains('aiw2')) { shake(b); return pop('AI 글쓰기 중에는 쓸 수 없어요 · AI를 다시 누르면 글쓰기로', null, TAB_L[k]); }   // 176-3차 (12-09 앤드류)
       if (stp && k !== 'ai' && wr.classList.contains('aiw2')) aiClose(true);   // ↶ · ↷ · 지우기는 AI를 닫고 그대로
       if (stp && STABS.includes(k)) { covEnd(); st.tab = k; st.item = defItem(k); paintStp(); paintInfo(); return tools(); }   // 153차: 꾸미기 탭 → 2줄 항목 · 3줄 선택
-      if (stp && k === 'ai') return wr.classList.contains('aiw2') ? aiClose() : aiOpenW(st.aiLast?.res ? 'act' : 'set');
+      if (stp && k === 'ai') return wr.classList.contains('aiw2') ? aiClose() : aiOpenW('set');   // 239-1차 (앤드류): 넣은 뒤에도 늘 설정 폼 (설정하기 · 다시 생성만 있던 화면 빼요)
       if (k === 'ratio') {   // 4:5 → 9:16 → 1:1. 카드 자체가 그 비율로 (저장 이미지도 그대로)
         const i = RATIO3.indexOf(card.ratio || '45'), n = RATIO3[(i + 1) % RATIO3.length], t = RATIOS.find(r => r[0] === n)[1];   // 146차: 4:5 · 9:16 · 1:1 셋만
         card.ratio = n; push(); sizeCard(); draw(); tools(); return pop(t, null, '비율');
