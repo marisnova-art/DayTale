@@ -36,6 +36,7 @@ export const PAID = [
   { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
   { id: 'seafield', code: 'seafield', tone: '#2a72d0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 씨 필드 (230차)
+  { id: 'mist', code: 'mist', tone: '#cc6470', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 미스트 리지 (234차)
   { id: 'pwave', code: 'pwave', tone: '#1B3CFF', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 파티클 웨이브 (226차)
   { id: 'smear', code: 'smear', tone: '#1E6E78', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 웨이브 스미어 (182차)
   { id: 'gshape', code: 'gshape', tone: '#8338EC', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 그라데이션 셰이프 (167차)
@@ -2551,6 +2552,116 @@ function drawSeafield(cv, seed, t) {
   g.drawArrays(g.TRIANGLES, 0, 3);
   cv.getContext('2d').drawImage(gc, 0, 0, W, H);
 }
+// ── 미스트 리지 (234차, 12-16 앤드류 레퍼런스: 노을 하늘 + 안개에 묻히는 겹겹 능선 — 느낌만 · 식과 코드는 새로) ──
+// 하늘 7단 색 띠(살짝 일렁임) · 능선 3~7겹(먼 겹일수록 안개색, 골짜기에 고인 안개) · 흐르는 안개 · 달(낮엔 가끔, 밤엔 늘) · 밤 별 · 아주 적은 빛 입자.
+// 새 떼 없음 (앤드류). 한 번의 GLSL · 움직일 땐 폭 540까지만. 셔플 = 능선 수 · 높이 · 거칠기 · 하늘 띠 · 안개 양 · 방향 · 달 (+ 색 20)
+export const MR_PAL = [   // [이름, 7단 (어둠 → 밝음), 밤(별 · 달)]
+  ['노을 안개', ['#1a1414', '#3d1f2a', '#8a3a4e', '#cc6470', '#f09a8a', '#ffd2a6', '#fff1d6'], 0], ['트와일라잇', ['#06070f', '#161c3e', '#3b2c68', '#7a4090', '#c25c82', '#ea8a4a', '#f4d2b6'], 0],
+  ['앰버 저녁', ['#100c0a', '#3b2016', '#7b3622', '#c9622f', '#f0a25c', '#ffdaa2', '#fff1da'], 0], ['바이올렛', ['#09071a', '#1e1644', '#41307a', '#7042a2', '#aa62c2', '#e294c2', '#f2d4ea'], 0],
+  ['장미 안개', ['#140d14', '#36223c', '#702f68', '#b2528f', '#e98cb1', '#f7c4d4', '#fdecf2'], 0], ['바다 저녁', ['#050810', '#10233a', '#214c70', '#4180a2', '#7cb2c2', '#c2ded9', '#eff5ef'], 0],
+  ['새벽 블루', ['#070a14', '#16223e', '#2c4672', '#5276a8', '#8aa8d0', '#c4d6ea', '#eef3f8'], 0], ['라벤더', ['#0e0c18', '#2a2444', '#4e4476', '#7a6ca6', '#a99ccc', '#d6cce6', '#f4f0f8'], 0],
+  ['피치', ['#160f0e', '#40241e', '#7e4636', '#c47758', '#eca784', '#fad2b4', '#fff0e2'], 0], ['민트 새벽', ['#060d0c', '#10302c', '#22584e', '#3f8a78', '#78b8a0', '#bcdcc8', '#eef6ee'], 0],
+  ['골드', ['#120e06', '#3a2a10', '#7a5418', '#c08a2a', '#e8b850', '#f8dc96', '#fff4d8'], 0], ['코랄', ['#150a0a', '#401818', '#80302c', '#c85446', '#f08668', '#fcc0a0', '#fff0e4'], 0],
+  ['별밤', ['#020308', '#070b1a', '#111a36', '#22305a', '#3c4c80', '#6c7cac', '#a8b4d4'], 1], ['보랏빛 밤', ['#040310', '#0e0a26', '#231a48', '#3e2c6c', '#62468e', '#8e70b0', '#c4b0d8'], 1],
+  ['안개 회색', ['#0c0d0e', '#24272b', '#43484e', '#6a7076', '#969ca0', '#c4c8ca', '#eceeee'], 0], ['세피아', ['#100c08', '#2e241a', '#56442e', '#84694a', '#b2946e', '#d8c0a0', '#f4ead8'], 0],
+  ['올리브', ['#0c0e08', '#242a16', '#45502a', '#6e7a44', '#9ca86c', '#cad2a4', '#f0f2e0'], 0], ['청록 저녁', ['#040c0e', '#0c2a30', '#1a5058', '#2e7c80', '#5aa8a4', '#a2d0c8', '#e6f2ee'], 0],
+  ['불꽃 노을', ['#120606', '#3a0e10', '#7a1e1c', '#c03a24', '#ec6a2c', '#f8a850', '#ffe0a0'], 0], ['핑크 라일락', ['#120c16', '#30203e', '#5a3a6e', '#8e5a9a', '#c286be', '#e8b8d8', '#faeaf4'], 0],
+];
+export const mistPal = (seed, pal) => pal != null && pal !== '' && MR_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % MR_PAL.length;
+export const mistLight = () => false;   // 글자는 흰색 + 옅은 그림자 (받침 없이)
+const mrCache = new Map();
+function mistOf(seed) {
+  if (mrCache.has(seed)) return mrCache.get(seed);
+  const r = rng((seed ^ 0x3a17e9) >>> 0);
+  const p = { s: (seed >>> 0) % 997 / 9.7, n: 3 + Math.floor(r() * 5), amp: .06 + r() * .12, fq: .9 + r() * 1.5, rg: .6 + r() * .8, wp: .15 + r() * .4, cv: .9 + r() * .7,
+    fog: .3 + r() * .5, fs: 1.4 + r() * 1.8, fd: r() * 6.28, hz: .35 + r() * .4, dp: .4 + r() * .4, ft: .5 + r() * .35, top: .5 + r() * .14, bot: .06 + r() * .06,
+    moon: r() < .4 ? 1 : 0, mx: r() < .5 ? .18 + r() * .16 : .66 + r() * .16, my: .8 + r() * .1, ms: .022 + r() * .016, mph: .2 + r() * .4, sp: .7 + r() * .6, t0: r() * 60 };
+  if (mrCache.size > 60) mrCache.delete(mrCache.keys().next().value);
+  mrCache.set(seed, p); return p;
+}
+const MR_GLSL = `precision highp float;
+uniform vec2 R; uniform vec3 C[7]; uniform float T, N, AMP, FQ, RG, WP, CV, FOG, FS, FD, HZ, DP, FT, TOP, BOT, MOON, MX, MY, MS, MPH, ST, SD;
+float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float h1(float x){ x = fract(x * .1031); x *= x + 33.33; x *= x + x; return fract(x); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+float fb3(vec2 p){ return n(p) * .57 + n(p * 2.03 + 7.1) * .29 + n(p * 4.12 + 3.3) * .14; }
+float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h1(i), h1(i + 1.), f); }
+float ridge(float x, float k){ float s = 0., a = .5, f = 1.; for (int i = 0; i < 4; i++) { s += a * (n1(x * f + k * 17.3) * 2. - 1.) * (i > 1 ? RG : 1.); f *= 2.1; a *= .5; } return s; }
+vec3 ramp(float t){ t = clamp(t, 0., 1.) * 6.; vec3 c = C[0]; for (int i = 0; i < 6; i++) c = mix(c, C[i + 1], clamp(t - float(i), 0., 1.)); return c; }
+void main(){
+  vec2 u = gl_FragCoord.xy / R; float ar = R.x / R.y; vec2 q = vec2((u.x - .5) * ar + .5, u.y);
+  // 하늘: 위가 밝고 아래로 짙어지는 띠 + 살짝 일렁임
+  float sw = (fb3(vec2(q.x * 1.3 + SD, q.y * 2.2) + vec2(T * .012, 0.)) - .5) * WP * .5;
+  vec3 col = ramp(.25 + (pow(clamp(u.y, 0., 1.), CV) + sw) * .75), hzC = ramp(FT);
+  if (ST > 0.) { vec2 g = q * 90.; vec2 gi = floor(g); float r = h(gi + SD); if (r > .985) { vec2 o = vec2(h(gi + 3.), h(gi + 5.)) - .5; float d = length(g - gi - .5 - o * .6);
+    col += vec3(1., .97, .92) * smoothstep(.12, 0., d) * ST * (.6 + .4 * sin(T * 1.3 + r * 60.)) * smoothstep(.35, .75, u.y); } }   // 별 (천천히 반짝)
+  if (MOON > .5) { vec2 mp = vec2(MX, MY); float d = length(q - mp), br = 1. + .06 * sin(T * .5);
+    col += hzC * .35 * exp(-d / (MS * 6.)) * br + vec3(1., .96, .9) * .12 * exp(-d / (MS * 14.)) * br;
+    float disk = smoothstep(MS, MS * .88, d), cut = smoothstep(MS * .95, MS * .83, length(q - mp - vec2(MS * MPH * 1.4, MS * .25)));
+    col = mix(col, vec3(1., .98, .94), disk * (1. - cut)); }
+  // 능선: 먼 겹부터, 가까운 겹이 덮어요 (먼 겹일수록 안개색 · 골짜기에 안개). 능선 위 하늘은 건너뛰어요
+  if (u.y < TOP + AMP * 1.3) { vec3 ac = vec3(0.); float aa = 0.;   // 가까운 겹부터 덮어 가다 다 가려지면 멈춰요 (가볍게)
+    for (int k = 0; k < 8; k++) { if (float(k) >= N || aa > .995) break; float fi = N - 1. - float(k), d = N > 1. ? fi / (N - 1.) : 1.;
+      float x = q.x * FQ * (1. + d * .6) + T * .004 * (1. + d * 2.);
+      float y0 = mix(TOP, BOT, d) + AMP * (.55 + d * .6) * ridge(x, fi + SD);
+      float e = smoothstep(0., .004 + .006 * (1. - d), y0 - u.y);
+      if (e <= 0.) continue;
+      vec3 c = mix(ramp(.1 + .32 * (1. - d)), hzC, (1. - d) * DP * .9);
+      c = mix(c, hzC, smoothstep(0., .16, y0 - u.y) * HZ * (1. - d * .55) * .75);
+      ac += (1. - aa) * e * c; aa += (1. - aa) * e; }
+    col = ac + (1. - aa) * col; }
+  // 흐르는 안개
+  vec2 fp = vec2(q.x * FS, q.y * FS * 1.4) + vec2(cos(FD), sin(FD) * .3) * T * .05;
+  float band = smoothstep(.15, .6, 1. - abs(u.y - (BOT + TOP) * .55) / .45), f = band > 0. ? fb(fp + vec2(n(fp * .6 + T * .02), 0.) * 1.2) : 0.;
+  col = mix(col, hzC * 1.04, smoothstep(.45, .85, f) * FOG * band * .7);
+  // 빛 입자: 아주 적게, 고운 점 (눈처럼 보이지 않게)
+  vec2 pg = q * 26. + vec2(0., -T * .08), pi = floor(pg); float pr = h(pi + SD * 3.);
+  if (pr > .9) { vec2 o = vec2(h(pi + 1.), h(pi + 2.)) + .15 * vec2(sin(T * .3 + pr * 40.), cos(T * .25 + pr * 30.)); col += hzC * smoothstep(.06, 0., length(pg - pi - o)) * .5 * (.5 + .5 * sin(T * .8 + pr * 50.)); }
+  col *= 1. - .22 * smoothstep(.45, .95, length((u - .5) * vec2(ar, 1.)));
+  gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}`;
+let MRG = null;
+function mrGl() {
+  if (MRG !== null) return MRG;
+  MRG = false;
+  try {
+    const cv = document.createElement('canvas'), g = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!g) return MRG;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); MRG = null; });   // 180차 규칙: 끊기면 다음 그리기에서 새로
+    const sh = (type, src) => { const o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram();
+    g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'));
+    g.attachShader(pr, sh(g.FRAGMENT_SHADER, MR_GLSL)); g.linkProgram(pr); g.useProgram(pr);
+    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+    const u = {}; ['R', 'C', 'T', 'N', 'AMP', 'FQ', 'RG', 'WP', 'CV', 'FOG', 'FS', 'FD', 'HZ', 'DP', 'FT', 'TOP', 'BOT', 'MOON', 'MX', 'MY', 'MS', 'MPH', 'ST', 'SD'].forEach(k => { u[k] = g.getUniformLocation(pr, k); });
+    MRG = { cv, g, u };
+  } catch (e) { console.warn('mist gl', e); MRG = false; }
+  return MRG;
+}
+function mistCpu(cv, P, C) {   // WebGL이 없을 때: 하늘 그라데이션 + 능선 띠 몇 겹
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), K = C[1];
+  const g = x.createLinearGradient(0, 0, 0, H); [6, 5, 4, 3, 1].forEach((k, i) => g.addColorStop(i / 4, K[k])); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < P.n; i++) { const d = P.n > 1 ? i / (P.n - 1) : 1, y = H * (1 - (P.top + (P.bot - P.top) * d)); x.fillStyle = K[Math.max(0, 3 - Math.round(d * 3))]; x.globalAlpha = .55 + d * .45; x.beginPath(); x.moveTo(0, H);
+    for (let k = 0; k <= 24; k++) x.lineTo(W * k / 24, y + Math.sin(k * .9 + i * 2.3) * H * P.amp * .3); x.lineTo(W, H); x.fill(); }
+  x.globalAlpha = 1;
+}
+function drawMist(cv, seed, t) {
+  const W = cv.width, H = cv.height, P = apP(mistOf(seed), cv), C = MR_PAL[mistPal(seed, cv.dataset.pal)], R = mrGl();
+  if (!R) return mistCpu(cv, P, C);
+  const { cv: gc, g, u } = R, k = t > 0 ? Math.min(1, 540 / W) : 1, w = Math.round(W * k), h = Math.round(H * k);   // 움직일 땐 폭 540까지만
+  if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+  g.viewport(0, 0, w, h);
+  const cl = (v, a, b) => Math.max(a, Math.min(b, +v)), night = !!C[2];
+  g.uniform2f(u.R, w, h); g.uniform3fv(u.C, new Float32Array(C[1].flatMap(hx3)));
+  const f = { T: P.t0 + t * P.sp, N: Math.round(cl(P.n, 2, 8)), AMP: cl(P.amp, .03, .24), FQ: cl(P.fq, .6, 3), RG: cl(P.rg, .3, 1.6), WP: cl(P.wp, 0, .8), CV: cl(P.cv, .6, 2),
+    FOG: cl(P.fog, 0, 1.2), FS: P.fs, FD: P.fd, HZ: cl(P.hz, 0, 1), DP: cl(P.dp, 0, 1), FT: cl(P.ft, .3, .95), TOP: cl(P.top, .35, .7), BOT: cl(P.bot, .02, .2),
+    MOON: night || +P.moon > .5 ? 1 : 0, MX: P.mx, MY: P.my, MS: P.ms, MPH: P.mph, ST: night ? .8 : 0, SD: P.s };
+  for (const n in f) g.uniform1f(u[n], f[n]);
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  cv.getContext('2d').drawImage(gc, 0, 0, W, H);
+}
 // ── 파티클 웨이브 (226차, 12-11 앤드류 레퍼런스: 색 입자가 사인 물결을 타고 도는 three.js — 느낌만 · 식과 코드는 새로) ──
 // 앤드류: 레퍼런스는 볼륨 · 리얼리티가 부족 → 입자로 된 3D 물결 면 + 면 기울기로 빛(반짝임 · 가장자리 빛) + 초점 흐림(빛 양은 그대로 퍼지는 보케)
 // + 깊이 안개 + 떠다니는 먼지 + 가끔 반짝이는 입자. 위치는 모두 정점 셰이더에서 계산 (CPU 0) · 망원 시점으로 카드를 꽉 채워요.
@@ -2787,6 +2898,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'valley') return grAfter(cv, drawValley(cv, seed, t));
   if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
   if (cv.dataset.code === 'seafield') return grAfter(cv, drawSeafield(cv, seed, t));
+  if (cv.dataset.code === 'mist') return grAfter(cv, drawMist(cv, seed, t));
   if (cv.dataset.code === 'pwave') return grAfter(cv, drawPwave(cv, seed, t), 1);
   if (cv.dataset.code === 'smear') return grAfter(cv, drawSmear(cv, seed, t), !smearLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'gshape') return grAfter(cv, drawGshape(cv, seed, t));

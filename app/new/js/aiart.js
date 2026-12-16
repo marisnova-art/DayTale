@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
+import { MR_PAL, LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -272,6 +272,16 @@ export const AIART = {
     ],
   },
   // ── 226차: 파티클 웨이브 ──
+  // ── 234차: 미스트 리지 ──
+  mist: {
+    kv: true, pal: nm(MR_PAL),
+    params: [['n', '능선 겹 수', 3, 7, '적으면 단순하게, 많으면 깊이 있게', 1], ['fog', '흐르는 안개', .2, 1, '작으면 맑게, 크면 안개가 짙게'], ['hz', '골짜기 안개', .3, .8, '능선 아래에 고인 안개'],
+      ['amp', '능선 높낮이', .05, .2, '작으면 완만한 언덕, 크면 험한 산'], ['moon', '달 (0 없음 · 1 있음)', 0, 1, '밤 색에는 늘 떠요', 1], V],
+    scenes: [
+      ['노을', '노을 안개 또는 앰버 저녁 또는 불꽃 노을, 안개 조금'], ['새벽', '새벽 블루 또는 민트 새벽, 안개 짙게'], ['밤', '별밤 또는 보랏빛 밤, 달'], ['그리움', '안개 회색 또는 라벤더, 안개 짙게, 느리게'],
+      ['꿈', '바이올렛 또는 핑크 라일락, 달'], ['사랑', '장미 안개 또는 코랄'], ['옛 기억', '세피아 또는 올리브, 느리게'], ['바다', '바다 저녁 또는 청록 저녁'],
+    ],
+  },
   // ── 230차: 씨 필드 ──
   seafield: {
     kv: true, pal: nm(SF_PAL),
