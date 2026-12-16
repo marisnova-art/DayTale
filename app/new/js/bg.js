@@ -32,8 +32,8 @@ export const FREE = [
 
 export const PAID = [
   { id: 'haze', img: './bg/haze.webp', tone: '#2f6b55', ink: '#F3ECE0', dim: ['all', '10,30,22', .55] },
-  { id: 'stars', img: './bg/stars.webp', tone: '#3a3f7a', ink: '#F3E6C8', dim: ['center', '0,0,0', .55] },
-  { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
+  { id: 'stars', img: './bg/stars.webp', tone: '#3a3f7a', ink: '#F3E6C8', dim: ['all', '0,0,0', .22] },   // 12-16: 가운데만 → 카드 전체 고르게 (글 뒤 부분 딤 금지)
+  { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['all', '40,16,70', 0] },   // 12-16: 가운데 딤 뺌, 글자 글로우 · 그림자로
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
   { id: 'seafield', code: 'seafield', tone: '#2a72d0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 씨 필드 (230차)
   { id: 'rail', code: 'rail', tone: '#ff4fa3', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 컬러 레일 (242차): 글자색 · 글로우는 바탕 밝기로 (formats.js)
@@ -496,7 +496,7 @@ void main() {
     vec2 d0 = uv - path(fi, uT); g += 2.2 * exp(-dot(d0, d0) / (rad * rad * .45));   // 머리는 조금 또렷하게
     g /= 9.; acc += col * g; tot += g;
   }
-  float r = length(uv * vec2(1.2, 1.)), keep = (.3 + .7 * smoothstep(.12, .42, r)) * .95;   // 가운데는 덜 (글 자리)
+  float r = length(uv * vec2(1.2, 1.)), keep = .95;   // 12-16: 가운데 글 자리 옅게 뺌 (글 뒤 부분 딤 금지)
   acc *= keep; tot *= keep;
   vec3 c = dot(uBg, vec3(.2126, .7152, .0722)) < .4 ? uBg + (1. - exp(-acc * 1.6)) : mix(uBg, (acc / max(tot, 1e-3)) * .95, 1. - exp(-tot * 1.3));
   c *= 1. - .25 * smoothstep(.45, .95, length(uv));
@@ -588,7 +588,6 @@ void main() {
   vec2 g = vec2(floor((a + 3.14159) * 30.), floor(lr * 14. - uT * .5)), gf = vec2(fract((a + 3.14159) * 30.), fract(lr * 14. - uT * .5));   // 별가루
   float dust = step(.9, h2(g)) * exp(-dot(gf - .5, gf - .5) * 60.) * smoothstep(.02, .25, r);
   if (light > .5) c = mix(c, uSk, st * .55 + dust * .3); else c += uSk * (st * .42 + dust * .4);
-  c = mix(c, uDk, (1. - smoothstep(0., .3, r)) * .35 * (1. - light));   // 가운데 글 자리는 조금 더 차분하게
   c *= 1. - .2 * smoothstep(.5, 1., r);
   if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
@@ -754,8 +753,6 @@ void main() {
   float Wd = uW * mix(1., .55, uOrd), d = mix(fr, fo, uOrd) - .5, band = exp(-d * d / (Wd * Wd));
   float light = step(.5, dot(uBg, vec3(.2126, .7152, .0722)));
   vec3 lc = mix(uC1, uC0, smoothstep(-Wd * .8, Wd * .8, d));
-  vec2 e = (uv - vec2(0., uCy)) / vec2(.36, .24 * uRes.y / uRes.x * .8);   // 가운데 글 자리는 선이 옅게
-  band *= 1. - (1. - smoothstep(.7, 1.1, length(e))) * .8;
   vec3 c = light > .5 ? mix(uBg, lc, band * .9) : uBg + lc * band;
   if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
@@ -828,9 +825,7 @@ void main() {
   float t = uT * .35, v = sin(u.x * 3.14159 * uCx + t + uPh) * sin(u.y * 3.14159 * uCx * uEl - t * .7 + uPh * 1.7);
   v = sign(v) * max(abs(v) - .14, 0.) / .86;   // 칸 사이 바탕색 줄
   v = floor(v * 5. + .5) / 5.;   // 5단계
-  float soft = 1. - smoothstep(.4, 1.25, length((u - vec2(0., uCy)) / vec2(.42, .2 * uRes.y / uRes.x / 1.25)));   // 글 둘레 (경계 없이)
-  float inkDark = step(.45, dot(uBg, vec3(.2126, .7152, .0722))), against = inkDark > .5 ? step(v, 0.) : step(0., v);
-  v *= .62 * (1. - soft * mix(.55, .92, against));
+  v *= .62;   // 12-16: 글 둘레 옅게 뺌 (글 뒤 부분 딤 금지)
   vec3 c;
   if (uRb > .5) { float a = abs(v); c = hsv(fract((290. + v * 125.) / 360.), mix(.75, 1., a), mix(.55, 1., a)); }
   else c = v > 0. ? mix(uBg, uLt, pow(v, .8)) : mix(uBg, uDk, pow(-v, .8));
@@ -920,8 +915,6 @@ void main() {
   vec3 lt = mix(max(max(uC0, uC1), uC2), vec3(1.), .35);
   c = 1. - (1. - c) * (1. - lt * g * uGl);
   c *= 1. - .18 * smoothstep(.45, 1.1, length(uv * vec2(1., uRes.x / uRes.y * 1.25)));   // 가장자리 살짝 깊게
-  float soft = 1. - smoothstep(.2, 1.4, length((uv - vec2(0., uCy)) / vec2(.5, .32 * uRes.y / uRes.x / 1.25)));
-  c = mix(c, uInk > .5 ? vec3(1.) : vec3(0.), soft * (uInk > .5 ? .34 : .22));   // 글 둘레: 넓고 옅게
   if (uGrain > 0.) c = filmG(c, gl_FragCoord.xy, uT, uGrain * 2.5);   // 208차: 필름 알갱이
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
@@ -1055,7 +1048,7 @@ function drawRetro(cv, seed, t, grainAmt) {
     let v = 1 - Math.min(1, Math.abs(f(P.A, X, Y) + (f(P.B, X, Y) - f(P.A, X, Y)) * ph) / .34); v = v * v * (3 - 2 * v);
     v = Math.round(v * 4) / 4; const g = grainAmt ? (hr() - .5) * grainAmt : 0;   // 노이즈도 픽셀 단위로 (꺼진 칸에도 같은 순서로 뽑아요)
     if (v <= 0) continue;
-    const e = Math.hypot(X / .78, (Yh + cy) / (asp > 1.6 ? .46 : .5)), veil = 1 - (light ? .82 : .76) * (1 - Math.min(1, Math.max(0, (e - .55) / .5)));
+    const e = Math.hypot(X / .78, (Yh + cy) / (asp > 1.6 ? .46 : .5)), veil = 1;
     const d = Math.min(1, Math.hypot(X, Yh) / 1.25);
     const c = C[5] ? hslRgb((d * 300 + t * 12 + P.hue) % 360, .72, .6) : d < .5 ? cI.map((q, k) => q + (cM[k] - q) * d / .5) : cM.map((q, k) => q + (cO[k] - q) * (d - .5) / .5);
     const a = v * veil * (light ? .78 : 1);
@@ -1089,10 +1082,7 @@ function drawGband(cv, seed, t, grain) {
     g.addColorStop(0, C[1]); g.addColorStop(Math.min(top - .02, top * f), C[2]); g.addColorStop(top, C[3]); g.addColorStop(Math.max(top + .02, 1 - bot * f), C[2]); g.addColorStop(1, C[1]);
     x.fillStyle = g; x.fillRect(Math.floor(i * cw), 0, Math.ceil(cw) + 1, H);
   }
-  const d = hx3(C[3]).map(v => Math.round(v * 255)).join(','), cy = H / 2 - (tall ? .08 * W : 0), rad = x.createRadialGradient(W / 2, cy, 0, W / 2, cy, W * .62);   // 글 둘레: 박스 없이 수평선 색으로 넓고 옅게
-  rad.addColorStop(0, `rgba(${d},${light ? .55 : tall ? .6 : .5})`); rad.addColorStop(.6, `rgba(${d},${tall ? .32 : .22})`); rad.addColorStop(1, `rgba(${d},0)`);
-  x.save(); x.translate(W / 2, cy); x.scale(1, tall ? 1.05 : .6); x.translate(-W / 2, -cy); x.fillStyle = rad; x.fillRect(-W, -H, W * 3, H * 3); x.restore();
-  if (!light) { const b = x.createLinearGradient(0, H * .8, 0, H); b.addColorStop(0, `rgba(${d},0)`); b.addColorStop(.55, `rgba(${d},.32)`); b.addColorStop(1, `rgba(${d},.4)`); x.fillStyle = b; x.fillRect(0, H * .8, W, H * .2); }   // 날짜 자리: 밝은 끝 색을 살짝 눌러요
+  // 12-16: 글 둘레 · 날짜 자리 옅게 뺌 (글 뒤 부분 딤 금지)
   if (grain) filmFill(x, W, H, grain * 1.1);   // 208차: 필름 알갱이 타일 (자리가 바뀌어 막처럼 고정되지 않게)
 }
 // 미니멀 큐브 (11-26 111차, 앤드류 레퍼런스(바닥 위 큐브 하나)의 느낌만 · 3D 라이브러리 없이 꼭짓점 8개를 직접 투영해 새로 작성). 빈 스튜디오 벽 · 바닥 위에
@@ -1197,7 +1187,7 @@ function drawCcomp(cv, seed, t, grain) {
     const F = [[fx, fy], [fx + fw, fy], [fx + fw, fy + fh], [fx, fy + fh]], B = F.map(([a, b]) => [a + sx * d, b + sy * d]);
     const ex = sx > 0 ? [1, 2] : [3, 0], ey = sy > 0 ? [2, 3] : [0, 1], cn = ex[1] === ey[0] ? ex[1] : ex[0] === ey[1] ? ex[0] : ex[1];
     const SX = [F[ex[0]], F[ex[1]], B[ex[1]], B[ex[0]]], SY = [F[ey[0]], F[ey[1]], B[ey[1]], B[ey[0]]];
-    const e = Math.hypot((mx - CX) / (W * (tall ? .5 : .42)), (my - CY) / (H * (tall ? .44 : .21))), sm = Math.min(1, Math.max(0, tall ? (e - .78) / .45 : (e - .55) / .7)), ed = Math.hypot((mx - W * .2) / (W * .34), (my - H * .925) / (W * .14)), sd = Math.min(1, Math.max(0, (ed - .6) / .6)), k = (light ? 1 : .95) * Math.max(1 - sm * sm * (3 - 2 * sm), .85 * (1 - sd * sd * (3 - 2 * sd)));   // 날짜 둘레도 옅게
+    const e = Math.hypot((mx - CX) / (W * (tall ? .5 : .42)), (my - CY) / (H * (tall ? .44 : .21))), sm = Math.min(1, Math.max(0, tall ? (e - .78) / .45 : (e - .55) / .7)), ed = Math.hypot((mx - W * .2) / (W * .34), (my - H * .925) / (W * .14)), sd = Math.min(1, Math.max(0, (ed - .6) / .6)), k = .2 + 0 * Math.max(1 - sm * sm * (3 - 2 * sm), .85 * (1 - sd * sd * (3 - 2 * sd)));   // 날짜 둘레도 옅게
     const c0 = fade(PAL[q.c], k), c1 = fade(PAL[q.c2], k), c2 = fade(PAL[q.c3], k), ln = fade(LN, Math.min(1, k * (light ? 1.12 : 1))); lw = lw0 * (1 - k * .4);
     if (q.st === 0) { poly(SX, c1); poly(SY, c2); poly(F, c0); }
     else if (q.st === 1) { poly(B, null, ln); ties(F, B, ln); poly(F, null, ln); }
@@ -1863,7 +1853,7 @@ export const SWARM_PAL = [   // [이름, 바탕 위, 바탕 아래, 입자 색 4
   ['바닷속', '#041622', '#0A3A4A', ['#40F0D0', '#80F0E0', '#20B0C0', '#E0FFF8']], ['산호', '#160A12', '#3A1626', ['#FF7A6A', '#FFB08A', '#F04A7A', '#FFE0D0']],
   ['심해', '#02061A', '#0A1A44', ['#30C0FF', '#60E0FF', '#4060F0', '#D0F4FF']], ['반딧불', '#060A06', '#14200E', ['#E0F050', '#A0F060', '#F0C040', '#FFFFD0']],
   ['네온', '#08041A', '#1A0A34', ['#F040E0', '#40E0F0', '#8040F0', '#FFFFFF']], ['오로라', '#020A12', '#0A2430', ['#40F0A0', '#40A0F0', '#C060F0', '#E0FFF0']],
-  ['선셋', '#14060A', '#341420', ['#FFB040', '#FF6A4A', '#F04A9A', '#FFE8C0']], ['모노', '#080808', '#1C1C1C', ['#FFFFFF', '#B0B0B0', '#808080', '#E8E8E8']],
+  ['선셋', '#14060A', '#240d15', ['#FFB040', '#FF6A4A', '#F04A9A', '#FFE8C0']], ['모노', '#080808', '#1C1C1C', ['#FFFFFF', '#B0B0B0', '#808080', '#E8E8E8']],
   ['라군', '#D8F0F0', '#F4FBFA', ['#108A9A', '#20B0A0', '#2A6AC0', '#0A4A6A'], 1], ['노을 종이', '#F8E8E0', '#FFF6F0', ['#E0503A', '#F08A3A', '#C03A6A', '#7A2A4A'], 1]];
 export const swarmPal = (seed, pal) => pal != null && SWARM_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % SWARM_PAL.length;
 export const swarmLight = (seed, pal) => !!SWARM_PAL[swarmPal(seed, pal)][4];
@@ -1989,7 +1979,7 @@ export const CRAIN_PAL = [   // [이름, 바탕 위, 바탕 아래, 꼬리 색, 
   ['그린', '#010A04', '#03140A', '#2FE070', '#E4FFE8'], ['시안', '#010A10', '#04182A', '#30D8F0', '#E4FCFF'],
   ['앰버', '#0E0702', '#1E1004', '#FFB038', '#FFF0D0'], ['마젠타', '#10020C', '#22061C', '#F048C8', '#FFE4F8'],
   ['바이올렛', '#06031A', '#120A30', '#9A70FF', '#EEE6FF'], ['레드', '#120203', '#240608', '#FF4A4A', '#FFE2DA'],
-  ['아이스', '#04070C', '#0C1420', '#A8C8E8', '#FFFFFF'], ['스펙트럼', '#040408', '#0C0C16', '#FF5AA0', '#FFFFFF', 0, 1],
+  ['아이스', '#04070C', '#080e16', '#A8C8E8', '#FFFFFF'], ['스펙트럼', '#040408', '#0C0C16', '#FF5AA0', '#FFFFFF', 0, 1],
   ['먹 · 종이', '#F4F1EA', '#E8E3D8', '#2A2622', '#000000', 1], ['남색 · 크림', '#F8F2E2', '#EEE4CC', '#1E3A7A', '#0A1838', 1]];
 export const crainPal = (seed, pal) => pal != null && CRAIN_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % CRAIN_PAL.length;
 export const crainLight = (seed, pal) => !!CRAIN_PAL[crainPal(seed, pal)][5];
@@ -2165,9 +2155,7 @@ function drawFractal(cv, seed, t) {
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   for (let yy = -oy; yy < H; yy += ts) for (let xx = -ox; xx < W; xx += ts) x.drawImage(T, xx, yy, ts + .5, ts + .5);
   if (t > 0) { x.globalCompositeOperation = 'screen'; x.globalAlpha = .07 * (.5 + .5 * Math.sin(t * .5)); for (let yy = -oy; yy < H; yy += ts) for (let xx = -ox; xx < W; xx += ts) x.drawImage(T, xx, yy, ts + .5, ts + .5); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }   // 실의 빛이 숨 쉬어요
-  const cy = H / 2 - (H / W > 1.6 ? .08 * W : 0), g = x.createRadialGradient(W / 2, cy, 0, W / 2, cy, W * .55), c = `rgba(${o.bg.join(',')},`;   // 글 둘레: 박스 없이 바탕색으로 넓고 옅게
-  g.addColorStop(0, c + '.8)'); g.addColorStop(.55, c + '.56)'); g.addColorStop(1, c + '0)');
-  x.save(); x.translate(W / 2, cy); x.scale(1, .62); x.translate(-W / 2, -cy); x.fillStyle = g; x.fillRect(0, -H, W, H * 4); x.restore();
+  // 12-16: 글 둘레 옅게 뺌 (글 뒤 부분 딤 금지)
 }
 // 글리프 콜라주 (143차, 앤드류 레퍼런스의 느낌만 · 식과 코드는 새로 작성): 큰 기호 · 내 글자가 겹쳐 흩어진 그림.
 // 기호는 '기호 · 상징'만 (glyphs.js, Noto Sans Symbols OFL, 선 모양이라 기기 · 저장 이미지 모두 같아요). 내 글자 = 글에서 처음 나온 낱글자 최대 8개 (data-lt)
@@ -2723,7 +2711,6 @@ function drawRail(cv, seed, t) {
     if (R.h[0].t > W * .02) { x.save(); x.clip(R.cut); railDraw(x, W, H, R.v, false, t, C[2]); x.restore(); }   // 가는 줄(폭 2% 이하)은 엮임이 잘 안 보여서 한 번만 (가볍게)
   } else if (dir === 1) railDraw(x, W, H, R.v, false, t, C[2]);
   else railDraw(x, W, H, R.h, true, t, C[2]);
-  x.fillStyle = R.veil; x.fillRect(0, 0, W, H);   // 글 뒤 살짝 눌러요 (박스 없이)
 }
 function drawMist(cv, seed, t) {
   const W = cv.width, H = cv.height, P = apP(mistOf(seed), cv), C = MR_PAL[mistPal(seed, cv.dataset.pal)], R = mrGl();
@@ -2743,18 +2730,18 @@ function drawMist(cv, seed, t) {
 // ── 세그먼트 플로우 (252차, 12-16 앤드류 레퍼런스: 비스듬한 판 위 디지털 숫자 패턴이 줄마다 어긋나게 흐름 — 느낌만 · 식과 코드는 새로) ──
 // 레퍼런스의 무작위 획 조각(읽히지 않는 글자) · 일반 패턴은 빼고, 칸마다 완성된 글자 하나만 (앤드류): 7획 숫자 · 16진수(A b C d E F) · 16획 알파벳.
 // 글자는 획이 하나씩 바뀌며 다른 글자로 넘어가요 (중간 모양은 잠깐만). 꺼진 획은 아주 흐리게 (액정 깊이). 줄마다 다른 속도, 10번 중 7번은 지그재그(위아래 반대 방향).
-// 글이 있는 높이는 글자 바뀜이 느려요 (박스 · 딤 없이). 켜진 획은 중간 밝기, 제목은 가장 밝은 색. 셔플 = 기울기 · 물결 · 칸 크기 · 흐름 · 글자 종류 (+ 색 20)
+// 글 뒤 처리 없음 (12-16 앤드류: 글 뒤 부분 딤 금지) — 켜진 획은 중간 밝기, 제목은 가장 밝은 색 + 글로우 · 그림자. 셔플 = 기울기 · 물결 · 칸 크기 · 흐름 · 글자 종류 (+ 색 20)
 export const SEG_PAL = [   // [이름, 바탕, 켜진 획, 글자색, 빛 번짐, 꺼진 획]
   ['터미널 그린', '#0d2410', '#3c9f52', '#dcffe0', .5, .07], ['앰버 모니터', '#1c1005', '#c2741a', '#ffe6b8', .55, .07],
   ['코발트', '#0b1866', '#3a64e6', '#ffffff', .35, .08], ['핫 핑크', '#36051f', '#c93489', '#ffe3f2', .5, .07],
-  ['라임 퍼플', '#c6e05a', '#7448a8', '#260b45', 0, .09], ['레드 민트', '#b0222b', '#5cb386', '#fff4e8', .15, .07],
-  ['바이올렛 시안', '#250d62', '#2399a8', '#f2fbff', .5, .07], ['오렌지 네이비', '#ff6417', '#1d2c72', '#0d1438', 0, .09],
+  ['라임 퍼플', '#c6e05a', '#9d9481', '#260b45', 0, .09], ['레드 민트', '#b0222b', '#5cb386', '#fff4e8', .15, .07],
+  ['바이올렛 시안', '#250d62', '#2399a8', '#f2fbff', .5, .07], ['오렌지 네이비', '#ff6417', '#8e4844', '#0d1438', 0, .09],
   ['모노 블랙', '#0a0a0a', '#4d4d4d', '#ffffff', .2, .06], ['아이스', '#dbe6f0', '#8aaac6', '#0c2135', 0, .08],
   ['버건디 골드', '#380913', '#ad8129', '#ffe8ad', .4, .07], ['틸 코랄', '#0c474b', '#d8664a', '#fff0e6', .3, .07],
   ['블루 레몬', '#1622f0', '#8e8a3c', '#ffffff', .2, .08], ['마젠타 라임', '#540944', '#6c9330', '#f6ffe0', .35, .07],
   ['선셋', '#ff3a55', '#ffa733', '#2a0510', 0, .08], ['딥 포레스트', '#091c15', '#2a8063', '#e4fff3', .45, .06],
-  ['크롬', '#2a2e35', '#808a9a', '#ffffff', .2, .07], ['레몬 블랙', '#efe03a', '#857a17', '#111111', 0, .1],
-  ['네온 블루', '#050a1a', '#2a62f0', '#d6e4ff', .7, .06], ['로즈 그린', '#f2b4c4', '#3a8456', '#173322', 0, .09],
+  ['크롬', '#2a2e35', '#808a9a', '#ffffff', .2, .07], ['레몬 블랙', '#efe03a', '#baad28', '#111111', 0, .1],
+  ['네온 블루', '#050a1a', '#2a62f0', '#d6e4ff', .7, .06], ['로즈 그린', '#f2b4c4', '#969c8d', '#173322', 0, .09],
 ];
 export const segPal = (seed, pal) => pal != null && pal !== '' && SEG_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % SEG_PAL.length;
 export const segInk = (seed, pal) => SEG_PAL[segPal(seed, pal)][3];
@@ -2809,8 +2796,7 @@ void main(){
   vec2 id = vec2(floor(x), row);
   vec2 cu = vec2(fract(x) - .5, fract(uv.y / ch) * (1. + GAP) - .5 * (1. + GAP));
   vec2 q = vec2(cu.x / .7, cu.y / .41); q.x -= q.y * SL;
-  float calm = clamp(smoothstep(0., .08, TY0 - sy) + smoothstep(0., .08, sy - TY1), 0., 1.);   // 글이 있는 높이는 천천히 바뀌어요
-  float ph = T * RATE * (.6 + .8 * h2(id * .37)) * mix(.15, 1., calm) + h2(id * 2.3) * 9., k = floor(ph), fr = fract(ph);
+  float ph = T * RATE * (.6 + .8 * h2(id * .37)) + h2(id * 2.3) * 9., k = floor(ph), fr = fract(ph);
   float A = glyph(id, k), B = glyph(id, k + 1.), dl = 9., da = 9.;
   if (ST < .5) { for (int i = 0; i < 7; i++) { vec2 a, b; seg7(i, a, b); vec2 dv = normalize(b - a) * .084; float d = sdS(q, a + dv, b - dv), fi = float(i);
       float on = fr > .82 + .16 * h2(id + fi * 3.3) ? bit(B, fi) : bit(A, fi); da = min(da, d); if (on > .5) dl = min(dl, d); } }
@@ -2818,7 +2804,6 @@ void main(){
       float on = fr > .82 + .16 * h2(id + fi * 3.3) ? bit(B, fi) : bit(A, fi); da = min(da, d); if (on > .5) dl = min(dl, d); } }
   float px = 1.5 / (R.x * cw * .7), th = TH * .5;
   float lit = 1. - smoothstep(th - px, th + px, dl), gh = (1. - smoothstep(th - px, th + px, da)) * GHO, gl = exp(-max(dl - th, 0.) * 9.) * GLW * .35;
-  lit *= mix(.62, 1., calm); gl *= calm;   // 글이 있는 높이는 획을 한 톤 낮춰 글이 앞에 떠요 (박스 · 딤 없이 패턴만)
   vec3 col = mix(BG, LIT, gh); col += LIT * gl * (1. - lit); col = mix(col, LIT, lit);
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;

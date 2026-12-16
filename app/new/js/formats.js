@@ -93,7 +93,7 @@ function bgLayer(c, page, pages) {
     if (u && cb.vd) base += '<canvas class="bgv"></canvas>';   // 영상: 커버 위에서 재생 (재생 중인 카드만 그려요)
   }
   else if (b.img) base = `<div class="bgi" style="background-image:url(${b.img});background-position:50% ${Math.round(shift * 100)}%"></div>`;
-  else if (b.code) base = `<canvas class="bgc" data-code="${b.code}" data-seed="${cb.seed || 1}" data-shift="${shift}"${cb.pal != null ? ` data-pal="${cb.pal}"` : ''}${cb.ap ? ` data-ap="${cb.ap}"` : ''}${cb.dir ? ` data-dir="${cb.dir}"` : ''}${b.code === 'segflow' ? ` data-tv="${pageAlign(c, page).v || 'm'}"` : ''}${b.code === 'glyph' ? ` data-lt="${glyphLetters(cardText(c)).join('')}"` : ''}${c.grp ? ` data-gr="${grainLv(cb)}"` : cb.grain === false ? ' data-gr="0"' : ''}></canvas>`;   // 161-2차: 단계 쓰기 아트는 노이즈 칩(기본 끔) 그대로
+  else if (b.code) base = `<canvas class="bgc" data-code="${b.code}" data-seed="${cb.seed || 1}" data-shift="${shift}"${cb.pal != null ? ` data-pal="${cb.pal}"` : ''}${cb.ap ? ` data-ap="${cb.ap}"` : ''}${cb.dir ? ` data-dir="${cb.dir}"` : ''}${b.code === 'glyph' ? ` data-lt="${glyphLetters(cardText(c)).join('')}"` : ''}${c.grp ? ` data-gr="${grainLv(cb)}"` : cb.grain === false ? ' data-gr="0"' : ''}></canvas>`;   // 161-2차: 단계 쓰기 아트는 노이즈 칩(기본 끔) 그대로
   else base = `<div class="bgi" style="background:${b.css}"></div>${grainLayer(cb)}`;   // 색 배경도 노이즈 (사진은 사진에 구워 넣어요)
   const gfx = b.photo && GRAPHIC.has(c.filter) && cb?.dim !== 'light' ? '<div class="dimL" style="background:rgba(0,0,0,.18)"></div>' : '';   // 그래픽 필터는 점이 굵어 글 뒤를 조금 더
   const ex = EXTRA[dimLv(cb?.dim)];
@@ -101,12 +101,13 @@ function bgLayer(c, page, pages) {
   if (ex >= .4 && tink !== '#fff') tink = '#fff';   // 파스텔 · 밝은 색도 딤 강이면 흰 글
   const more = ex ? `<div class="dimL" style="background:rgba(0,0,0,${ex})"></div>` : '';   // 딤은 늘 어둡게 덮어요 (앤드류 10-28)
   if (b.code === 'slit' && cb?.dim !== 'light') { const sl = slitLayer(c, page, shift, cb.seed || 1, ex, cb); return { html: base + sl.html + more, ink: sl.ink, bink: sl.bink }; }
-  if (b.code === 'fractal' && cb?.dim !== 'light') { const lt = fractalLight(cb.seed || 1, cb.pal, cb.ap) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 프랙탈 패턴 (107차)
-  if (b.code === 'plasma' && cb?.dim !== 'light') { const lt = plasmaLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 플라즈마 (106차): 글 둘레는 셰이더가 글자색에 맞춰 옅게
+  if (b.code === 'fractal' && cb?.dim !== 'light') { const lt = fractalLight(cb.seed || 1, cb.pal, cb.ap) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 프랙탈 패턴 (107차)
+  if (b.code === 'plasma' && cb?.dim !== 'light') { const lt = plasmaLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 플라즈마 (106차): 글 둘레는 셰이더가 글자색에 맞춰 옅게
   if (b.code === 'glyph' && cb?.dim !== 'light') { const lt = glyphLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'l' : 'd'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 글리프 콜라주 (143차): 글 뒤를 가리지 않고 글자에 옅은 그림자만
   if (b.code === 'valley' && cb?.dim !== 'light') { const lt = valleyLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'l' : 'd'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 앱스트랙트 밸리 (132차): 글 뒤를 가리지 않고 글자에 옅은 그림자만
   if (b.code === 'rail' && cb?.dim !== 'light') { const lt = railLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#16161a' : '#fff' }; }   // 컬러 레일 (242차, 앤드류): 글자에 아웃터 글로우 + 드롭 섀도를 기본으로
   if (b.code === 'segflow' && cb?.dim !== 'light') { const lt = segLight(cb.seed || 1, cb.pal); return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: ex >= .4 ? '#fff' : segInk(cb.seed || 1, cb.pal) }; }   // 세그먼트 플로우 (252차): 제목은 색 조합의 가장 밝은(밝은 바탕은 가장 짙은) 색 + 글로우 · 그림자, 받침 없이
+  if (b.code === 'bands' && cb?.dim !== 'light') return { html: base + `<div class="dimL" style="background:${dim}"></div>` + more + '<i class="fsh dg"></i>', ink: tink };   // 오로라 커튼: 12-16 가운데 딤 뺌 → 글로우 · 그림자
   if (b.code === 'mist' && cb?.dim !== 'light') return { html: base + more + '<i class="fsh d"></i>', ink: '#fff' };   // 미스트 리지 (234차): 받침 없이 글자 그림자만
   if (b.code === 'seafield' && cb?.dim !== 'light') return { html: base + more + '<i class="fsh d"></i>', ink: '#fff' };   // 씨 필드 (230차): 받침 없이 글자 그림자만
   if (b.code === 'pwave' && cb?.dim !== 'light') return { html: base + more + '<i class="fsh d"></i>', ink: '#fff' };   // 파티클 웨이브 (226차): 받침 없이 글자 그림자만
@@ -127,22 +128,16 @@ function bgLayer(c, page, pages) {
   if (b.code === 'spec' && cb?.dim !== 'light') { const lt = specLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 스펙트럼 커브 (117차): 전체 채도 · 밝기 폭을 그릴 때 낮춰요
   if (b.code === 'wint' && cb?.dim !== 'light') { const lt = wintLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 웨이브 인터퍼런스 (116차): 전체 밝기 폭을 그릴 때 낮춰요
   if (b.code === 'bmod' && cb?.dim !== 'light') { const lt = bmodLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 블록 모더니즘 (114차): 전체 채도 · 밝기 폭을 그릴 때 낮춰요
-  if (b.code === 'ccomp' && cb?.dim !== 'light') { const lt = ccompLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 큐브 컴포지션 (113차): 글 둘레는 그릴 때 채도 · 대비를 낮춰요
+  if (b.code === 'ccomp' && cb?.dim !== 'light') { const lt = ccompLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 큐브 컴포지션 (113차): 글 둘레는 그릴 때 채도 · 대비를 낮춰요
   if (b.code === 'cube' && cb?.dim !== 'light') { const lt = cubeLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 미니멀 큐브 (111차): 글은 벽 위라 막 없이
-  if (b.code === 'gband' && cb?.dim !== 'light') { const lt = gbandLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 그라데이션 밴드 (110차): 글 둘레는 그릴 때 수평선 색으로 옅게
-  if (b.code === 'retro' && cb?.dim !== 'light') { const lt = retroLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 레트로 픽셀 (109차): 글 둘레는 그릴 때 픽셀을 옅게
-  if (b.code === 'pixel' && cb?.dim !== 'light') { const lt = pixelLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 픽셀 체커 (105차): 글 둘레는 셰이더가 글자색에 맞춰 연하게
-  if (b.code === 'mesh' && cb?.dim !== 'light') { const lt = meshLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 네온 메시 (104차): 가운데는 셰이더가 옅게 비워 둬요
-  if (b.code === 'eclipse' && cb?.dim !== 'light') {   // 이클립스 링 (103차): 글 뒤를 옅게 (어두운 바탕 = 어두운 막, 연한 바탕 = 흰 막)
-    const lt = eclipseLight(cb.seed || 1, cb.pal) && ex < .4, col = lt ? '255,255,255' : '0,0,0', k = lt ? .2 : .18;
-    return { html: base + `<div class="dimL" style="background:radial-gradient(ellipse 70% 45% at 50% 50%, rgba(${col},${k}) 0%, rgba(${col},${k * .45}) 55%, rgba(${col},0) 100%)"></div>` + more, ink: lt ? '#1E1B18' : '#fff' };
-  }
+  if (b.code === 'gband' && cb?.dim !== 'light') { const lt = gbandLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 그라데이션 밴드 (110차): 글 둘레는 그릴 때 수평선 색으로 옅게
+  if (b.code === 'retro' && cb?.dim !== 'light') { const lt = retroLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 레트로 픽셀 (109차): 글 둘레는 그릴 때 픽셀을 옅게
+  if (b.code === 'pixel' && cb?.dim !== 'light') { const lt = pixelLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 픽셀 체커 (105차): 글 둘레는 셰이더가 글자색에 맞춰 연하게
+  if (b.code === 'mesh' && cb?.dim !== 'light') { const lt = meshLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 네온 메시 (104차): 가운데는 셰이더가 옅게 비워 둬요
+  if (b.code === 'eclipse' && cb?.dim !== 'light') { const lt = eclipseLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 이클립스 링: 12-16 글 뒤 막 뺌 → 글로우 · 그림자
   if (b.code === 'tunnel' && cb?.dim !== 'light') { const lt = tunnelLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 라이트 터널 (101차)
-  if (b.code === 'neon' && cb?.dim !== 'light') { const lt = neonLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more, ink: lt ? '#1E1B18' : '#fff' }; }   // 네온 플로우 (100차): 가운데는 셰이더가 비워 둬요
-  if (b.code === 'swirl' && cb?.dim !== 'light') {   // 라이트 스월 (99차): 연한 바탕 = 짙은 글 + 가운데 옅은 흰 막, 나머지 = 흰 글 + 가운데 옅은 어두운 막
-    const lt = swirlLight(cb.seed || 1, cb.pal) && ex < .4, col = lt ? '255,255,255' : '0,0,0', k = lt ? .22 : .2;
-    return { html: base + `<div class="dimL" style="background:radial-gradient(ellipse 85% 60% at 50% 50%, rgba(${col},${k}) 0%, rgba(${col},${k * .45}) 55%, rgba(${col},0) 100%)"></div>` + more, ink: lt ? '#1E1B18' : '#fff' };
-  }
+  if (b.code === 'neon' && cb?.dim !== 'light') { const lt = neonLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 네온 플로우 (100차): 가운데는 셰이더가 비워 둬요
+  if (b.code === 'swirl' && cb?.dim !== 'light') { const lt = swirlLight(cb.seed || 1, cb.pal) && ex < .4; return { html: base + more + `<i class="fsh ${lt ? 'lg' : 'dg'}"></i>`, ink: lt ? '#1E1B18' : '#fff' }; }   // 라이트 스월: 12-16 글 뒤 막 뺌 → 글로우 · 그림자
   return { html: base + `<div class="dimL" style="background:${dim}"></div>` + gfx + more, ink: tink };
 }
 
