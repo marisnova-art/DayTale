@@ -21,7 +21,7 @@ export const PAL = [['원본', '#000000', '#ffffff', 0, 1, 1], ['새벽 블루',
   ['차가운 회색', '#181c22', '#e4ecf2', .6, 1.04, .45], ['세피아', '#2b1a0e', '#f3d9a8', .8, 1.02, .5], ['밤바다', '#06142e', '#8fb8ff', .55, 1.08, .9], ['복숭아 빛', '#3a1f1a', '#ffd8c2', .42, .98, .95], ['민트 안개', '#0c2a26', '#d6fff2', .45, .98, .8],
   ['와인 밤', '#2e0a18', '#ffc2cf', .5, 1.06, .95], ['바랜 필름', '#2a2a36', '#f2ead8', .4, .92, .6], ['겨울 아침', '#1a2838', '#f4fbff', .5, .96, .6], ['골드 저녁', '#2a1800', '#ffe08a', .5, 1.04, 1], ['코발트 밤', '#0a1240', '#9fb4ff', .55, 1.1, 1]];
 // 빗방울 세기 (빗방울 칸) [이름, 큰 방울 수, 최소 · 최대 반지름(지도 폭 180 기준), 초당 새 방울, 고운 물방울 양, 고운 물방울 크기, 미끄러짐, 흐르는 빠르기]
-const INT = [['가랑비', 70, 1.4, 2.6, 10, 2.6, .8, .06, .6], ['보슬비', 100, 1.8, 3.6, 14, 1.9, .9, .4, .8], ['소나기', 150, 2.2, 4.3, 30, 1.5, 1, 1.4, 1.2]];
+const INT = [['가랑비', 70, 1.4, 2.6, 10, 2.6, .8, .06, .6], ['보슬비', 100, 1.8, 3.6, 14, 1.9, .9, .4, .8], ['소나기', 200, 2.2, 5, 85, 1.5, 1, 3.5, 3]]   // 244차: 소나기 = 새 방울 85/초 · 미끄러짐 2.5배 · 빠르기 2.5배 · 한도 카드 폭 6%;
 export const RAIN = ['자동', '가랑비', '보슬비', '소나기'];
 // 섞는 방식 20 = 유리창 상태 { fog 김(안쪽), wipe 닦은 자국 0 없음 · 1 손바닥 두 번 · 2 동그라미 · 3 손가락 줄, fg 김 모양 0 고르게 · 1 위쪽 · 2 아래쪽,
 //   bok 밝은 곳 빛망울, sl 미끄러짐 배수, ai 자동일 때 빗방울(0 가랑비 · 1 보슬비 · 2 소나기), mk 방울 자리 0 고르게 · 1 가장자리 · 2 아래 · 3 위, wd 바람(비스듬히), mi 고운 물방울 배수, sp 새 방울 배수 }
@@ -54,7 +54,7 @@ const lumOf = h => { const [r, g, b] = hex(h); return (.299 * r + .587 * g + .11
 // 유리창 상태 + 빗방울 세기 → 시뮬레이션 값
 function simP(mi, ri) {
   const o = MX[mi][1], ii = ri > 0 ? ri - 1 : (o.ai ?? 1), I = INT[ii];
-  return { n: I[1], r0: I[2], r1: I[3], sp: I[4] * (o.sp ?? 1), mist: I[5] * (o.mi ?? 1), ms: I[6], sl: I[7] * (o.sl ?? 1), v: I[8],
+  return { ii, n: I[1], r0: I[2], r1: I[3], sp: I[4] * (o.sp ?? 1), mist: I[5] * (o.mi ?? 1), ms: I[6], sl: I[7] * (o.sl ?? 1), v: I[8],
     fog: o.fog || 0, wipe: o.wipe || 0, fg: o.fg || 0, bok: o.bok || 0, mk: o.mk || 0, wd: o.wd || 0 };
 }
 
@@ -94,7 +94,7 @@ class Sim {
   }
   dot() { const r = this.r, s = (.6 + r() * r() * 1.8) * this.p.ms * this.k, [x, y] = this.pos(); this.ms.drawImage(this.sp(s), x - s, y - s, s * 2, s * 2.1); }
   spawn(init) {
-    const r = this.r, p = this.p, k = this.k, rad = (p.r0 + r() * r() * (p.r1 - p.r0)) * k, [x, y] = this.pos();
+    const r = this.r, p = this.p, k = this.k, rad = (p.r0 + (p.ii === 2 ? r() : r() * r()) * (p.r1 - p.r0)) * k, [x, y] = this.pos();
     this.drops.push({ g: 1, x, y: init ? y : Math.min(y, this.mh * .9), r: rad, vy: 0, slip: r() < p.sl * .3 ? 1 : 0, wob: r() * 6, ly: 0 });
   }
   fogInit() {
@@ -111,20 +111,27 @@ class Sim {
   }
   step(dt) {
     const p = this.p, r = this.r, k = this.k, D = this.drops; this.t += dt;
-    if (r() < p.sp * dt && D.length < p.n * 2) {   // 새 방울이 톡: 작게 맺혔다 커지고, 둘레에 아주 작은 물방울이 튀어요
+    for (let sn = Math.floor(p.sp * dt + r()); sn > 0 && D.length < p.n * 2; sn--) {   // 새 방울이 톡: 작게 맺혔다 커지고, 둘레에 아주 작은 물방울이 튀어요 (244차: 한 번에 여러 개)
       this.spawn(false); const d = D[D.length - 1]; d.g = 0;
-      for (let i = 0, n = 2 + r() * 4 | 0; i < n; i++) { const a = r() * 6.28, ds = d.r * (1.4 + r() * 1.6), s = d.r * (.12 + r() * .12); this.ms.drawImage(this.sp(s), d.x + Math.cos(a) * ds - s, d.y + Math.sin(a) * ds - s, s * 2, s * 2.1); }
+      for (let i = 0, n = (p.ii === 2 ? 5 + r() * 6 : 2 + r() * 4) | 0; i < n; i++) { const a = r() * 6.28, ds = d.r * (1.4 + r() * 1.6), s = d.r * (.12 + r() * .12); this.ms.drawImage(this.sp(s), d.x + Math.cos(a) * ds - s, d.y + Math.sin(a) * ds - s, s * 2, s * 2.1); }
     }
     for (const d of D) if (d.g < 1) d.g = Math.min(1, d.g + dt / .12);
+    if (p.ii === 2) {   // 소나기: 가끔 바람이 불듯 흐르는 방울이 옆으로 쏠렸다 돌아와요
+      if (!this.gt) this.gt = this.t + 3 + r() * 5;
+      if (this.t > this.gt) { this.gs = this.t; this.gd = r() < .5 ? -1 : 1; this.gt = this.t + 4 + r() * 6; }
+    }
+    const gu = this.gs != null && this.t - this.gs < 1.2 ? Math.sin((this.t - this.gs) / 1.2 * Math.PI) * this.gd : 0;
     for (let i = 0; i < 3 * p.mist; i++) if (r() < .5 * dt * 30) this.dot();   // 고운 물방울이 다시 맺혀요
     for (const d of D) {
       if (!d.slip && d.r > p.r0 * k * 1.3 && r() < p.sl * dt * .25 * (d.r / k / 3)) d.slip = 1;
       if (!d.slip) continue;
       const tv = p.v * k * (5 + d.r / k * 5); d.vy += (tv - d.vy) * Math.min(1, dt * 2); if (r() < dt * .5) d.vy *= .3;
-      d.y += d.vy * dt; d.x += Math.sin(this.t * .9 + d.wob) * .05 * k + p.wd * d.vy * dt * .35;
+      d.y += d.vy * dt; d.x += Math.sin(this.t * .9 + d.wob) * .05 * k + (p.wd + gu * .5) * d.vy * dt * .35;
       this.ms.globalCompositeOperation = 'destination-out'; this.ms.fillRect(d.x - d.r * .55, d.y - d.r * 1.2, d.r * 1.1, d.r * .9); this.ms.globalCompositeOperation = 'source-over';   // 지나간 길은 고운 물방울이 쓸려요
+      if (p.ii === 2) { const w = d.r * .32, h = d.vy * dt + d.r * .9; this.ms.drawImage(this.sp(w), d.x - w, d.y - d.r * 1.3 - h, w * 2, h); }   // 소나기: 흘러간 자리에 물줄기가 남아요
       if (d.y - d.ly > d.r * 1.6) { d.ly = d.y; if (r() < .75) { const s = d.r * (.18 + r() * .14); this.ms.drawImage(this.sp(s), d.x - s + (r() - .5) * d.r * .3, d.y - d.r * 1.5 - s, s * 2, s * 2.2); d.r *= .985; } }
     }
+    if (p.ii === 2) { this.ms.globalCompositeOperation = 'destination-out'; this.ms.fillStyle = `rgba(0,0,0,${Math.min(1, .6 * dt)})`; this.ms.fillRect(0, 0, this.mw, this.mh); this.ms.globalCompositeOperation = 'source-over'; }   // 소나기: 물줄기는 천천히 마르고 새 물방울로 바뀌어요
     if (p.fog) { this.fx.fillStyle = `rgba(255,255,255,${.012 * dt})`; this.fx.fillRect(0, 0, this.fog.width, this.fog.height); }   // 닦은 자리도 아주 천천히 다시 흐려져요
     const cap = p.r1 * k * 1.12;   // 합쳐도 이 크기까지만 (카드 폭 5% 안) — 넘치면 흘러내려요
     for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) {
@@ -225,9 +232,9 @@ function blankSrc(W, H, seed) {
   return c;
 }
 // 흐린 사진 (작게 줄여서 한 번만)
-function blurOf(src, w, c = document.createElement('canvas')) {
+function blurOf(src, w, c = document.createElement('canvas'), fk = 1) {
   const h = Math.max(2, Math.round(w * src.height / src.width)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  const x = c.getContext('2d'); x.filter = `blur(${Math.max(1.5, w / 60)}px)`; const m = w / 20; x.drawImage(src, -m, -m * h / w, w + m * 2, h + m * 2 * h / w); return c;
+  const x = c.getContext('2d'); x.filter = `blur(${Math.max(2, w / 30 * fk)}px)`; const m = w / 12; x.drawImage(src, -m, -m * h / w, w + m * 2, h + m * 2 * h / w); return c;   // 244차: 흐림 2배 (카드 폭 약 3.5%), 김 서린 창 계열은 더
 }
 // 방울 속 사진: 조금 작게 (방울 안에서 줄어 보여서 결이 깨지지 않게)
 function sharpOf(src, w, c = document.createElement('canvas')) { const h = Math.round(w * src.height / src.width); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.filter = 'blur(.7px)'; x.drawImage(src, 0, 0, w, h); return c; }
@@ -266,7 +273,7 @@ addResolver(id => {
     const W = src.width, H = src.height, mh = Math.round(MW * H / W), key = id + '|' + W + 'x' + H, now = performance.now();
     let s = VSIM.get(key); if (!s) { s = { sim: new Sim(MW, mh, simP(q[1], q[2]), 7), t: now, cs: document.createElement('canvas'), cb: document.createElement('canvas') }; VSIM.set(key, s); if (VSIM.size > 6) VSIM.delete(VSIM.keys().next().value); }
     s.sim.step(Math.min(.1, (now - s.t) / 1000) * VSP); s.t = now;
-    up(R.g, 0, R.vs, sharpOf(src, Math.min(480, W), s.cs)); up(R.g, 1, R.vb, blurOf(src, 160, s.cb));
+    up(R.g, 0, R.vs, sharpOf(src, Math.min(480, W), s.cs)); up(R.g, 1, R.vb, blurOf(src, 160, s.cb, s.sim.p.fog ? 1.35 : 1));
     return draw(W, H, q[0], s.sim, R.vs, R.vb, now / 1000) || src;
   } });
   return VF.get(id);
@@ -288,7 +295,8 @@ function rainwin(c) {
   if (!c.bg?.vd) watch(el);
   return el;
 }
-const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.seed, s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z]); };
+const fkOf = c => simP(parse(c)[1], 0).fog ? 1.35 : 1;
+const keyOf = (el, cv) => { const c = el._c, s = photoSrc(c); return JSON.stringify([cv.width, cv.height, c.seed, fkOf(c), s, s && load(s).ok, c.bg?.x, c.bg?.y, c.bg?.z]); };
 // 사진 텍스처 두 장(방울 속 · 흐린 바깥)은 바뀔 때만 다시 올려요
 function texOf(el) {
   const R = gl(); if (!R) return null;
@@ -298,7 +306,7 @@ function texOf(el) {
   const src = o?.ok && o.img.naturalWidth ? fitPhoto(o, Math.min(W, 720), Math.min(H, Math.round(720 * H / W)), c.bg) : blankSrc(360, Math.round(360 * H / W), c.seed);
   if (el._ts && el._txg === GEN) { g.deleteTexture(el._ts); g.deleteTexture(el._tb); }
   el._ts = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, sharpOf(src, Math.min(480, src.width)));
-  el._tb = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, blurOf(src, 180));
+  el._tb = newTex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, blurOf(src, 180, undefined, fkOf(c)));
   el._txg = GEN; el._lk = k; return [el._ts, el._tb];
 }
 // 빗방울 (카드 · 섞는 방식 · 빗방울 칸 · 비율이 바뀌면 새로)
@@ -361,7 +369,7 @@ async function thumb(c, q, kk) {
   const src = o.ok ? fitPhoto(o, 192, 192, c?.bg) : blankSrc(192, 192, c?.seed);
   const sk = q[1] + '|' + q[2]; let sim = TSIM.get(sk); if (!sim) { sim = new Sim(150, 150, simP(q[1], q[2]), 7); TSIM.set(sk, sim); }
   if (!R.th) R.th = [newTex(R.g), newTex(R.g)];
-  up(R.g, 0, R.th[0], sharpOf(src, 192)); up(R.g, 1, R.th[1], blurOf(src, 64));
+  up(R.g, 0, R.th[0], sharpOf(src, 192)); up(R.g, 1, R.th[1], blurOf(src, 64, undefined, simP(q[1], 0).fog ? 1.35 : 1));
   const out = draw(192, 192, q[0], sim, R.th[0], R.th[1], 1.2); if (!out) return '';
   const u = out.toDataURL('image/jpeg', .8); TH.set(kk, u); return u;
 }
