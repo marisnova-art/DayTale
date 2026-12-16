@@ -2718,7 +2718,7 @@ html.lite #app .tmv .tday .tdx p { color: rgba(255,255,255,.85); }
 .tsec2 .gt { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-s); color: rgba(255,255,255,.7); white-space: nowrap; padding-bottom: 1px; }
 .tsec2 .gt .ic { width: 20px; height: 20px; }
 html.lite #app .tsec2 small, html.lite #app .tsec2 .gt { color: rgba(20,20,22,.55); }
-.tt .nm { padding-left: var(--nmi, 14px); }
+.tt .nm { padding: 0 var(--nmi, 14px); }   /* 236차 (앤드류): 오른쪽 하트도 이름과 같은 안쪽 여백 */
 /* 199차: 슬라이드 판 — 넘길 때 흰 틈 없이 (판 바탕 어둡게, 장마다 둥근 모서리 없음) */
 .tmv .ths, html.lite #app .tmv .ths.gls { background: #2a2a30; }
 .tmv .tday { border-radius: 0; }
