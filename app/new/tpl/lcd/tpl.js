@@ -54,7 +54,16 @@ export function lookOf(seed) {
   return { bul: .6 + r() * .7, ic: Math.floor(r() * 3), top: r() < .35 };
 }
 const FN = '"DT Galmuri"', WT = 700;
-const fontOk = () => { try { return document.fonts.check(`${WT} 40px ${FN}`, '가A'); } catch { return true; } };
+// 250차: 아이폰 사파리는 글꼴이 아직 안 내려와도 check()가 true라서 믿지 않아요. 실제 글자로 load()가 끝날 때마다 FGEN을 올려 캐시를 새로 만들어요
+let FGEN = 0; const FDONE = new Set();
+const UI_CH = '받은 문자 1/1 답장 확인 닫기 0123456789:';
+function fontsFor(text, el) {
+  const k = text + UI_CH; if (FDONE.has(k)) return;
+  Promise.all([document.fonts.load(`${WT} 40px ${FN}`, k), document.fonts.load(`400 40px ${FN}`, k)]).then(() => {
+    if (FDONE.has(k)) return; FDONE.add(k); if (FDONE.size > 80) FDONE.delete(FDONE.values().next().value);
+    FGEN++; LAY.clear(); LCACHE.clear(); if (el.isConnected) paint(el);
+  }).catch(() => {});
+}
 // 글 → 줄바꿈 살린 맨 글
 const textOf = h => { const t = document.createElement('div'); t.innerHTML = (h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li|h2|h3)>/gi, '\n'); return t.textContent.replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
 
@@ -115,7 +124,7 @@ function txt(x, P, u, s, X, Y, al = 'left') {
 // 바뀌지 않는 두 겹 (바탕 · UI / 주사선 · 비네트 · 유리) — 한 번만 그려 둬요
 const LAY = new Map();
 function layers(W, H, P, L) {
-  const key = [W, H, P.lcd, P.lcd2, P.ink, P.kind, P.crt, L.bul.toFixed(3), L.ic, fontOk()].join('|'); if (LAY.has(key)) return LAY.get(key);
+  const key = [W, H, P.lcd, P.lcd2, P.ink, P.kind, P.crt, L.bul.toFixed(3), L.ic, FGEN].join('|'); if (LAY.has(key)) return LAY.get(key);
   const G = geo(W, H, L), { sw, sh, x0, y0, x1, y1, u, bx, by, rr } = G;
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const A = mk(), x = A.getContext('2d');
@@ -160,7 +169,12 @@ function layers(W, H, P, L) {
 const LCACHE = new Map();
 const SZ = { xs: .72, s: .86, m: 1, l: 1.14, xl: 1.28 };
 function lines(x, text, G, size, lhk, top) {
-  const key = [text, G.sw | 0, G.sh | 0, size, lhk, top, fontOk()].join('|'); if (LCACHE.has(key)) return LCACHE.get(key);
+  const key = [text, G.sw | 0, G.sh | 0, size, lhk, top, FGEN].join('|');
+  if (LCACHE.has(key)) {   // 안전장치: 지금 글꼴로 다시 재서 줄 폭이 달라졌으면 (글꼴이 늦게 바뀜) 새로 나눠요
+    const o = LCACHE.get(key); x.font = `${WT} ${o.fs}px ${FN}`; const mw = G.sw - G.u * 24;
+    if (o.L.every((s, i) => { const w = x.measureText(s).width; return w <= mw + 1 && Math.abs(w - o.w[i]) <= 1; })) return o;
+    LCACHE.delete(key);
+  }
   const { u, sw, sh } = G, maxW = sw - u * 24, maxH = sh - u * 66; let fs = u * 13 * (SZ[size] || 1), L, lh;
   for (; fs > u * 4.5; fs *= .95) { x.font = `${WT} ${fs}px ${FN}`; L = wrap(x, text, maxW); lh = fs * 1.32 * lhk; if (L.length * lh <= maxH) break; }
   x.font = `${WT} ${fs}px ${FN}`;
@@ -246,12 +260,12 @@ function fit(el, c) {
   const W = el.clientWidth; if (!W) return;
   el.style.height = W * (+el.dataset.ar || 1.25) + 'px';
   if (c) el._c = c;
-  if (!fontOk()) Promise.all([document.fonts.load(`${WT} 40px ${FN}`, '가나다A1'), document.fonts.load(`400 40px ${FN}`, '가A')]).then(() => { LAY.clear(); LCACHE.clear(); paint(el); }).catch(() => {});
+  fontsFor(textOf(el.querySelector('.rb.body')?.innerHTML || '') || textOf(SAMPLE.html), el);
   el._t0 = 0; paint(el); watch(el);
 }
 function place(root) {
   const el = root.closest('.cd.clcd'); if (!el || !el._c) return false;
-  if (el.clientWidth) { el.querySelector('.lcw')?.classList.remove('smp'); paint(el); }
+  if (el.clientWidth) { el.querySelector('.lcw')?.classList.remove('smp'); paint(el); fontsFor(textOf(el.querySelector('.rb.body')?.innerHTML || ''), el); }
   return false;
 }
 export const _bench = (el, n = 30) => { const a = performance.now(); for (let i = 0; i < n; i++) paint(el, (i % 10) / 10); return (performance.now() - a) / n; };
