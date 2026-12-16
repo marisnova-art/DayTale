@@ -1,7 +1,7 @@
 // 161차 (12-03 앤드류): AI 꾸미기. AI가 그림을 새로 그리지 않고, 템플릿마다 정해 둔 조절값을 안전한 범위 안에서 골라요 (그리기는 코드).
 // 리퀴드 = 조절값 순서대로 숫자만 (bg.js apOf). 162차부터는 'k:v,k:v' (kv: true) → bg.js apKV · apP 가 그림 값(P)의 같은 이름 칸을 바꿔요. v = 속도 배수
 // params: [키, 이름, 최소, 최대, 설명, 정수?]  scenes: [이름, AI 귀띔(색 · 속도 · 밀도)] — 칩마다 결과가 확실히 달라 보이게
-import { MR_PAL, LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
+import { RAIL_PAL, MR_PAL, LIQUID_PAL, AURORA_PAL, CLOUD_PAL, FLOAT_PAL, FIELD_PAL, LENS_PAL, BLOB_PAL, SWIRL_PAL, NEON_PAL, PLASMA_PAL, SPEC_PAL, CITY_PAL, BMOD_PAL, CCOMP_PAL, CUBE_PAL, FOLD_PAL, ORB_PAL, ECLIPSE_PAL, TUNNEL_PAL, VALLEY_PAL, GBAND_PAL, PIXEL_PAL, RETRO_PAL, MESH_PAL, WINT_PAL, DOTW_PAL, SWARM_PAL, CRAIN_PAL, GLYPH_PAL, SLIT_PAL, FRACTAL_PAL, GSHAPE_PAL, SMEAR_PAL, PW_PAL, SF_PAL } from './bg.js';
 
 const nm = P => P.map(p => p[0]);
 const V = ['v', '움직임 속도', .4, 1.9, '느리면 고요하게, 빠르면 경쾌하게'];
@@ -352,6 +352,15 @@ export const AIART = {
     ],
   },
   // ── 231차: 포스터 · 프리미어 (사진은 그대로, 색감 · 글 자리 · 제목 색) ──
+  // ── 242차: 컬러 레일 (방향은 사용자가 고른 칸이 먼저) ──
+  rail: {
+    kv: true, pal: nm(RAIL_PAL),
+    params: [['th', '줄 굵기 (카드 폭 비율)', .005, .12, '작으면 실처럼 가늘게, 크면 굵은 띠'], ['dir', '방향 (0 가로 · 1 세로 · 2 교차)', 0, 2, '글과 어울리는 방향', 1], ['gap', '줄 사이 틈', 0, .6, '0이면 빈틈없이'], ['fill', '막대 빽빽함', .45, .9, '작으면 성기게, 크면 빽빽하게'], V],
+    scenes: [
+      ['네온', '밤 네온 또는 베이퍼, 가는 줄'], ['노을', '노을 또는 코랄, 굵은 줄'], ['바다', '바다 또는 아이스'], ['봄', '봄 또는 민트 크림, 교차'],
+      ['레트로', '레트로 또는 선셋 팝, 굵은 줄'], ['밤', '자정 또는 코발트, 느리게'], ['차분하게', '모노 또는 올리브, 성기게'], ['사랑', '체리 또는 로열'],
+    ],
+  },
   // ── 240차: 포스터 · 싱글 커버 (색감 + 제목 자리 + 제목 색) ──
   singlecover: {
     kv: true, poster: true, pal: ['원본', '앰버 필름', '블루 아워', '크림 페이드', '모노', '로즈', '틸 오렌지', '밤 네온', '골든 아워', '새벽 안개', '라벤더', '숲 그늘', '세피아', '코퍼', '실버', '피치', '딥 네이비', '올리브', '장미 먼지', '자정'],

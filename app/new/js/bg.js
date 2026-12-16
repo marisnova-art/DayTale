@@ -36,6 +36,7 @@ export const PAID = [
   { id: 'bands', code: 'bands', tone: '#a35cff', ink: '#fff', dim: ['center', '40,16,70', .55] },
   { id: 'slit', code: 'slit', tone: '#F07F3C', ink: '#fff', dim: ['all', '10,8,14', 0] },
   { id: 'seafield', code: 'seafield', tone: '#2a72d0', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 씨 필드 (230차)
+  { id: 'rail', code: 'rail', tone: '#ff4fa3', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 컬러 레일 (242차): 글자색 · 글로우는 바탕 밝기로 (formats.js)
   { id: 'mist', code: 'mist', tone: '#cc6470', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 미스트 리지 (234차)
   { id: 'pwave', code: 'pwave', tone: '#1B3CFF', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 파티클 웨이브 (226차)
   { id: 'smear', code: 'smear', tone: '#1E6E78', ink: '#fff', dim: ['center', '0,0,0', 0] },   // 웨이브 스미어 (182차)
@@ -2647,6 +2648,82 @@ function mistCpu(cv, P, C) {   // WebGL이 없을 때: 하늘 그라데이션 + 
     for (let k = 0; k <= 24; k++) x.lineTo(W * k / 24, y + Math.sin(k * .9 + i * 2.3) * H * P.amp * .3); x.lineTo(W, H); x.fill(); }
   x.globalAlpha = 1;
 }
+// ── 242차: 컬러 레일 (아트) — 한 카드 = 같은 굵기의 줄, 줄마다 둥근 색 막대가 아주 천천히 다른 박자로 흘러요 (앤드류 레퍼런스의 느낌만, 식은 새로)
+// 방향 = 가로 · 세로 · 교차(천처럼 위아래로 엮임), 줄 굵기는 셔플마다 아주 얇게 ~ 아주 굵게 (한 카드 안에서는 같아요). 글 뒤는 살짝 눌러요
+export const RAIL_PAL = [   // [이름, 바탕, 색 4]
+  ['밤 네온', '#0b0a14', ['#ff4fa3', '#36e0e0', '#ffd84a', '#7a5cff']], ['로열', '#140f28', ['#f2c14e', '#6b3fa0', '#a8436a', '#b89be0']],
+  ['바다', '#06121c', ['#2fa8d8', '#7fe0d6', '#1f5f9a', '#e8f4f4']], ['노을', '#1a0d10', ['#ff8a4a', '#ff5a6a', '#ffc86b', '#8a3a6a']],
+  ['민트 크림', '#f3efe6', ['#5cc2a8', '#f29e8e', '#2e4a5a', '#f2c86b']], ['먹과 금', '#0e0e0e', ['#d8b45a', '#f2efe6', '#6a6a6a', '#a8844a']],
+  ['봄', '#fbf4ee', ['#f4a7b9', '#9fd8b3', '#ffd27a', '#8fb7f0']], ['코발트', '#071033', ['#2f5cff', '#9fb6ff', '#ff6a3a', '#f2f2f2']],
+  ['숲', '#0a140e', ['#3f9a5a', '#a8d86a', '#e8e0b0', '#1f5a46']], ['라벤더', '#ece8f6', ['#8a6ad8', '#c9b6f2', '#f2a7c8', '#4a3a7a']],
+  ['레트로', '#f2e6cf', ['#d8572a', '#2a7f8a', '#f2b33a', '#3a2a24']], ['자정', '#05060c', ['#4a5a9a', '#9aa8d8', '#e8ecf6', '#2a3060']],
+  ['코랄', '#1c0e12', ['#ff7a6a', '#ffc2a8', '#f24a7a', '#ffe8d8']], ['사막', '#2a1a10', ['#e0a060', '#c8643a', '#f2dcb0', '#8a4a2a']],
+  ['아이스', '#eaf2f6', ['#5aa8d8', '#a8d8ec', '#2a4a6a', '#f2f6f8']], ['체리', '#0e0608', ['#e0203a', '#ff8aa0', '#ffffff', '#7a1020']],
+  ['올리브', '#16180c', ['#a8a850', '#e8e2b0', '#6a7a3a', '#d8b46a']], ['베이퍼', '#1a1030', ['#ff7ad8', '#7ad8ff', '#c8a8ff', '#ffe08a']],
+  ['모노', '#101012', ['#f2f2f2', '#a8a8a8', '#5a5a5a', '#d8d8d8']], ['선셋 팝', '#fff4e8', ['#ff6a3a', '#ffb02a', '#e8407a', '#3a2a5a']]];
+export const railPal = (seed, pal) => pal != null && pal !== '' && RAIL_PAL[+pal] ? +pal : ((seed >>> 0) || 1) % RAIL_PAL.length;
+export const railLight = (seed, pal) => { const [r, g, b] = hx3(RAIL_PAL[railPal(seed, pal)][1]); return .2126 * r + .7152 * g + .0722 * b > .5; };
+const rlR = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6d2b79f5 | 0, ((s ^ s >>> 7) >>> 0) / 4294967296));
+function railOf(seed) {
+  const r = rlR(((seed >>> 0) || 1) * 7919 + 13);
+  const th = Math.exp(Math.log(.005) + r() * (Math.log(.12) - Math.log(.005)));   // 줄 굵기 (카드 폭 비율): 로그로 고르게 → 굵은 것도 자주
+  const dir = Math.floor(r() * 3), gap = r() < .4 ? 0 : .15 + r() * .5, fill = .45 + r() * .45;
+  return { th, dir, gap, fill };
+}
+const RL_DIR = { h: 0, v: 1, w: 2 };
+function railLanes(W, H, P, pal, seed, isH) {   // 줄마다 막대 목록 (한 번만)
+  const t = Math.max(1, P.th * W), step = t * (1 + P.gap), len = isH ? W : H, n = Math.ceil((isH ? H : W) / step) + 1, L = [];
+  for (let i = 0; i < n; i++) {
+    const lr = rlR(seed * 131 + i * 977 + (isH ? 1 : 2)), bars = []; let p = 0; const tot = len * 2.2;
+    while (p < tot) { const bl = t * (1.5 + lr() * 10) + len * lr() * .25, gp = bl * (1 - P.fill) / P.fill * (.4 + lr() * 1.2); bars.push([p, bl, Math.floor(lr() * 4)]); p += bl + gp; }
+    const still = lr() < .45;   // 반쯤은 거의 멈춰 있어요
+    L.push({ pos: i * step, t, bars, tot, v: still ? len * .0015 * lr() : len * (.004 + lr() * .012) * (lr() < .5 ? 1 : -1), P: 18 + lr() * 30, ph: lr() * 6.283, base: lr() * tot, g: [] });
+  }
+  return L;
+}
+const rlMix = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * k)); return `rgb(${c})`; };
+function railDraw(x, W, H, L, isH, t, cols) {
+  const len = isH ? W : H, thin = L.length && L[0].t <= 7, PP = thin ? cols.map(() => new Path2D()) : null;   // 가는 줄: 색마다 한 번에 칠해요 (빠르게)
+  for (const l of L) {
+    const off = (((l.base + l.v * t + l.v * l.P / 6.283 * Math.sin(t * 6.283 / l.P + l.ph)) % l.tot) + l.tot) % l.tot;
+    for (const [p, bl, ci] of l.bars) for (const k of [-1, 0]) {
+      const a = ((p - off) % l.tot + l.tot) % l.tot + k * l.tot - len * .6; if (a > len || a + bl < 0) continue;
+      if (thin) { if (isH) PP[ci].roundRect(a, l.pos, bl, l.t, l.t / 2); else PP[ci].roundRect(l.pos, a, l.t, bl, l.t / 2); continue; }
+      const r = Math.min(l.t / 2, bl / 2); x.beginPath(); if (isH) x.roundRect(a, l.pos, bl, l.t, r); else x.roundRect(l.pos, a, l.t, bl, r);
+      if (l.t > 6) {   // 굵은 줄: 가운데가 살짝 밝은 그라데이션 (줄마다 한 번 만들어 둬요)
+        let g = l.g[ci]; if (!g) { g = isH ? x.createLinearGradient(0, l.pos, 0, l.pos + l.t) : x.createLinearGradient(l.pos, 0, l.pos + l.t, 0); g.addColorStop(0, cols[ci]); g.addColorStop(.5, rlMix(cols[ci], .22)); g.addColorStop(1, cols[ci]); l.g[ci] = g; }
+        x.fillStyle = g;
+      } else x.fillStyle = cols[ci];
+      x.fill();
+    }
+  }
+  if (thin) PP.forEach((q, i) => { x.fillStyle = cols[i]; x.fill(q); });
+}
+function drawRail(cv, seed, t) {
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), pi = railPal(seed, cv.dataset.pal), C = RAIL_PAL[pi], P = apP(railOf(seed), cv);
+  const dir = cv.dataset.dir in RL_DIR ? RL_DIR[cv.dataset.dir] : Math.max(0, Math.min(2, Math.round(P.dir)));
+  P.th = Math.max(.004, Math.min(.13, P.th));
+  const key = [W, H, seed, pi, dir, P.th, P.gap, P.fill].join();
+  if (cv._rlk !== key) {   // 줄 · 그라데이션 · 교차 구멍은 값이 바뀔 때만 새로
+    cv._rlk = key; const s = (seed >>> 0) || 1;
+    cv._rl = { h: dir !== 1 ? railLanes(W, H, P, C, s, true) : null, v: dir !== 0 ? railLanes(W, H, P, C, s + 5, false) : null, cut: null };
+    if (dir === 2) {   // 교차: 세로줄이 칸마다 번갈아 가로줄 아래로
+      const t0 = Math.max(1, P.th * W), step = t0 * (1 + P.gap), cut = new Path2D();
+      for (let i = 0; i * step < H + step; i++) for (let j = 0; j * step < W + step; j++) if (!((i + j) % 2)) cut.rect(j * step - 1, i * step - 1, t0 + 2, t0 + 2);
+      cv._rl.cut = cut;   // 세로줄이 위로 오는 칸
+    }
+    const lt = railLight(seed, cv.dataset.pal), g = x.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, W * .62);
+    g.addColorStop(0, lt ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.36)'); g.addColorStop(1, lt ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,0)'); cv._rl.veil = g;
+  }
+  const R = cv._rl;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = C[1]; x.fillRect(0, 0, W, H);
+  if (dir === 2) {   // 교차: 세로 → 가로 → 세로를 칸마다 한 번 더 (위로 오는 칸만 잘라서)
+    railDraw(x, W, H, R.v, false, t, C[2]); railDraw(x, W, H, R.h, true, t, C[2]);
+    if (R.h[0].t > W * .02) { x.save(); x.clip(R.cut); railDraw(x, W, H, R.v, false, t, C[2]); x.restore(); }   // 가는 줄(폭 2% 이하)은 엮임이 잘 안 보여서 한 번만 (가볍게)
+  } else if (dir === 1) railDraw(x, W, H, R.v, false, t, C[2]);
+  else railDraw(x, W, H, R.h, true, t, C[2]);
+  x.fillStyle = R.veil; x.fillRect(0, 0, W, H);   // 글 뒤 살짝 눌러요 (박스 없이)
+}
 function drawMist(cv, seed, t) {
   const W = cv.width, H = cv.height, P = apP(mistOf(seed), cv), C = MR_PAL[mistPal(seed, cv.dataset.pal)], R = mrGl();
   if (!R) return mistCpu(cv, P, C);
@@ -2899,6 +2976,7 @@ function drawCode0(cv, seed, shift = 0, t = 0, grainAmt = cv.dataset.gr === '0' 
   if (cv.dataset.code === 'glyph') return grAfter(cv, drawGlyph(cv, seed, t));
   if (cv.dataset.code === 'seafield') return grAfter(cv, drawSeafield(cv, seed, t));
   if (cv.dataset.code === 'mist') return grAfter(cv, drawMist(cv, seed, t));
+  if (cv.dataset.code === 'rail') return grAfter(cv, drawRail(cv, seed, t), !railLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'pwave') return grAfter(cv, drawPwave(cv, seed, t), 1);
   if (cv.dataset.code === 'smear') return grAfter(cv, drawSmear(cv, seed, t), !smearLight(seed, cv.dataset.pal));
   if (cv.dataset.code === 'gshape') return grAfter(cv, drawGshape(cv, seed, t));
