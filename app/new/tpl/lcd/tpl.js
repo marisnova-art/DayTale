@@ -70,12 +70,15 @@ const textOf = h => { const t = document.createElement('div'); t.innerHTML = (h 
 // 픽셀 아이콘 (1 = 칠함) — 새로 그렸어요
 const ICON = {
   sig: ['1.......', '1.....11', '1...1111', '1.111111', '11111111'],
+  bat: ['.111111111111', '11.11.11.11.1', '11.11.11.11.1', '11.11.11.11.1', '.111111111111'],
   ant: ['1.1.1', '.111.', '..1..', '..1..', '..1..'],
   env: ['1111111111', '11......11', '1.1....1.1', '1..1..1..1', '1...11...1', '1........1', '1111111111'],
   alm: ['...11...', '..1111..', '.111111.', '.111111.', '.111111.', '11111111', '...11...'],
   vib: ['1..111..1', '1.1...1.1', '..1...1..', '1.1...1.1', '1..111..1'],
 };
-const icon = (x, rows, X, Y, u) => { x.beginPath(); rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '1') x.rect(X + i * u, Y + j * u, u, u); })); x.fill(); };
+const icon = (x, rows, X, Y, u) => { X = Math.round(X); Y = Math.round(Y); u = Math.max(1, Math.round(u)); x.beginPath(); rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '1') x.rect(X + i * u, Y + j * u, u, u); })); x.fill(); };
+// 251차: 갈무리 = 1200 유닛에 100 유닛 격자 → 글자 크기는 12px 배수, 자리는 정수 px 이어야 점이 또렷해요
+const PXG = 12, snapF = f => Math.max(PXG, Math.round(f / PXG) * PXG), snapD = f => Math.max(PXG, Math.floor(f / PXG) * PXG), CAP = f => f * 10 / PXG;
 function bulgePath(x, x0, y0, x1, y1, bx, by, rr) {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; x.beginPath();
   x.moveTo(x0 + rr, y0 - by * .55); x.quadraticCurveTo(mx, y0 - by * 1.25, x1 - rr, y0 - by * .55);
@@ -108,18 +111,11 @@ function geo(W, H, L) {
   const sw = W * .86, vm = W * .12, sh = H - vm * 2, x0 = (W - sw) / 2, y0 = vm, u = sw / 150;
   return { sw, sh, x0, y0, x1: x0 + sw, y1: y0 + sh, u, bx: sw * .018 * L.bul, by: sw * .016 * L.bul, rr: sw * .06 };
 }
-// 글자 (잔상 그림자 + CRT 색 번짐)
+// 글자: 251차 (앤드류) 잔상 그림자 · CRT 색 번짐 빼고 또렷하게 (반전 화면만 아주 약한 빛 번짐). 자리는 정수 px
 function txt(x, P, u, s, X, Y, al = 'left') {
-  x.textAlign = al;
-  if (P.kind !== 'inv') { x.fillStyle = rgba(P.ink, .16); x.fillText(s, X + u * .7, Y + u * .7); }
-  if (P.crt > .25) {
-    x.globalCompositeOperation = P.kind === 'inv' ? 'lighter' : 'source-over';
-    x.fillStyle = `rgba(255,40,40,${P.crt * .22})`; x.fillText(s, X - u * .35 * P.crt, Y);
-    x.fillStyle = `rgba(40,120,255,${P.crt * .22})`; x.fillText(s, X + u * .35 * P.crt, Y);
-    x.globalCompositeOperation = 'source-over';
-  }
-  x.fillStyle = P.ink; if (P.kind === 'inv') { x.shadowColor = P.ink; x.shadowBlur = u * 2.2 * P.crt; }
-  x.fillText(s, X, Y); x.shadowBlur = 0;
+  x.textAlign = al; x.fillStyle = P.ink;
+  if (P.kind === 'inv') { x.shadowColor = rgba(P.ink, .5); x.shadowBlur = u * .6 * P.crt; }
+  x.fillText(s, Math.round(X), Math.round(Y)); x.shadowBlur = 0;
 }
 // 바뀌지 않는 두 겹 (바탕 · UI / 주사선 · 비네트 · 유리) — 한 번만 그려 둬요
 const LAY = new Map();
@@ -139,19 +135,19 @@ function layers(W, H, P, L) {
   for (let X = x0 - bx; X < x1 + bx; X += gs) x.fillRect(Math.round(X), y0 - by * 2, 1, sh + by * 4);
   for (let Y = y0 - by * 2; Y < y1 + by * 2; Y += gs) x.fillRect(x0 - bx * 2, Math.round(Y), sw + bx * 4, 1);
   // 위 상태 줄 (시각은 매번)
-  x.fillStyle = P.ink; const iy = y0 + u * 6;
-  icon(x, ICON.ant, x0 + u * 9, iy, u * 1.1); icon(x, ICON.sig, x0 + u * 15, iy + u * .5, u * 1.1);
-  if (L.ic === 2) icon(x, ICON.vib, x0 + u * 26, iy + u * .8, u * 1.1); if (L.ic === 1) icon(x, ICON.alm, x0 + u * 26, iy, u * 1.1);
-  const bX = x1 - u * 21;
-  x.fillRect(bX, iy, u * 12, u * .9); x.fillRect(bX, iy + u * 6.6, u * 12, u * .9); x.fillRect(bX, iy, u * .9, u * 7.5); x.fillRect(bX + u * 11.1, iy, u * .9, u * 7.5); x.fillRect(bX - u * 1.2, iy + u * 2, u * 1.2, u * 3.5);
-  for (let i = 0; i < 3; i++) x.fillRect(bX + u * (3.2 + i * 2.6), iy + u * 1.9, u * 1.9, u * 3.7);
+  // 251차: 안테나 · 막대 · 알람 · 진동 = 배터리와 같은 높이 (5칸 × 정수 px)
+  x.fillStyle = P.ink; const iy = Math.round(y0 + u * 6), pp = Math.max(1, Math.round(u * 1.5)), ax = Math.round(x0 + u * 9);
+  icon(x, ICON.ant, ax, iy, pp); icon(x, ICON.sig, ax + 7 * pp, iy, pp);
+  if (L.ic === 2) icon(x, ICON.vib, ax + 17 * pp, iy, pp); if (L.ic === 1) icon(x, ICON.alm, ax + 17 * pp, iy - pp, pp);
+  icon(x, ICON.bat, Math.round(x1 - u * 9) - 13 * pp, iy, pp);
   // 받은 문자 띠 (반전)
-  const hy = iy + u * 12, hb = u * 11; x.fillStyle = P.ink; x.fillRect(x0 + u * 6, hy, sw - u * 12, hb);
-  x.fillStyle = P.lcd; icon(x, ICON.env, x0 + u * 10, hy + u * 2, u); x.font = `${WT} ${u * 6.6}px ${FN}`; x.textBaseline = 'middle';
-  x.textAlign = 'left'; x.fillText('받은 문자', x0 + u * 23, hy + hb / 2 + u * .3); x.textAlign = 'right'; x.fillText('1/1', x1 - u * 10, hy + hb / 2 + u * .3);
+  const hy = Math.round(iy + u * 12), hb = Math.round(u * 11), bl = Math.round(x0 + u * 6); x.fillStyle = P.ink; x.fillRect(bl, hy, Math.round(x1 - u * 6) - bl, hb);
+  const fb = snapF(u * 6.6), eu = Math.max(1, Math.round(u)), bb = hy + Math.round((hb + CAP(fb)) / 2);
+  x.fillStyle = P.lcd; icon(x, ICON.env, x0 + u * 10, hy + Math.round((hb - 7 * eu) / 2), eu); x.font = `${WT} ${fb}px ${FN}`; x.textBaseline = 'alphabetic';
+  x.textAlign = 'left'; x.fillText('받은 문자', Math.round(x0 + u * 23), bb); x.textAlign = 'right'; x.fillText('1/1', Math.round(x1 - u * 10), bb);
   // 아래 점선 + 답장 · 확인 · 닫기
-  const ky = y1 - u * 6; x.fillStyle = P.ink; for (let X = x0 + u * 6; X < x1 - u * 6; X += u * 3) x.fillRect(X, ky - u * 12, u * 1.5, u * .8);
-  x.font = `${WT} ${u * 7}px ${FN}`; x.textBaseline = 'alphabetic';
+  const ky = Math.round(y1 - u * 6), dp = Math.max(1, Math.round(u * .8)); x.fillStyle = P.ink; for (let X = Math.round(x0 + u * 6); X < x1 - u * 6; X += dp * 4) x.fillRect(X, Math.round(ky - u * 12), dp * 2, dp);
+  x.font = `${WT} ${snapF(u * 7)}px ${FN}`; x.textBaseline = 'alphabetic';
   txt(x, P, u, '답장', x0 + u * 9, ky); txt(x, P, u, '확인', W / 2, ky, 'center'); txt(x, P, u, '닫기', x1 - u * 9, ky, 'right');
   x.restore();
   // 위 겹: 주사선 · 비네트 · 유리 반사 (화면 안쪽만)
@@ -175,8 +171,8 @@ function lines(x, text, G, size, lhk, top) {
     if (o.L.every((s, i) => { const w = x.measureText(s).width; return w <= mw + 1 && Math.abs(w - o.w[i]) <= 1; })) return o;
     LCACHE.delete(key);
   }
-  const { u, sw, sh } = G, maxW = sw - u * 24, maxH = sh - u * 66; let fs = u * 13 * (SZ[size] || 1), L, lh;
-  for (; fs > u * 4.5; fs *= .95) { x.font = `${WT} ${fs}px ${FN}`; L = wrap(x, text, maxW); lh = fs * 1.32 * lhk; if (L.length * lh <= maxH) break; }
+  const { u, sw, sh } = G, maxW = sw - u * 24, maxH = sh - u * 66; let fs = snapD(u * 13 * (SZ[size] || 1)), L, lh;
+  for (; ; fs -= PXG) { x.font = `${WT} ${fs}px ${FN}`; L = wrap(x, text, maxW); lh = Math.round(fs * 1.32 * lhk); if (L.length * lh <= maxH || fs <= PXG) break; }
   x.font = `${WT} ${fs}px ${FN}`;
   const r = { L, fs, lh, w: L.map(s => x.measureText(s).width) };
   if (LCACHE.size > 40) LCACHE.delete(LCACHE.keys().next().value);
@@ -193,15 +189,15 @@ function paint(el, t = null, blink = true) {
   const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(Y.A, 0, 0);
   x.save(); bulgePath(x, x0, y0, x1, y1, G.bx, G.by, G.rr); x.clip();
   // 지금 시각 (콜론 깜빡)
-  const d = new Date(), hh = two(d.getHours()), mm = two(d.getMinutes()), iy = y0 + u * 6;
-  x.font = `${WT} ${u * 7.5}px ${FN}`; x.textBaseline = 'top';
-  const tw = x.measureText('00:00').width, tx = W / 2 - tw / 2;
-  txt(x, P, u, hh, tx, iy - u * .4); if (blink) txt(x, P, u, ':', tx + x.measureText(hh).width, iy - u * .4); txt(x, P, u, mm, tx + x.measureText(hh + ':').width, iy - u * .4);
+  const d = new Date(), hh = two(d.getHours()), mm = two(d.getMinutes()), iy = Math.round(y0 + u * 6), pp = Math.max(1, Math.round(u * 1.5));
+  x.font = `${WT} ${snapF(u * 7.5)}px ${FN}`; x.textBaseline = 'alphabetic';
+  const tw = x.measureText('00:00').width, tx = Math.round(W / 2 - tw / 2), ty = iy + 5 * pp;   // 아이콘 아래 선에 맞춰요
+  txt(x, P, u, hh, tx, ty); if (blink) txt(x, P, u, ':', tx + x.measureText(hh).width, ty); txt(x, P, u, mm, tx + x.measureText(hh + ':').width, ty);
   // 본문
   const B = lines(x, text, G, c.size || 'm', LH[c.lh] || 1, L.top), { fs, lh } = B;
-  x.font = `${WT} ${fs}px ${FN}`; x.textBaseline = 'top';
-  const hy = iy + u * 12, hb = u * 11, ky = y1 - u * 6;
-  const top = L.top ? hy + hb + u * 8 : (hy + hb + ky - u * 12) / 2 - B.L.length * lh / 2, X = x0 + u * 12;
+  x.font = `${WT} ${fs}px ${FN}`; x.textBaseline = 'alphabetic';
+  const hy = Math.round(iy + u * 12), hb = Math.round(u * 11), ky = Math.round(y1 - u * 6), cap = CAP(fs);
+  const top = Math.round(L.top ? hy + hb + u * 8 : (hy + hb + ky - u * 12) / 2 - B.L.length * lh / 2) + cap, X = Math.round(x0 + u * 12);   // top = 첫 줄 바닥선
   const total = B.L.reduce((a, s) => a + [...s].length + 1, 0), show = t == null ? 1e9 : Math.round(total * t);
   let n = 0, cur = null;
   B.L.forEach((ln, i) => {
@@ -210,7 +206,7 @@ function paint(el, t = null, blink = true) {
     if (!cur && vis.length < ch.length) cur = [X + x.measureText(vis).width, Yl];
     else if (!cur && i === B.L.length - 1) cur = [X + B.w[i] + fs * .15, Yl];
   });
-  if (cur && blink) { x.fillStyle = P.ink; x.fillRect(cur[0], cur[1] + fs * .05, Math.max(1, fs * .12), fs * .95); }
+  if (cur && blink) { const k = fs / PXG; x.fillStyle = P.ink; x.fillRect(Math.round(cur[0]), cur[1] - cap, k, cap + k); }
   x.restore();
   x.drawImage(Y.B, 0, 0);
   el._mk = hh + mm; el._n = total; el._ms = performance.now() - t0;
