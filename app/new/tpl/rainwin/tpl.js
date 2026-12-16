@@ -21,7 +21,7 @@ export const PAL = [['원본', '#000000', '#ffffff', 0, 1, 1], ['새벽 블루',
   ['차가운 회색', '#181c22', '#e4ecf2', .6, 1.04, .45], ['세피아', '#2b1a0e', '#f3d9a8', .8, 1.02, .5], ['밤바다', '#06142e', '#8fb8ff', .55, 1.08, .9], ['복숭아 빛', '#3a1f1a', '#ffd8c2', .42, .98, .95], ['민트 안개', '#0c2a26', '#d6fff2', .45, .98, .8],
   ['와인 밤', '#2e0a18', '#ffc2cf', .5, 1.06, .95], ['바랜 필름', '#2a2a36', '#f2ead8', .4, .92, .6], ['겨울 아침', '#1a2838', '#f4fbff', .5, .96, .6], ['골드 저녁', '#2a1800', '#ffe08a', .5, 1.04, 1], ['코발트 밤', '#0a1240', '#9fb4ff', .55, 1.1, 1]];
 // 빗방울 세기 (빗방울 칸) [이름, 큰 방울 수, 최소 · 최대 반지름(지도 폭 180 기준), 초당 새 방울, 고운 물방울 양, 고운 물방울 크기, 미끄러짐, 흐르는 빠르기]
-const INT = [['가랑비', 70, 1.4, 2.6, 10, 2.6, .8, .06, .6], ['보슬비', 100, 1.8, 3.6, 14, 1.9, .9, .4, .8], ['소나기', 170, 2, 4, 70, 1.9, .9, 3, 2.4]]   // 245차: 소나기 = 보슬비 방울을 조금 굵게(한도 카드 폭 5%), 새 방울 70/초 · 미끄러짐 7배 · 빠르기 3배 (물줄기 막 없이);
+const INT = [['가랑비', 70, 1.4, 2.6, 10, 2.6, .8, .06, .6], ['보슬비', 100, 1.8, 3.6, 14, 1.9, .9, .4, .8], ['소나기', 150, 2, 4, 40, 1.9, .9, 1.6, 1.6]]   // 246차: 소나기 = 보슬비 방울을 조금 굵게(한도 카드 폭 5%), 새 방울 40/초 · 미끄러짐 4배 · 빠르기 2배;
 export const RAIN = ['자동', '가랑비', '보슬비', '소나기'];
 // 섞는 방식 20 = 유리창 상태 { fog 김(안쪽), wipe 닦은 자국 0 없음 · 1 손바닥 두 번 · 2 동그라미 · 3 손가락 줄, fg 김 모양 0 고르게 · 1 위쪽 · 2 아래쪽,
 //   bok 밝은 곳 빛망울, sl 미끄러짐 배수, ai 자동일 때 빗방울(0 가랑비 · 1 보슬비 · 2 소나기), mk 방울 자리 0 고르게 · 1 가장자리 · 2 아래 · 3 위, wd 바람(비스듬히), mi 고운 물방울 배수, sp 새 방울 배수 }
@@ -70,6 +70,19 @@ for (let b = 0; b < 16; b++) {
   x.putImageData(d, 0, 0); SPR.push(c);
 }
 
+// 246차: 아이폰 사파리는 캔버스 흐림 필터(ctx.filter)를 무시해요 → 직접 흐려요 (박스 블러 3번 = 가우스와 거의 같아요, 작은 캔버스에서 한 번만)
+function blurCv(c, sig) {
+  const r = Math.max(1, Math.round(sig * .95)), W = c.width, H = c.height, x = c.getContext('2d', { willReadFrequently: true }), im = x.getImageData(0, 0, W, H), a = im.data, t = new Float32Array(a.length);
+  const pass = (src, dst, len, n, st, ln) => {   // n줄 × len칸, 칸 간격 st, 줄 간격 ln
+    for (let l = 0; l < n; l++) for (let ch = 0; ch < 4; ch++) {
+      const o = l * ln + ch; let s = 0;
+      for (let i = -r; i <= r; i++) s += src[o + Math.min(len - 1, Math.max(0, i)) * st];
+      for (let i = 0; i < len; i++) { dst[o + i * st] = s / (2 * r + 1); s += src[o + Math.min(len - 1, i + r + 1) * st] - src[o + Math.max(0, i - r) * st]; }
+    }
+  };
+  for (let k = 0; k < 3; k++) { pass(a, t, W, H, 4, W * 4); pass(t, a, H, W, W * 4, 4); }
+  x.putImageData(im, 0, 0); return c;
+}
 // ── 빗방울 시뮬레이션 (카드마다 하나, 물 지도 폭 MW) ─────────────
 const MW = 240;
 class Sim {
@@ -103,11 +116,11 @@ class Sim {
     x.fillRect(0, 0, W, H);
     if (!p.wipe) return;
     x.save(); x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.strokeStyle = '#000'; x.fillStyle = '#000';
-    if (p.wipe === 1) { x.filter = 'blur(2.6px)'; const y0 = .38 + r() * .12; x.lineWidth = H * .13; x.beginPath(); x.moveTo(W * .14, H * (y0 + .06)); x.bezierCurveTo(W * .4, H * (y0 - .02), W * .62, H * (y0 + .08), W * .86, H * (y0 - .02)); x.stroke();
+    if (p.wipe === 1) { const y0 = .38 + r() * .12; x.lineWidth = H * .13; x.beginPath(); x.moveTo(W * .14, H * (y0 + .06)); x.bezierCurveTo(W * .4, H * (y0 - .02), W * .62, H * (y0 + .08), W * .86, H * (y0 - .02)); x.stroke();
       x.lineWidth = H * .09; x.beginPath(); x.moveTo(W * .2, H * (y0 + .19)); x.bezierCurveTo(W * .45, H * (y0 + .15), W * .6, H * (y0 + .22), W * .8, H * (y0 + .15)); x.stroke(); }
-    else if (p.wipe === 2) { x.filter = 'blur(3px)'; x.beginPath(); x.ellipse(W * (.42 + r() * .16), H * (.4 + r() * .14), W * .27, W * .27, 0, 0, 7); x.fill(); }
-    else { x.filter = 'blur(.6px)'; x.lineWidth = W * .022; for (let i = 0; i < 4; i++) { const x0 = W * (.18 + i * .19 + (r() - .5) * .06), y0 = H * (.2 + r() * .15); x.beginPath(); x.moveTo(x0, y0); x.bezierCurveTo(x0 + W * (r() - .5) * .1, y0 + H * .15, x0 + W * (r() - .5) * .1, y0 + H * .3, x0 + W * (r() - .5) * .06, y0 + H * (.38 + r() * .15)); x.stroke(); } }
-    x.restore();
+    else if (p.wipe === 2) { x.beginPath(); x.ellipse(W * (.42 + r() * .16), H * (.4 + r() * .14), W * .27, W * .27, 0, 0, 7); x.fill(); }
+    else { x.lineWidth = W * .022; for (let i = 0; i < 4; i++) { const x0 = W * (.18 + i * .19 + (r() - .5) * .06), y0 = H * (.2 + r() * .15); x.beginPath(); x.moveTo(x0, y0); x.bezierCurveTo(x0 + W * (r() - .5) * .1, y0 + H * .15, x0 + W * (r() - .5) * .1, y0 + H * .3, x0 + W * (r() - .5) * .06, y0 + H * (.38 + r() * .15)); x.stroke(); } }
+    x.restore(); blurCv(this.fog, p.wipe === 3 ? 1 : 2.6);   // 닦은 자국 가장자리를 부드럽게
   }
   step(dt) {
     const p = this.p, r = this.r, k = this.k, D = this.drops; this.t += dt;
@@ -232,10 +245,10 @@ function blankSrc(W, H, seed) {
 // 흐린 사진 (작게 줄여서 한 번만)
 function blurOf(src, w, c = document.createElement('canvas'), fk = 1) {
   const h = Math.max(2, Math.round(w * src.height / src.width)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  const x = c.getContext('2d'); x.filter = `blur(${Math.max(2, w / 30 * fk)}px)`; const m = w / 12; x.drawImage(src, -m, -m * h / w, w + m * 2, h + m * 2 * h / w); return c;   // 244차: 흐림 2배 (카드 폭 약 3.5%), 김 서린 창 계열은 더
+  const x = c.getContext('2d'); const m = w / 12; x.drawImage(src, -m, -m * h / w, w + m * 2, h + m * 2 * h / w); return blurCv(c, Math.max(2, w / 30 * fk));   // 244차: 흐림 2배 (카드 폭 약 3.5%), 김 서린 창 계열은 더
 }
 // 방울 속 사진: 조금 작게 (방울 안에서 줄어 보여서 결이 깨지지 않게)
-function sharpOf(src, w, c = document.createElement('canvas')) { const h = Math.round(w * src.height / src.width); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.filter = 'blur(.7px)'; x.drawImage(src, 0, 0, w, h); return c; }
+function sharpOf(src, w, c = document.createElement('canvas')) { const h = Math.round(w * src.height / src.width); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c; }
 
 // ── 글 (컬러 글로우와 같은 글자 층) ──────────────────────────
 const plain = h => { const d = document.createElement('div'); d.innerHTML = (h || '').replace(/<span[^>]*class="stk"[^>]*data-st="([^"]+)"(?:[^>]*data-v="(l)")?[^>]*>.*?<\/span>/gi, (m, n, v) => `\u0001${n}${v ? '|l' : ''}\u0002`).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return d.textContent.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim(); };
@@ -271,7 +284,7 @@ addResolver(id => {
     const W = src.width, H = src.height, mh = Math.round(MW * H / W), key = id + '|' + W + 'x' + H, now = performance.now();
     let s = VSIM.get(key); if (!s) { s = { sim: new Sim(MW, mh, simP(q[1], q[2]), 7), t: now, cs: document.createElement('canvas'), cb: document.createElement('canvas') }; VSIM.set(key, s); if (VSIM.size > 6) VSIM.delete(VSIM.keys().next().value); }
     s.sim.step(Math.min(.1, (now - s.t) / 1000) * VSP); s.t = now;
-    up(R.g, 0, R.vs, sharpOf(src, Math.min(480, W), s.cs)); up(R.g, 1, R.vb, blurOf(src, 160, s.cb, s.sim.p.fog ? 1.35 : 1));
+    up(R.g, 0, R.vs, sharpOf(src, Math.min(480, W), s.cs)); up(R.g, 1, R.vb, blurOf(src, 100, s.cb, s.sim.p.fog ? 1.35 : 1));
     return draw(W, H, q[0], s.sim, R.vs, R.vb, now / 1000) || src;
   } });
   return VF.get(id);
