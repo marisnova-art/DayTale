@@ -2117,7 +2117,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '240', BUILD_TAG = '12-16 240차';
+const BUILD = '241', BUILD_TAG = '12-16 241차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;
@@ -3928,7 +3928,7 @@ function viewWrite({ fmt, id, like }) {
     const G = (cls, html) => `<div class="wzg ${cls}">${html}</div>`;
     const C = (v, l, on, o = {}) => `<button class="${o.cls || 'c'}${on ? ' on' : ''}" data-v="${esc(String(v))}"${o.st ? ` style="${o.st}"` : ''}${o.al ? ` aria-label="${esc(o.al)}"` : ''}>${l}</button>`;
     let h = '';
-    if (t === 'plo' && f.ploText) h = G('c3', (f.layouts || ['A', 'B', 'C']).map(k => C('L' + k, f.layoutName[k], f.layoutOf(card) === k)).join(''));   // 227-1차 네이처 진: 글자 크기는 글자 칩만
+    if (t === 'plo' && f.ploText) h = G((f.layouts || []).length === 4 ? 'c4' : 'c3', (f.layouts || ['A', 'B', 'C']).map(k => C('L' + k, f.layoutName[k], f.layoutOf(card) === k)).join(''));   // 227-1차 네이처 진: 글자 크기는 글자 칩만
     else if (t === 'plo') h = G('c3 rto' + (B4 ? ' plo4' : ''), [['A', 'top:14%', 'top:34%;height:44%'], ['B', 'top:70%', 'top:14%;height:44%'], ['C', 'top:56%', 'top:14%;height:62%']].filter(([k]) => !f.layouts || f.layouts.includes(k)).map(([k, tp, ph]) => C('L' + k, `${f.ploIcon ? f.ploIcon(k) : `<i class="plo" style="aspect-ratio:4/5"><em style="left:18%;right:18%;${ph};opacity:.35"></em><em style="left:14%;right:14%;${tp};height:9%"></em></i>`}<span>${f.layoutName[k]}</span>`, f.layoutOf(card) === k)).join(''));   // 166-1차: 비율 탭처럼 작은 표지 그림
     if (it === 'tink') { const C5 = f.layoutOf(card) === 'C', cur = f.inkOf(card); h = G('sw', C('iA', '자동', !Number.isInteger(card.tink), { cls: 'c wzau' }) + (f.inks || []).map((x, i) => C('i' + i, '', Number.isInteger(card.tink) && x === cur, { cls: 'sw' + (i === f.inks.length - 1 && !C5 && !f.inkAny ? ' dimd' : ''), st: `background:${x}`, al: x })).join('')); }   // 177차 포스터: 제목 색 (흰색은 겹침에서만)
     if (it === 'look') h = G('sw ft', f.looks.map(o => C('k' + o.id, `<span>${o.name}</span>`, f.lookOf(card).id === o.id, { cls: 'sw ft', al: o.name })).join(''));
@@ -4022,7 +4022,7 @@ function viewWrite({ fmt, id, like }) {
     else if (tab === 'font') chips(FGRP.map(n => `<button class="c${g === n ? ' on' : ''}" data-i="G${n}">${n}</button>`).join(''));
     else if (tab === 'loc') chips([['d', dChk()], ['p', (card.place || '').trim() || '장소'], ['s', (card.signTxt || '').trim() || '서명']].map(([k, l]) => `<button class="c ck${chkOn(k) && chkVal(k) ? ' on' : ''}${chkVal(k) ? '' : ' mo'}" data-ck="${k}"><i>${chkOn(k) && chkVal(k) ? ic('check') : ''}</i><span>${esc(l)}</span></button>`).join(''));
     else {
-      const L = tab === 'fmt' ? ['size', 'lh', 'al', 'tpos', 'bold', 'ink'] : tab === 'bgx' ? ['col', 'pick', 'vpick', 'flt'] : ['shuf', 'aiD', 'tfx', 'tmo', ...(efS ? ['look', 'mix', 'spd', f.pats ? 'pat' : '_'] : posS ? (f.layouts?.length === 1 ? [f.pats ? 'pat' : f.inks ? 'tink' : '_', '_', '_', '_'] : ['plo', f.pats ? 'pat' : 'tink', f.dots ? 'dot' : '_', '_']) : ['_', '_', '_', '_'])];   // 178차 이펙트: 점선 칸 = 색 조합 · 섞는 방식 · 속도   // 177차 포스터: 점선 칸 = 배치 · 제목 색
+      const L = tab === 'fmt' ? ['size', 'lh', 'al', 'tpos', 'bold', 'ink'] : tab === 'bgx' ? ['col', 'pick', 'vpick', 'flt'] : ['shuf', 'aiD', 'tfx', 'tmo', ...(efS ? ['look', 'mix', 'spd', f.pats ? 'pat' : '_'] : posS ? (f.layouts?.length === 1 ? [f.pats ? 'pat' : f.inks ? 'tink' : '_', '_', '_', '_'] : ['plo', f.pats && !f.inks ? 'pat' : 'tink', f.dots ? 'dot' : f.pats && f.inks ? 'pat' : '_', '_']) : ['_', '_', '_', '_'])];   // 178차 이펙트: 점선 칸 = 색 조합 · 섞는 방식 · 속도   // 177차 포스터: 점선 칸 = 배치 · 제목 색
       const ICO = { plo: ic('lay'), tink: ic('col'), tpos: ic('lay'), col: ic('bg'), pick: ic('album'), vpick: ic('video'), flt: ic('filter'), shuf: ic('shuf'), aiD: '<b class="ait">AI</b>' };
       row2.className = 'st2 g6 wzr';
       row2.innerHTML = L.map(k => k === '_' ? '<span class="k bl" aria-hidden="true"></span>' : K(k, ICO[k] || iconOf(k), { on: tab === 'fmt' ? k === it : k === g, l: ITEM_L[k], cls: NOK.has(k) || ((k === 'tfx' || k === 'tmo') && mpgNow()) ? 'dimd' : '', st: k === 'ink' ? `--ink:${card.ink || '#F4B860'}` : k === 'tink' ? `--ink:${f.inkOf?.(card) || '#d0452f'}` : '' })).join('');
@@ -4053,7 +4053,7 @@ function viewWrite({ fmt, id, like }) {
       parts: efS ? [...(aiP.aC ? ['color'] : []), ...(aiP.aX ? ['layout'] : [])] : dsg ? [...(aiP.aC ? ['color'] : []), ...(aiP.aL ? ['layout'] : [])] : posS ? [...(aiP.aC ? ['color'] : []), ...(aiP.aL || aiP.aK ? ['layout'] : [])] : Object.keys(aiP).filter(k => aiP[k] && k !== 'aK').map(k => ({ aC: 'color', aM: 'motion', aL: 'layout', aF: 'effect' })[k]),
       pal: aiM.pal, params: aiM.params.map(([k, n, a, b, d]) => ({ k, name: n, min: a, max: b, desc: d })),
       motions: TMO.filter(o => o[0]).map(([id, n]) => ({ id, name: n })), effects: TFX.map(([id, n]) => ({ id, name: n || '기본' })), prev: AD.prev.slice(-3),
-      cur: dsg ? { pal: Number.isInteger(card.pal) ? card.pal : null, ap: card.ap || '', tmo: '', tfx: '' } : efS ? { pal: Math.max(0, f.looks.indexOf(f.lookOf(card))), ap: `mix:${f.mixes.indexOf(f.mixOf(card))}`, tmo: '', tfx: '' } : posS ? { pal: Math.max(0, f.looks.indexOf(f.lookOf(card))), ap: `lay:${'ABC'.indexOf(f.layoutOf(card))},ink:${card.tink ?? ''}`, tmo: '', tfx: '' } : { pal: pb.pal ?? null, ap: pb.ap || '', tmo: card.tmo || '', tfx: card.tfx || '' } };
+      cur: dsg ? { pal: Number.isInteger(card.pal) ? card.pal : null, ap: card.ap || '', tmo: '', tfx: '' } : efS ? { pal: Math.max(0, f.looks.indexOf(f.lookOf(card))), ap: `mix:${f.mixes.indexOf(f.mixOf(card))}`, tmo: '', tfx: '' } : posS ? { pal: Math.max(0, f.looks.indexOf(f.lookOf(card))), ap: `lay:${(f.layouts || ['A', 'B', 'C']).indexOf(f.layoutOf(card))},ink:${card.tink ?? ''}`, tmo: '', tfx: '' } : { pal: pb.pal ?? null, ap: pb.ap || '', tmo: card.tmo || '', tfx: card.tfx || '' } };
     let j = null;
     try {
       const r = await fetch(`${C.SUPABASE_URL}/functions/v1/ai-write`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: C.SUPABASE_ANON_KEY, authorization: `Bearer ${C.SUPABASE_ANON_KEY}` }, body: JSON.stringify(body) });
