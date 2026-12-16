@@ -104,7 +104,38 @@ function fmtsFor(r, a) {
   else if (r === 'write' && a && !a.startsWith('draft-')) out.push(a);
   return out;
 }
-let cleanup = null, curHash = null, lastHash = null;   // 뒤로 = 바로 전 화면 (책 → 책장 · 달력)
+let cleanup = null, curHash = null, lastHash = null;
+// 235차 (앤드류 12-16: 닫기 · 뒤로가 느려요): 템플릿 홈 · 홈은 떠날 때 지우지 않고 그대로 숨겨 뒀다가, 돌아오면 바로 다시 보여 줘요 (인스타처럼)
+//   view 가 keepA = { wire } 를 두면 살려 둘 수 있는 화면. wire() = 움직임 · 듣기를 다시 켜고, 끄는 함수를 돌려줘요
+//   저장한 것(카드 · 초안 · 즐겨찾기 · 설정)이 바뀌었거나 날이 바뀌었으면 새로 그려요
+let keepA = null; const PARKED = new Map();
+const hkey = h => (h || '').replace(/^#\/?/, '');
+const ksig = () => [S.rev(), T.TEMPLATES.length, homeView(), isPaidUser(), S.today(), innerWidth].join('|');
+function park() {
+  const k = keepA; keepA = null; if (!k || curHash == null || !k.el?.isConnected || location.hash === curHash) return;   // 같은 화면 다시 그리기(refresh)는 그대로 새로
+  const y = scrollY; cleanup?.(); cleanup = null;   // 칸을 빼기 전에 자리부터
+  const frag = document.createDocumentFragment(); while (app.firstChild) frag.appendChild(app.firstChild);
+  PARKED.delete(hkey(curHash)); PARKED.set(hkey(curHash), { frag, wire: k.wire, el: k.el, sig: ksig(), y });
+  while (PARKED.size > 2) PARKED.delete(PARKED.keys().next().value);   // 폰 메모리: 둘까지만
+}
+function unpark() {
+  const k = hkey(location.hash), p = PARKED.get(k); if (!p) return false;
+  PARKED.delete(k); if (p.sig !== ksig() || homeAt || reopen || keepY != null) return false;   // 고치고 돌아와 그 카드로 가야 하면 새로 그려요
+  app.replaceChildren(p.frag); keepA = { wire: p.wire, el: p.el }; cleanup = p.wire();
+  window.scrollTo(0, p.y); requestAnimationFrame(() => { if (curHash === location.hash && Math.abs(scrollY - p.y) > 2) window.scrollTo(0, p.y); });
+  requestAnimationFrame(placeCap); navFade();
+  return true;
+}
+// 235차: 화면에 보이는 칸은 바로, 미리 그리는 칸(화면 밖)은 한 프레임에 조금씩 — 처음 열 때 화면이 멈추지 않게
+function lazyDraw(draw, rootMargin) {
+  const q = []; let raf = 0;
+  const drain = () => { raf = 0; const t = performance.now(); while (q.length && performance.now() - t < 8) { const el = q.shift(); if (el.isConnected) draw(el); } if (q.length) raf = requestAnimationFrame(drain); };
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const r = e.boundingClientRect; if (r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) draw(e.target); else q.push(e.target); });
+    if (q.length && !raf) raf = requestAnimationFrame(drain);
+  }, { rootMargin });
+  return { observe: el => io.observe(el), unobserve: el => io.unobserve(el), disconnect: () => { io.disconnect(); cancelAnimationFrame(raf); raf = 0; q.length = 0; } };
+}   // 뒤로 = 바로 전 화면 (책 → 책장 · 달력)
 // 56차 (11-12): 아래 메뉴 탭은 앱을 켜 둔 동안 각자 마지막 위치를 기억해요 (인스타 · X처럼). 앱을 새로 열면 모두 처음부터
 const tabY = {};
 let tabGo = null;
@@ -112,6 +143,7 @@ const tabOf = h => { const [r, a] = (h || '').replace(/^#\/?/, '').split('/'); i
 function route() {
   { const k = tabOf(curHash); if (k) tabY[k] = scrollY; }   // 떠나는 탭의 자리 (쓰기는 따로 기억해요)
   const back = tabGo && tabOf(tabGo) && tabOf(tabGo) === tabOf(location.hash) ? tabY[tabOf(location.hash)] : 0; tabGo = null;
+  park();
   cleanup?.(); cleanup = null; navTimer(); $('.nbx')?.remove();
   if (lockN) { lockN = 1; unlockBg(); }   // 시트가 열린 채 화면이 바뀌면 멈춤을 풀어요
   const [r, a] = location.hash.replace(/^#\/?/, '').split('/');
@@ -120,6 +152,7 @@ function route() {
   if (need.length) { const h = location.hash; Promise.all(need.map(ensure)).then(() => { if (location.hash === h) route(); }); return; }
   lastHash = curHash; curHash = location.hash;
   document.documentElement.classList.remove('hd');
+  if (unpark()) return;
   window.scrollTo(0, 0);
   if (back > 0) { hdHold = performance.now() + 1200; const h0 = curHash; let n = 0; const put = () => { if (curHash !== h0) return; window.scrollTo(0, back); if (Math.abs(scrollY - back) > 2 && ++n < 12) setTimeout(put, 80); }; requestAnimationFrame(() => requestAnimationFrame(put)); }   // 칸이 늦게 그려져도 자리까지 (최대 ~1초)
   if (r !== 'write') pickEx = null;   // 포맷 고르기에서 보여 준 예시 글은 바로 이어지는 쓰기에서만
@@ -164,7 +197,7 @@ function nextView(v = homeView()) {   // 1열 → 2열 → 캘린더 → 1열 (�
   else { S.setPref('homeCal', false); S.setPref('cols', 1); }
 }
 function nav(on) {
-  const T = me => me ? (capA ? '" data-on="1' : ' on" data-on="1') : '';   // 71 (11-06): 아이콘이 켜지는 건 캡슐이 도착한 뒤 (처음 열 때만 바로)
+  const T = me => me ? ' on" data-on="1' : '';   // 235차: 아이콘은 누르자마자 켜져요 (캡슐은 뒤에서 따라와요)   // 71 (11-06): 아이콘이 켜지는 건 캡슐이 도착한 뒤 (처음 열 때만 바로)
   return `<nav class="nav"><i class="ncap" aria-hidden="true"${capA ? ` style="${capNow()}"` : ' style="opacity:0"'}></i>
     <button class="nb${T(on === 'home')}" data-n="home" aria-label="홈">${ic('home')}<span class="nl">홈</span></button>
     <button class="nb${T(on === 'search')}" data-n="search" aria-label="검색">${ic('search')}<span class="nl">검색</span></button>
@@ -190,7 +223,7 @@ function bindNav() {
   // 11-11: 책장 · 템플릿 탭 대신 캘린더 · 책갈피. 쓰기 = 템플릿 홈 (바로 쓰기가 맨 위)
   const top = (sel, h) => () => $(sel) ? window.scrollTo({ top: 0, behavior: 'smooth' }) : (tabGo = h, go(h));
   const mark = top('.mkv', '#/mark'), write = top('.tmv', '#/pick'), me = top('.setv.stab', '#/set');
-  $$('.nb').forEach(b => b.onclick = () => ({ home, search: find, write, mark, me }[b.dataset.n] || soon)());
+  $$('.nb').forEach(b => b.onclick = () => { $$('.nb.on').forEach(x => x !== b && x.classList.remove('on')); b.classList.add('on'); ({ home, search: find, write, mark, me }[b.dataset.n] || soon)(); });   // 235차: 누른 순간 켜져요
   $$('[data-a=me]').forEach(b => b.onclick = () => go('#/set'));   // 11-11: 프로필을 누르면 바로 설정 (내 기록은 설정 안으로)
   requestAnimationFrame(placeCap); navFade();
 }
@@ -198,7 +231,7 @@ function bindNav() {
 // 65 (11-06): 0.8초. 브라우저 애니메이션으로 돌려서 무거운 화면이 그려지는 동안에도 끊기지 않고, 메뉴가 새로 그려져도(홈은 한 번 더) 그 자리부터 이어 가요
 // 70 (11-06): 캡슐 하나가 모든 이동을 해요. 쓰기로 갈 때 = 가운데까지 미끄러져 와서(0.8초) 동그랗게 오므라들어 그대로 둘레 원이 되고,
 //   이어서 쓰기 동그라미가 52 → 40px로 줄어 그 안에 들어가요(0.3초). 쓰기에서 나갈 때는 거꾸로
-const CAPD = 600, CAPW = 300, CAPE = 'cubic-bezier(.22,.8,.3,1)';
+const CAPD = 250, CAPW = 150, CAPE = 'cubic-bezier(.22,.8,.3,1)';
 let capA = null;   // { from, to, kf, bkf, dur, t0, el, held }
 const capSt = (n, on) => { const nw = on.classList.contains('nw'), w = PC.wide() ? on.offsetWidth : nw ? 52 : 64, cs = getComputedStyle(n);
   return { x: on.offsetLeft + (on.offsetWidth - w) / 2, w, nw, bg: cs.getPropertyValue(nw ? '--capw' : '--capbg').trim() }; };
@@ -299,7 +332,7 @@ function viewFeed(fresh, quiet) {
   const rec = recallOf(mine);   // 152차: N년 전 오늘은 피드 대신 아래 알림 배너로
   // 152차 (앤드류): 피드엔 견본 카드를 끼우지 않아요 (쓰기 홈이 그 역할). 새 템플릿은 아래 알림 배너로
   // 11-11: 처음엔 칸만, 화면 가까이(위아래 한 화면 반) 오면 그려요. 카드가 많아도 홈이 바로 떠요
-  const lz = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; lz.unobserve(e.target); e.target._draw?.(); }), { rootMargin: '1200px 0px' });
+  const lz = lazyDraw(it => it._draw?.(), '1200px 0px');   // 235차: 보이는 카드 먼저
   if (two) {   // 더 짧은 열에 차례로 (높이 = 비율 + 아래 줄)
     const cols = $$('.mc', feed), h = [0, 0];
     list.forEach(({ c, x }) => { const i = h[1] < h[0] ? 1 : 0; cols[i].appendChild(feedItem(c, true, { ...x, lazy: lz })); h[i] += arOf(c) + .16; });
@@ -319,7 +352,6 @@ function viewFeed(fresh, quiet) {
   // 화면에 보이는 카드는 모두 움직이고(아트 · 그림 문장 · 영상), 밖으로 나가면 멈춰요. 바탕 색은 가운데 카드
   // 오로라: 화면 가운데에 고정된 둥근 번짐. 두 겹을 번갈아 켜서 색이 천천히 바뀌어요 (아이폰도 모서리 없이)
   const amb = $('.amb'), gl = $$('i', amb); let gi = 0, gc = '';
-  const stopMood = paintMood(amb);
   const glow = t => { if (!t || t === gc) return; gc = t; gi ^= 1; gl[gi].style.background = `radial-gradient(circle 110vmax at 50% 45%, ${t}, transparent)`; gl[gi].classList.add('on'); gl[gi ^ 1].classList.remove('on'); };
   let raf = 0, cur = null;
   // 11-04 폰 발열: 움직이는 건 화면 가운데에 가장 가까운 카드 하나만 (1열 · 2열 같음). 2열에서 좌우가 똑같이 가까우면 10초마다 번갈아
@@ -345,10 +377,7 @@ function viewFeed(fresh, quiet) {
   };
   let idle = 0; const wake = () => { amb.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => amb.classList.add('idle'), 4000); };   // 손을 멈추고 4초 뒤 바탕 빛도 멈춰요
   const onScroll = () => { onHead(); wake(); if (!raf) raf = requestAnimationFrame(pickMid); };
-  wake();
-  addEventListener('scroll', onScroll, { passive: true });
   const onVis = () => document.body.classList.toggle('paused', document.hidden);
-  document.addEventListener('visibilitychange', onVis);
   // 아트 배경은 가운데 카드만 그림 자체가 흘러요: 빛줄기가 천천히 일렁이고 색이 줄기를 따라 흘러요 (그래픽 칩으로 화면 속도대로)
   let anim = 0, feedTimer = 0; const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let nt = 0;
@@ -371,10 +400,16 @@ function viewFeed(fresh, quiet) {
     });
     V.sync(out.sort((a, b) => a.d - b.d).slice(0, 1));   // 영상은 한 번에 하나
   };
-  if (!still) anim = requestAnimationFrame(tick); else feedTimer = setInterval(() => { pickMid(); feedVideo(); }, 300);
-  const live = liveMid(() => $$('.feed .fi'), { video: false, art: false, home: true, overlay: false, hold: () => !!focus });   // 영상 · 아트 그리기는 아래 tick · feedVideo 가 .play 카드로
-  cleanup = () => { lz.disconnect(); live(); clearTimeout(idle); stopMood(); cancelAnimationFrame(anim); clearInterval(feedTimer); V.stop(); removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onVis); closeFocus(true); };
-  setTimeout(pickMid, 80);
+  const wire = () => {   // 235차: 처음 · 다시 보여 줄 때 같이
+    const stopMood = paintMood(amb);
+    wake(); addEventListener('scroll', onScroll, { passive: true }); document.addEventListener('visibilitychange', onVis);
+    $$('.feed .fi').forEach(it => { if (it._draw && !it._drawn) lz.observe(it); });
+    if (!still) anim = requestAnimationFrame(tick); else feedTimer = setInterval(() => { pickMid(); feedVideo(); }, 300);
+    const live = liveMid(() => $$('.feed .fi'), { video: false, art: false, home: true, overlay: false, hold: () => !!focus });   // 영상 · 아트 그리기는 아래 tick · feedVideo 가 .play 카드로
+    setTimeout(pickMid, 80);
+    return () => { lz.disconnect(); live(); clearTimeout(idle); stopMood(); cancelAnimationFrame(anim); clearInterval(feedTimer); V.stop(); removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onVis); closeFocus(true); };
+  };
+  cleanup = wire(); keepA = !fresh && !hkey(location.hash) ? { wire, el: feed } : null;
 
   // 방금 쓰거나 고친 카드: 그 자리로 가서 살짝 커지며 나와요. 고치다 뒤로 오면 그 자리로만 (주소는 홈으로 되돌려 둬요)
   if (fresh) {
@@ -1897,11 +1932,10 @@ function viewTpl() {
     snapOne($('.trow', q));
   };
   bindNav();
-  const stopMood = paintMood($('.amb'));
   const tile = t => `<button class="tt" data-t="${t.id}"><div class="tc"></div><div class="nm"><span>${esc(t.name)}</span>${T.isFav(t.id) ? HEART : ''}</div></button>`;
   // 11-11: 견본 칸은 화면 가까이(가로 줄 포함) 온 것만 그려요. 쓰기 탭이 바로 떠요
-  const tq = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; tq.unobserve(e.target); const b = e.target; if (b.isConnected && !$('.tc .cd', b)) tplTile($('.tc', b), T.tpl(b.dataset.t)); }), { rootMargin: '600px 400px' });
-  let timer = 0;
+  const tq = lazyDraw(b => { if (b.isConnected && !$('.tc .cd', b)) tplTile($('.tc', b), T.tpl(b.dataset.t)); }, '600px 400px');
+  let timer = 0, heroGo = null;
   // 위 (늘 그대로): 바로 쓰기 판 + 오늘의 무료 · 추천 판. 옆으로 넘기기 + 5초마다 저절로 (손대면 멈춤)
   const cardOf = t => T.exCard(t, 0, true, newSeed());
   const top = () => {
@@ -1932,7 +1966,7 @@ function viewTpl() {
     let rs = 0; const hold = () => { clearInterval(timer); clearTimeout(rs); }, release = () => { clearTimeout(rs); rs = setTimeout(start, 4000); };   // 손 떼고 4초 뒤 다시
     ths.addEventListener('touchstart', hold, { passive: true }); ths.addEventListener('pointerdown', hold);
     ths.addEventListener('touchend', release, { passive: true }); ths.addEventListener('pointerup', release);
-    start();
+    heroGo = start;
     wxNow().then(() => { const d = $('.wq .qd'); if (d) d.textContent = dayLine(); });   // 날씨가 늦게 오면 그때 채워요
   };
   // 201차 (12-10 앤드류): 3열 격자는 24개씩, 아래로 내리면 이어서 (끝에 닿기 전에 미리)
@@ -1987,7 +2021,6 @@ function viewTpl() {
   const setF = f => { if (tstate.f === '홈' && f !== '홈') { tstate.hy = scrollY; history.pushState({ tf: 1 }, ''); } else if (f === '홈' && tstate.f !== '홈' && history.state?.tf) return history.back(); setF0(f); };
   const myHash = location.hash, onPop = () => { if (location.hash !== myHash || tstate.f === '홈' || history.state?.tf || !document.querySelector('.tbody .tsec.tbk')) return;   // 주소(#)가 바뀌는 이동도 popstate가 와요   // 소개에서 돌아올 때(아직 소개 화면)는 그대로
     tstate.f = '홈'; paint(); requestAnimationFrame(() => window.scrollTo(0, tstate.hy || 0)); };
-  addEventListener('popstate', onPop);
   $('.tch').onclick = e => { const b = e.target.closest('[data-c]'); if (b) setF(b.dataset.c); };
   $('.tbody').onclick = e => {
     if (e.target.closest('[data-a=tback]')) return setF('홈');
@@ -2010,13 +2043,22 @@ function viewTpl() {
   top(); paint();
   const y = tstate.y || 0; if (y) requestAnimationFrame(() => window.scrollTo(0, y));
   const stk = $('.tstk'), keep = () => { tstate.y = scrollY; const sc = stk.getBoundingClientRect().top <= (parseFloat(getComputedStyle(stk).top) || 0) + 1 && scrollY > 8; stk.classList.toggle('sc', sc); $('.tmv')?.classList.toggle('scd', sc); };   // 붙어 있을 때만 뒤 흐림
-  addEventListener('scroll', keep, { passive: true });
   // 위 판의 아트 미리보기는 빛이 천천히 흘러요 (화면에 보일 때만)
-  let anim = 0; const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tick = now => { anim = requestAnimationFrame(tick); if (still) return; const h = $('.thero'); if (!h || h.getBoundingClientRect().bottom < 0) return; $$('canvas.bgc', h).forEach(cv => cv.width && drawCode(cv, +cv.dataset.seed, +cv.dataset.shift || 0, (now - t0) / 1000 + .01)); };
-  anim = requestAnimationFrame(tick);
-  const live = liveMid(() => $$('.tbody .tt'), { video: false });   // 60: 견본 칸도 가운데 하나만 움직여요
-  cleanup = () => { removeEventListener('popstate', onPop); tq.disconnect(); moreIO?.disconnect(); clearInterval(timer); cancelAnimationFrame(anim); live(); stopMood(); removeEventListener('scroll', keep); };
+  const t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wire = () => {   // 235차: 처음 · 다시 보여 줄 때 같이 (움직임 · 듣기 켜기)
+    let anim = 0;
+    const stopMood = paintMood($('.amb'));
+    addEventListener('popstate', onPop); addEventListener('scroll', keep, { passive: true });
+    $$('.tbody .tt').forEach(b => { if (!$('.tc .cd', b) && !$('.tc .tth', b)) tq.observe(b); });
+    { const tl = $('.tbody .tmore'); if (tl && moreIO) moreIO.observe(tl); }
+    heroGo?.();
+    let fr = 0;   // 235차: 위 판은 화면에 보이는 장만, 초당 30번 (옆 장 · 복사 장까지 매번 그리던 것)
+    const tick = now => { anim = requestAnimationFrame(tick); if (still || ++fr % 2) return; const h = $('.thero'); if (!h || h.getBoundingClientRect().bottom < 0) return; $$('canvas.bgc', h).forEach(cv => { if (!cv.width) return; const r = cv.getBoundingClientRect(); if (r.right > 0 && r.left < innerWidth) drawCode(cv, +cv.dataset.seed, +cv.dataset.shift || 0, (now - t0) / 1000 + .01); }); };
+    anim = requestAnimationFrame(tick);
+    const live = liveMid(() => $$('.tbody .tt'), { video: false });   // 60: 견본 칸도 가운데 하나만 움직여요
+    return () => { removeEventListener('popstate', onPop); tq.disconnect(); moreIO?.disconnect(); clearInterval(timer); cancelAnimationFrame(anim); live(); stopMood(); removeEventListener('scroll', keep); };
+  };
+  cleanup = wire(); keepA = hkey(location.hash) === 'pick' ? { wire, el: $('.tmv') } : null;
 }
 
 // 템플릿 소개: 큰 미리보기(아트는 흐르는 빛이 움직여요). 옆으로 넘기면 같은 템플릿의 다른 예시, X 왼쪽에 '예시 1/3'
@@ -2075,7 +2117,7 @@ const REC_T = { 밤: '밤에 쓰기 좋은', 비: '비 오는 날엔', 눈: '눈
 const WXK = { sun: '맑음', suncloud: '구름 조금', cloud: '흐림', rain: '비', snow: '눈', thunder: '천둥', fog: '안개' };
 const dayLine = (now = new Date()) => { let w = ''; try { const x = JSON.parse(localStorage.getItem('daytale.wx') || 'null'); if (x && Date.now() - x.at < 3 * 3600e3 && WXK[x.kind]) w = ` · ${WXK[x.kind]}${x.temp != null ? ` ${x.temp}°` : ''}`; } catch {} return `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일${w}`; };
 // 78차: 새 버전 확인. 앱으로 돌아올 때(다른 앱 갔다 오기) version.txt가 지금과 다르면 저절로 새로 고쳐요. 쓰는 중엔 안 해요
-const BUILD = '234-1', BUILD_TAG = '12-16 234-1차';
+const BUILD = '235', BUILD_TAG = '12-16 235차';
 // 201차 (12-10 앤드류): 템플릿 개수 숫자는 아직 적어 보여서 숨김. 몇백 개가 되면 true
 const SHOW_N = false;
 let verAt = 0;

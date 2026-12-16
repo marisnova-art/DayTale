@@ -2,7 +2,9 @@
 const K_CARDS = 'dz.cards.v1', K_DRAFT = 'dz.draft.v1', K_PREF = 'dz.pref.v1', K_TRASH = 'dz.trash.v1';
 
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+let REV = 0;   // 235차: 저장한 내용이 실제로 바뀔 때마다 +1 (쓰는 중 초안은 빼요) — 살려 둔 화면을 그대로 써도 되는지 봐요
+export const rev = () => REV;
+const write = (k, v) => { try { const j = JSON.stringify(v); if (k !== K_DRAFT && localStorage.getItem(k) !== j) REV++; localStorage.setItem(k, j); return true; } catch { return false; } };
 // 글 · 포토 포맷은 '기본' 하나로 합쳤어요 (10-30). 예전 포토 카드도 기본 카드로 읽어요 (사진 · 필터 · 영상은 그대로)
 const norm = c => { if (c?.fmt === 'photo') c.fmt = 'text'; return c; };
 const readCards = k => read(k, []).map(norm);
