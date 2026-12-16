@@ -1,0 +1,12 @@
+/* 템플릿 틀: 라인업 (포스터, 249차) — 글리치 장면 캔버스 + 글 캔버스. 쓰는 동안만 글 칸이 보여요 */
+.cd.clnu { aspect-ratio: 4 / 5; overflow: clip; background: #0a0a0c; display: block; position: relative; }
+.cd.clnu .acv, .cd.clnu .atx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd.clnu .avb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cd.clnu .avb canvas.bgv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cd.clnu .mf { position: absolute; left: 6%; right: 6%; margin: 0; padding: 0; overflow: hidden; color: transparent; caret-color: #2f7bff; box-sizing: border-box; font: 900 5cqw/1.3 'Pretendard Variable', sans-serif; text-align: left; }
+.cd.clnu .mt { top: 43%; height: 14%; font: 900 12cqw/14cqw 'Pretendard Variable', sans-serif; white-space: nowrap; text-align: center; }
+.cd.clnu .mb { top: 6%; height: 30%; overflow-wrap: anywhere; }
+.cd.clnu .mf:empty::before { content: none; }
+.wr.typ .cd.clnu .mt, .wr.typ .cd.clnu .mb { color: #fff; text-shadow: 0 0 .4em rgba(0,0,0,.6); }
+.wr.typ .cd.clnu .mf:empty::before { content: attr(data-ph); opacity: .55; color: #fff; }
+.wr.typ .cd.clnu .mf:focus { background: rgba(0,0,0,.35); border-radius: .15em; }
